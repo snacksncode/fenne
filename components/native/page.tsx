@@ -32,6 +32,7 @@ export type PageButton = {
   symbol?: IconName;
   /** The main thing to do on the screen, at most one. */
   isMain?: boolean;
+  isDisabled?: boolean;
   onPress?: () => void;
   /** Opens a menu instead. */
   items?: MenuItem[];
@@ -47,6 +48,8 @@ type Props = {
   title: string;
   /** One of the tabs: a large title and the way to the account. Other screens have a small title and the way back. */
   isTab?: boolean;
+  /** Also on a screen with the way back, when it is a list of its own. */
+  hasLargeTitle?: boolean;
   /** The content already shows the title, larger. */
   isTitleInside?: boolean;
   /** On the right of the navigation bar, the main one last. */
@@ -59,7 +62,7 @@ type Props = {
 };
 
 /** Every screen, with the navigation bar of the system. */
-export function Page({ title, isTab = false, isTitleInside = false, buttons = [], search, question, children }: Props) {
+export function Page({ title, isTab = false, hasLargeTitle = isTab, isTitleInside = false, buttons = [], search, question, children }: Props) {
   const { t } = useTranslation();
   const router = useRouter();
   const styles = useStyles();
@@ -82,7 +85,7 @@ export function Page({ title, isTab = false, isTitleInside = false, buttons = []
 
   return (
     <>
-      <Stack.Screen options={{ title: isTitleInside ? '' : title, headerLargeTitleEnabled: isTab, headerBackVisible: true }} />
+      <Stack.Screen options={{ title: isTitleInside ? '' : title, headerLargeTitleEnabled: hasLargeTitle, headerBackVisible: true }} />
       <PageButtons left={left} right={buttons} />
       {search && (
         <Stack.SearchBar
@@ -125,7 +128,7 @@ export function PageButtons({ left = [], right = [] }: { left?: PageButton[]; ri
   );
 }
 
-function systemButton({ label, symbol, isMain, onPress, items }: PageButton, colors: Colors) {
+function systemButton({ label, symbol, isMain, isDisabled, onPress, items }: PageButton, colors: Colors) {
   const icon = symbol && icons[symbol].ios;
   if (items) {
     return (
@@ -145,6 +148,7 @@ function systemButton({ label, symbol, isMain, onPress, items }: PageButton, col
       accessibilityLabel={label}
       variant={isMain ? 'prominent' : 'plain'}
       tintColor={isMain ? colors.barMain : colors.label}
+      disabled={isDisabled}
       onPress={onPress}
     >
       {symbol ? undefined : label}
@@ -164,14 +168,16 @@ function DrawnButtons({ buttons }: { buttons: PageButton[] }) {
   };
   return (
     <View style={styles.drawn}>
-      {buttons.map(({ label, symbol, onPress, items }) => (
+      {buttons.map(({ label, symbol, isDisabled, onPress, items }) => (
         <Pressable
           key={label}
           accessibilityRole="button"
           accessibilityLabel={label}
+          accessibilityState={{ disabled: isDisabled }}
+          disabled={isDisabled}
           android_ripple={{ color: colors.cellPressed, borderless: true }}
           onPress={() => (items ? void choose(label, items) : onPress?.())}
-          style={styles.drawnButton}
+          style={[styles.drawnButton, isDisabled && styles.off]}
         >
           {symbol ? <SystemIcon of={symbol} size={24} /> : <Text variant="headline">{label}</Text>}
         </Pressable>
@@ -183,5 +189,6 @@ function DrawnButtons({ buttons }: { buttons: PageButton[] }) {
 const useStyles = createStyles(() => ({
   floating: { position: 'absolute', left: 0, right: 0, bottom: 0, gap: 8, paddingHorizontal: INSET },
   drawn: { flexDirection: 'row', alignItems: 'center' },
+  off: { opacity: 0.4 },
   drawnButton: { minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
 }));

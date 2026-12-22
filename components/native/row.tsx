@@ -31,6 +31,8 @@ type Props = {
   value?: string;
   /** A second line, only when something really has to be noticed. */
   note?: string;
+  /** A second, gray line. Only in what a row opens, never in a list. */
+  detail?: string;
   /** Before the name: a check, a tile or a symbol. */
   leading?: ReactNode;
   /** The width of `leading`, so that the line starts under the name. */
@@ -44,6 +46,8 @@ type Props = {
   /** The row is a button: `tint` for an ordinary one, `destructive` for removing. */
   tone?: 'tint' | 'destructive';
   isMuted?: boolean;
+  /** Unfolds more rows under itself. */
+  isExpanded?: boolean;
   /** Makes the row a checkbox or, with `role`, a switch. */
   isChecked?: boolean;
   role?: 'checkbox' | 'switch';
@@ -64,7 +68,7 @@ export function Row({ actions = [], ...props }: Props) {
 }
 
 function Content({ hasLine, actions, ...props }: Props & { actions: RowAction[]; hasLine: boolean }) {
-  const { name, query, value, note, leading, leadingWidth = 28, trailing, action, isLink, tone, isMuted, isChecked, role = 'checkbox', onPress } = props;
+  const { name, query, value, note, detail, leading, leadingWidth = 28, trailing, action, isLink, tone, isMuted, isChecked, isExpanded, role = 'checkbox', onPress } = props;
   const styles = useStyles();
   const isLargeText = useLargeText();
   const direct = actions.filter((action) => action.onPress);
@@ -82,8 +86,8 @@ function Content({ hasLine, actions, ...props }: Props & { actions: RowAction[];
       accessible
       // Stronger than the role of the link that the menu needs.
       role={isChecked === undefined ? (onPress ? 'button' : undefined) : role}
-      accessibilityState={isChecked === undefined ? undefined : { checked: isChecked }}
-      accessibilityLabel={[name, value, note, action].filter(Boolean).join(', ')}
+      accessibilityState={{ checked: isChecked, expanded: isExpanded }}
+      accessibilityLabel={[name, value, note, detail, action].filter(Boolean).join(', ')}
       accessibilityActions={direct.map(({ label }) => ({ name: label, label }))}
       onAccessibilityAction={({ nativeEvent }) => direct.find(({ label }) => label === nativeEvent.actionName)?.onPress?.()}
       disabled={!onPress && !actions.length}
@@ -110,12 +114,22 @@ function Content({ hasLine, actions, ...props }: Props & { actions: RowAction[];
               {note}
             </Text>
           )}
+          {!!detail && (
+            <Text variant="subheadline" color="labelMuted">
+              {detail}
+            </Text>
+          )}
           {isLargeText && amount}
         </View>
         {!isLargeText && amount}
         {action && <Text color="tint">{action}</Text>}
         {trailing}
         {isLink && <SystemIcon of="chevron" size={14} color="labelFaint" weight="semibold" />}
+        {isExpanded !== undefined && (
+          <View style={isExpanded && styles.expanded}>
+            <SystemIcon of="expand" size={14} color="labelFaint" weight="semibold" />
+          </View>
+        )}
         {hasLine && <View style={styles.line} />}
       </View>
     </Pressable>
@@ -224,6 +238,7 @@ const useStyles = createStyles((colors) => ({
   pressed: { backgroundColor: colors.cellPressed },
   main: { flex: 1, minHeight: 53, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 11, paddingRight: INSET },
   texts: { flex: 1 },
+  expanded: { transform: [{ rotate: '180deg' }] },
   note: { fontWeight: '600' },
   value: { maxWidth: '50%', textAlign: 'right' },
   line: { position: 'absolute', left: 0, right: INSET, bottom: 0, height: StyleSheet.hairlineWidth * 2, backgroundColor: colors.separator },

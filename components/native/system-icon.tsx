@@ -20,6 +20,8 @@ export const icons = {
   warning: { ios: 'exclamationmark.triangle', android: 'warning' },
   edit: { ios: 'pencil', android: 'edit' },
   trash: { ios: 'trash', android: 'delete' },
+  expand: { ios: 'chevron.down', android: 'keyboard_arrow_down' },
+  back: { ios: 'chevron.left', android: 'chevron_left' },
   calendar: { ios: 'calendar', android: 'calendar_month' },
   swap: { ios: 'arrow.up.arrow.down', android: 'swap_vert' },
   time: { ios: 'clock', android: 'schedule' },

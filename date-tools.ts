@@ -134,6 +134,16 @@ export const shiftMonth = (month: string, by: number) => formatDateToISO(addMont
 export const formatDay = (day: string, language: string) =>
   language === 'pl' ? format(parseISO(day), 'EEEE, d MMMM', { locale: pl }) : format(parseISO(day), 'EEEE, MMMM d', { locale: enUS });
 
+/** "23–27 grudnia", "29 grudnia – 3 stycznia" or "December 23–27" */
+export const formatDayRange = (from: string, to: string, language: string) => {
+  const isPolish = language === 'pl';
+  const write = (day: string, pattern: string) => format(parseISO(day), pattern, { locale: isPolish ? pl : enUS });
+  const whole = isPolish ? 'd MMMM' : 'MMMM d';
+  if (from >= to) return write(to, whole);
+  if (from.slice(0, 7) !== to.slice(0, 7)) return `${write(from, whole)} – ${write(to, whole)}`;
+  return isPolish ? `${write(from, 'd')}–${write(to, whole)}` : `${write(from, whole)}–${write(to, 'd')}`;
+};
+
 /** "dziś", "jutro", "piątek" and, from a week on, "piątek, 4 grudnia" */
 export const formatNearDay = (day: string, today: string, language: string, t: TFunction) => {
   const days = daysUntil(day, today);
