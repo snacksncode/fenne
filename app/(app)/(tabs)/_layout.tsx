@@ -5,10 +5,10 @@ import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area
 import { useColors } from '@/hooks/use-styles';
 
 const tabs = [
-  { name: 'index', label: 'menu', sf: { default: 'fork.knife', selected: 'fork.knife' }, md: 'restaurant', isOld: true },
-  { name: 'groceries', label: 'list', sf: { default: 'checklist', selected: 'checklist' }, md: 'checklist', isOld: false },
-  { name: 'pantry', label: 'home', sf: { default: 'house', selected: 'house.fill' }, md: 'home', isOld: false },
-  { name: 'recipes', label: 'recipes', sf: { default: 'book', selected: 'book.fill' }, md: 'menu_book', isOld: false },
+  { name: '(menu)', label: 'menu', sf: { default: 'fork.knife', selected: 'fork.knife' }, md: 'restaurant' },
+  { name: 'groceries', label: 'list', sf: { default: 'checklist', selected: 'checklist' }, md: 'checklist' },
+  { name: 'pantry', label: 'home', sf: { default: 'house', selected: 'house.fill' }, md: 'home' },
+  { name: 'recipes', label: 'recipes', sf: { default: 'book', selected: 'book.fill' }, md: 'menu_book' },
 ] as const;
 
 const isIos = Platform.OS === 'ios';
@@ -28,9 +28,13 @@ export default function TabsLayout() {
         rippleColor={colors.track}
         labelVisibilityMode="labeled"
       >
-        {tabs.map(({ name, label, sf, md, isOld }) => (
-          <NativeTabs.Trigger key={name} name={name} disableAutomaticContentInsets={isIos && isOld}>
-            {/* `isOld`: a screen made of `Screen`, which counts the insets by itself. */}
+        {tabs.map(({ name, label, sf, md }) => (
+          <NativeTabs.Trigger
+            key={name}
+            name={name}
+            // The Menu goes to today by itself.
+            disableScrollToTop={name === '(menu)'}
+          >
             <NativeTabs.Trigger.Icon sf={sf} md={md} />
             <NativeTabs.Trigger.Label>{t(`tabs.${label}`)}</NativeTabs.Trigger.Label>
           </NativeTabs.Trigger>

@@ -1,18 +1,20 @@
+import { DaySheet } from '@/components/menu/day-sheet';
 import { MealSheet } from '@/components/menu/meal-sheet';
-import { MonthSheet } from '@/components/menu/month-sheet';
-import { PickSheet } from '@/components/menu/pick-sheet';
+import { SwapSheet } from '@/components/menu/swap-sheet';
 import type { MealDTO } from '@/data/meals';
 
 declare module '@/lib/sheet-context' {
   interface Sheets {
-    'menu-month': { data: { month: string }; result: string | undefined };
-    meal: { data: { meal: MealDTO }; result: 'change' | undefined };
-    'meal-pick': { data: { date: string; meal?: MealDTO }; result: 'new-recipe' | undefined };
+    meal: { data: { meal: MealDTO } };
+    /** The calendar. The result is the chosen day. */
+    'menu-day': { data: { title: string; selected?: string }; result: string };
+    /** The result is the meal to change places with. */
+    'meal-swap': { data: { meal: MealDTO }; result: MealDTO };
   }
 }
 
 export const menuSheets = {
-  'menu-month': MonthSheet,
   meal: MealSheet,
-  'meal-pick': PickSheet,
+  'menu-day': DaySheet,
+  'meal-swap': SwapSheet,
 };

@@ -1,0 +1,92 @@
+/// <reference types="jest" />
+import { act, create, type ReactTestRenderer } from 'react-test-renderer';
+import AddMealScreen from '@/app/(app)/add-meal';
+
+const mockAdd = jest.fn();
+const mockChangeDish = jest.fn();
+const mockBack = jest.fn();
+let mockParams: { date: string; meal?: string };
+const meal = { id: 5, name: 'Pizza', date: '2026-12-24', category: 'dinner', recipe_id: null };
+
+jest.mock('expo-router', () => ({ useLocalSearchParams: () => mockParams, useRouter: () => ({ back: mockBack }) }));
+jest.mock('@/components/menu/use-meal-changes', () => ({ useMealChanges: () => ({ add: mockAdd, changeDish: mockChangeDish }) }));
+jest.mock('@/lib/sheet-context', () => ({ useSheets: () => ({}) }));
+jest.mock('@/components/menu/dish-photo', () => ({ DishPhoto: () => null }));
+jest.mock('@/components/native/search-page', () => ({ SearchPage: 'SearchPage' }));
+jest.mock('@/components/native/section', () => ({ Section: 'Section' }));
+jest.mock('@/components/native/row', () => ({ Row: 'Row' }));
+jest.mock('@/components/native/states', () => ({ Pending: () => null }));
+jest.mock('@/data/meals', () => ({
+  CATEGORIES: ['lunch', 'dinner'],
+  useDayMeals: () => ({ data: [meal] }),
+  useLikelyCategory: () => 'lunch',
+  useSuggestedRecipes: () => [{ id: 2, name: 'Curry' }],
+}));
+jest.mock('@/data/recipes', () => ({
+  useRecipes: () => ({
+    data: [
+      { id: 1, name: 'Pizza', meal_types: ['lunch'], ingredients: [] },
+      { id: 2, name: 'Curry', meal_types: [], ingredients: [] },
+    ],
+  }),
+}));
+jest.mock('@/hooks/use-today', () => ({ useToday: () => '2026-12-22' }));
+jest.mock('react-i18next', () => ({
+  useTranslation: () => ({ t: (key: string, { name }: { name?: string } = {}) => (name ? `„${name}”` : key), i18n: { language: 'pl' } }),
+}));
+
+let app: ReactTestRenderer;
+const page = () => app.root.findByType('SearchPage' as never).props;
+const rows = () => app.root.findAllByType('Row' as never).map(({ props }) => props.name);
+const type = (text: string) => act(async () => page().onQueryChange(text));
+const pick = (name: string) =>
+  act(async () => app.root.findAllByType('Row' as never).find(({ props }) => props.name === name)!.props.onPress());
+const open = (params: typeof mockParams) =>
+  act(async () => {
+    mockParams = params;
+    app = create(<AddMealScreen />);
+  });
+
+beforeEach(() => jest.clearAllMocks());
+afterEach(() => act(() => app.unmount()));
+
+it('shows the suggested recipe first and, while typing, what was typed', async () => {
+  await open({ date: '2026-12-24' });
+  expect(rows()).toEqual(['category', 'Curry', 'Pizza', 'new_recipe']);
+  await type('piz');
+  expect(rows()).toEqual(['category', '„piz”', 'Pizza', 'new_recipe']);
+});
+
+it('keeps what was typed when the server does not answer, and closes after a successful try', async () => {
+  await open({ date: '2026-12-24' });
+  await type('Obiad u mamy');
+  mockAdd.mockResolvedValueOnce(false);
+  await pick('„Obiad u mamy”');
+  expect(mockBack).not.toHaveBeenCalled();
+  expect(page().query).toBe('Obiad u mamy');
+
+  mockAdd.mockResolvedValueOnce(true);
+  await pick('„Obiad u mamy”');
+  expect(mockAdd).toHaveBeenLastCalledWith('Obiad u mamy', { date: '2026-12-24', category: 'lunch', recipe_id: null });
+  expect(mockBack).toHaveBeenCalledTimes(1);
+});
+
+it('adds a meal once when touched twice', async () => {
+  await open({ date: '2026-12-24' });
+  let save!: (isSaved: boolean) => void;
+  mockAdd.mockReturnValue(new Promise((resolve) => (save = resolve)));
+  await pick('Pizza');
+  await pick('Pizza');
+  await act(async () => save(true));
+  expect(mockAdd).toHaveBeenCalledTimes(1);
+});
+
+it('starts with the name of a meal written by hand and changes that meal', async () => {
+  await open({ date: '2026-12-24', meal: '5' });
+  expect(page().query).toBe('Pizza');
+  mockChangeDish.mockResolvedValueOnce(true);
+  await type('Pizza u mamy');
+  await pick('„Pizza u mamy”');
+  expect(mockChangeDish).toHaveBeenCalledWith(meal, 'Pizza u mamy', null);
+  expect(mockBack).toHaveBeenCalled();
+});

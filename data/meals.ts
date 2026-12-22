@@ -3,6 +3,7 @@ import {
   queryOptions,
   useMutation,
   useMutationState,
+  useQueries,
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
@@ -48,22 +49,33 @@ export const monthMealsQuery = (day: string) => {
 export const useMeals = (from: string, to: string) =>
   useQuery({ ...mealsQuery(from, to), placeholderData: keepPreviousData });
 
-/** Meals of one day, with the changes that the server has yet to confirm. */
-export function useDayMeals(date: string) {
+/** Adds the changes that the server has yet to confirm, and puts the meals in the order of a day. */
+function usePlanned() {
   const changes = useMutationState({
     filters: { mutationKey: CHANGE, status: 'pending' },
     select: ({ state }) => state.context as Preview | undefined,
   });
-  return useQuery({
-    ...monthMealsQuery(date),
-    select: (saved) => {
-      const meals = changes.reduce((result, change) => (change ? applyPreview(result, change) : result), saved);
-      return sortBy(
-        meals.filter((meal) => meal.date === date),
-        ({ category }) => CATEGORIES.indexOf(category)
-      );
-    },
-  });
+  return (saved: MealDTO[]) =>
+    sortBy(
+      changes.reduce((result, change) => (change ? applyPreview(result, change) : result), saved),
+      ({ category }) => CATEGORIES.indexOf(category)
+    );
+}
+
+/** Meals of one day. */
+export function useDayMeals(date: string) {
+  const planned = usePlanned();
+  return useQuery({ ...monthMealsQuery(date), select: (saved) => planned(saved).filter((meal) => meal.date === date) });
+}
+
+/** Meals of whole months, each named by any of its days. `loaded` has only the months that are already here. */
+export function useMonthsMeals(months: string[]) {
+  const planned = usePlanned();
+  const results = useQueries({ queries: months.map(monthMealsQuery) });
+  return {
+    meals: planned(results.flatMap(({ data }) => data ?? [])),
+    loaded: months.filter((_, index) => results[index].data),
+  };
 }
 
 /** What a new meal of a day most likely is: the kind planned most often of those that the day does not have yet. */

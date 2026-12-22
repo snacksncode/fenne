@@ -1,6 +1,7 @@
 import type { TFunction } from 'i18next';
 import {
   differenceInCalendarDays,
+  differenceInCalendarMonths,
   format,
   parse,
   addDays,
@@ -16,6 +17,7 @@ import {
   parseISO,
 } from 'date-fns';
 import { enUS, pl } from 'date-fns/locale';
+import { capitalize } from 'remeda';
 
 const YEAR_WEEK = "RRRR-'W'II";
 
@@ -116,6 +118,13 @@ export const getDaysAround = (day: string, monthsBefore: number, monthsAfter: nu
 export const getNextDays = (day: string, count: number) =>
   Array.from({ length: count }, (_, index) => formatDateToISO(addDays(parseISO(day), index)));
 
+/** Every day from `from` to `to`. */
+export const getDays = (from: string, to: string) =>
+  eachDayOfInterval({ start: parseISO(from), end: parseISO(to) }).map(formatDateToISO);
+
+/** How many months later the month of `day` is than the one of `today`. */
+export const monthsUntil = (day: string, today: string) => differenceInCalendarMonths(parseISO(day), parseISO(today));
+
 /** The first day of the month that is so many months later. */
 export const shiftMonth = (month: string, by: number) => formatDateToISO(addMonths(startOfMonth(parseISO(month)), by));
 
@@ -131,6 +140,14 @@ export const formatNearDay = (day: string, today: string, language: string, t: T
   if (days === 0) return t('today');
   if (days === 1) return t('tomorrow');
   return days > 1 && days < 7 ? format(parseISO(day), 'EEEE', { locale: language === 'pl' ? pl : enUS }) : formatDay(day, language);
+};
+
+/** "Dziś", "Czwartek 24" or, in another month, "Piątek 1 stycznia" */
+export const formatDayTitle = (day: string, today: string, language: string, t: TFunction) => {
+  if (Math.abs(daysUntil(day, today)) <= 1) return capitalize(formatRelativeDay(day, today, t));
+  const isPolish = language === 'pl';
+  const style = monthsUntil(day, today) === 0 ? 'EEEE d' : isPolish ? 'EEEE d MMMM' : 'EEEE, MMMM d';
+  return capitalize(format(parseISO(day), style, { locale: isPolish ? pl : enUS }));
 };
 
 /** "grudzień 2026" or "December 2026". With `today`, the year is left out when it is the current one. */
