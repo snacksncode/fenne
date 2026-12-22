@@ -52,9 +52,17 @@ export function IngredientsEditor({ ingredients, onEdit, onRemove, onReorder }: 
               name={name}
               value={format(item.quantity, item.unit)}
               leading={<SystemIcon of={{ ios: 'minus.circle.fill', android: 'do_not_disturb_on' }} size={22} color="destructiveFill" />}
-              trailing={<View style={styles.handleSpace} />}
+              trailing={
+                <>
+                  {item.uncertain && <SystemIcon of={{ ios: 'questionmark.circle.fill', android: 'help' }} size={22} color="primary" />}
+                  <View style={styles.handleSpace} />
+                </>
+              }
               onPress={() => onEdit(item)}
             />
+            {item.uncertain && (
+              <View accessible accessibilityLabel={t('uncertain', { name })} pointerEvents="none" style={styles.uncertain} />
+            )}
             {/* Over the row and not in it, so that a screen reader finds them too. */}
             <Pressable
               accessibilityRole="button"
@@ -114,7 +122,8 @@ function DragHandle({ children }: { children: ReactNode }) {
 }
 
 // Measured from the edge of the screen, with the margin of the card.
-const useStyles = createStyles(() => ({
+const useStyles = createStyles((colors) => ({
+  uncertain: { position: 'absolute', top: 2, bottom: 2, left: 10, right: 10, borderRadius: 12, backgroundColor: colors.uncertain },
   remove: { position: 'absolute', top: 0, bottom: 0, left: 20, width: 58 },
   handleSpace: { width: 24 },
   handlePlace: { position: 'absolute', top: 0, bottom: 0, right: 20, width: 58 },

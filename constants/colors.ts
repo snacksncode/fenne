@@ -58,6 +58,8 @@ const light = {
   /** Under white words, e.g. the button that removes after a swipe. */
   destructiveFill: '#d13a2e',
   neutralFill: '#8a7c70',
+  /** Over a row that a person should look at. */
+  uncertain: '#f9954d2e',
 };
 
 export type Colors = typeof light;
@@ -102,6 +104,7 @@ const dark: Colors = {
   glass: '#30251e8c',
   destructiveFill: '#d13a2e',
   neutralFill: '#75695f',
+  uncertain: '#f9954d2e',
 };
 
 export const palettes = {

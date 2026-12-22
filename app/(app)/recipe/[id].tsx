@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Platform, useWindowDimensions } from 'react-native';
 import Animated, { useAnimatedRef, useAnimatedStyle, useScrollOffset } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Button } from '@/components/native/button';
 import { Page, type PageScroll } from '@/components/native/page';
 import { Row } from '@/components/native/row';
 import { INSET, Section, SectionHeader } from '@/components/native/section';
@@ -65,6 +66,7 @@ function Recipe({ recipe, mealId, date }: { recipe: RecipeDTO; mealId: number; d
   const nameEnd = useRef(Infinity);
   const showName = () => setIsNameInBar(offset.current > nameEnd.current - (Platform.OS === 'ios' ? insets.top + BAR : 0));
   const { id, name, ingredients, notes, source_url } = recipe;
+  const hasNotes = !!notes && !isHtmlEmpty(notes);
   return (
     <Page
       title={isNameInBar ? name : ''}
@@ -95,9 +97,12 @@ function Recipe({ recipe, mealId, date }: { recipe: RecipeDTO; mealId: number; d
           >
             {name.trim()}
           </Text>
+          {(ingredients.length > 0 || hasNotes) && (
+            <Button title={t('cook_start')} onPress={() => router.push({ pathname: '/cook/[id]', params: { id } })} style={styles.cook} />
+          )}
           <Ingredients title={t('ingredients')} of={ingredients.filter((ingredient) => !isSpice(ingredient))} />
           <Ingredients title={t('spices')} of={ingredients.filter(isSpice)} />
-          {!!notes && !isHtmlEmpty(notes) && (
+          {hasNotes && (
             <>
               <SectionHeader title={t('preparation')} />
               <Notes>{notes}</Notes>
@@ -168,4 +173,5 @@ function PhotoScroll({ recipe, onScroll, children, ...scroll }: PhotoScrollProps
 const useStyles = createStyles(() => ({
   name: { paddingTop: 8, paddingHorizontal: INSET },
   underPhoto: { paddingTop: 20 },
+  cook: { marginTop: 16, marginHorizontal: INSET },
 }));

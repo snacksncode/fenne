@@ -223,6 +223,12 @@ function Form({ recipe, original, opened, onChange, onSaved }: FormProps) {
         />
       </Section>
 
+      {!recipe && draft === original && (
+        <Section>
+          <Row name={t('import_start')} tone="tint" onPress={() => router.push('/import')} />
+        </Section>
+      )}
+
       <SectionHeader title={t('ingredients')} />
       <IngredientsEditor
         ingredients={draft.ingredients}
