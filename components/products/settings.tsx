@@ -24,8 +24,8 @@ export function ProductSettings({ product }: { product: ProductDTO }) {
   const remove = useDeleteProduct();
   const restore = useRestoreProduct();
 
-  const row = (label: string, value: string, onPress: () => void, explanation?: string) => (
-    <SettingRow label={label} explanation={explanation}>
+  const row = (label: string, value: string, onPress: () => void) => (
+    <SettingRow label={label}>
       <Button variant="secondary" title={value} accessibilityLabel={`${label}: ${value}`} onPress={onPress} />
     </SettingRow>
   );
@@ -33,14 +33,13 @@ export function ProductSettings({ product }: { product: ProductDTO }) {
 
   return (
     <>
-      <Section title={t('settings')} note={t('settings_scope')}>
+      <Section title={t('settings')}>
         {row(t('name'), product.name, () => void present('product-name', { data: { product } }))}
         {row(t('aisle'), aisle, () => void present('product-aisle', { data: { product } }))}
         {row(
           t('pack'),
           product.pack_size ? format(product.pack_size, product.unit) : t('unknown'),
-          () => void present('product-pack', { data: { product } }),
-          t('pack_why')
+          () => void present('product-pack', { data: { product } })
         )}
         {product.unit !== 'szt.' && !product.pack_size && (
           <SwitchRow
@@ -49,21 +48,14 @@ export function ProductSettings({ product }: { product: ProductDTO }) {
             onChange={(ask_pack) => attempt(() => save({ ask_pack }))}
           />
         )}
-        {row(
-          t('shelf'),
-          shelfTime(product.shelf_days),
-          () => void present('product-shelf', { data: { product } }),
-          t('shelf_why')
-        )}
+        {row(t('shelf'), shelfTime(product.shelf_days), () => void present('product-shelf', { data: { product } }))}
         <SwitchRow
           label={t('remind')}
-          explanation={shown.remind ? t('remind_on', { time: shelfTime(product.shelf_days) }) : t('remind_off')}
           value={shown.remind}
           onChange={(remind) => attempt(() => save({ remind }))}
         />
         <SwitchRow
           label={t('always_have')}
-          explanation={t('always_have_why')}
           value={shown.always_have}
           onChange={(always_have) => attempt(() => save({ always_have }))}
         />

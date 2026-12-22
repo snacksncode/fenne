@@ -1,7 +1,7 @@
 export default {
   search: 'Szukaj w domu',
   add: 'Dodaj do domu',
-  empty: 'Tu zobaczycie, co macie. Rzeczy odhaczone na Liście pojawią się same.',
+  empty: 'Dodajcie to, co macie w kuchni.',
   no_match: 'Nie ma tego w domu.',
   filter_all: 'Wszystko',
   filter_frozen: 'Zamrożone',
@@ -10,7 +10,6 @@ export default {
 
   bought: 'kupione {{when}}',
   added: 'dodane {{when}}',
-  for: 'na:',
   free: 'wolne {{amount}}',
   all_taken: 'wszystko na dania',
 
@@ -38,7 +37,6 @@ export default {
   how_much_freeze: 'Ile zamrozić?',
   amount: 'Ilość',
   bought_on: 'Od kiedy w domu',
-  bought_on_why: 'Od tej daty liczy się czas, po którym rzecz znika.',
   wrong_amount: 'Wpisz liczbę.',
   too_much: 'Tyle nie macie. Jest {{amount}}.',
 
@@ -52,7 +50,6 @@ export default {
 
   history: 'Historia',
   whole_history: 'Cała historia',
-  no_history: 'Jeszcze nic się nie działo.',
   undo_entry: 'Cofnij: {{entry}}',
   undone: 'Cofnięte: {{entry}}',
   kinds: {

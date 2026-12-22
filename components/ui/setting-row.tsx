@@ -6,13 +6,11 @@ import { haptics } from '@/lib/haptics';
 
 type Props = {
   label: string;
-  /** One sentence about what it changes. */
-  explanation?: string;
   /** The current value or a control. It goes below the label when there is no room for both. */
   children: ReactNode;
 };
 
-export function SettingRow({ label, explanation, children }: Props) {
+export function SettingRow({ label, children }: Props) {
   const styles = useStyles();
   return (
     <View style={styles.row}>
@@ -22,11 +20,6 @@ export function SettingRow({ label, explanation, children }: Props) {
         </Text>
         {children}
       </View>
-      {explanation && (
-        <Text variant="detail" color="textMuted">
-          {explanation}
-        </Text>
-      )}
     </View>
   );
 }

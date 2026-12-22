@@ -32,7 +32,6 @@ export function NamesSheet({ data }: SheetProps<'product-names'>) {
   return (
     <Sheet title={t('names')}>
       <View style={styles.form}>
-        <Text color="textMuted">{t('names_why')}</Text>
         <View>
           {product.names
             .filter((name) => name !== product.name)
@@ -71,9 +70,8 @@ export function MergeSheet({ data: { product } }: SheetProps<'product-merge'>) {
     });
   };
   return (
-    <Sheet title={t('merge')} isTall>
+    <Sheet title={t('merge_into', { name: product.name })} isTall>
       <View style={styles.form}>
-        <Text color="textMuted">{t('merge_why', { name: product.name })}</Text>
         {error && <Text color="danger">{error}</Text>}
         <TextField accessibilityLabel={t('search')} placeholder={t('search')} value={query} onChangeText={setQuery} autoFocus />
       </View>

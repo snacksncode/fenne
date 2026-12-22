@@ -49,7 +49,7 @@ export function AppSettings({ me }: { me: MeDTO }) {
           }
         />
       </SettingRow>
-      <SettingRow label={t('notifications')} explanation={t('notifications_long')}>
+      <SettingRow label={t('notifications')}>
         {permission.data?.granted ? (
           <Text color="textMuted">{t('notifications_on')}</Text>
         ) : (

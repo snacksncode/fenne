@@ -1,5 +1,5 @@
 export default {
-  empty: 'The List is empty. Add something or start with the meals in the Menu.',
+  empty: 'The List is empty.',
   shopping: 'Shopping from the Menu',
   add: 'What to buy?',
   add_example: 'e.g. chicken breast',
@@ -16,8 +16,6 @@ export default {
   and_more: 'and\u00a0{{count}}\u00a0more',
   just_added: 'just added: {{name}}',
 
-  this_time: 'This time',
-  only_this_shopping: 'this shopping only',
   other_amount: 'Other amount',
   taken_only: 'Took only',
   taken: 'Bought {{taken}}, {{left}} left',
@@ -28,11 +26,10 @@ export default {
   at_home: 'At home',
   at_home_some: 'some',
   at_home_none: 'none',
-  from_hand: 'Added by hand',
+  added_by: 'Added by',
   product: 'Edit product',
-  product_everywhere: 'Name, aisle, usual pack. A change works everywhere.',
 
-  how_much: 'How much this time?',
+  how_much: 'How much to buy?',
   amount: 'Amount',
   amount_missing: 'Enter a number greater than zero.',
   save: 'Save',

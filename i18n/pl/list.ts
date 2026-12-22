@@ -1,5 +1,5 @@
 export default {
-  empty: 'Lista jest pusta. Dopiszcie coś albo zacznijcie od dań w Menu.',
+  empty: 'Lista jest pusta.',
   shopping: 'Zakupy z Menu',
   add: 'Co kupić?',
   add_example: 'np. pierś',
@@ -16,8 +16,6 @@ export default {
   and_more: 'i\u00a0jeszcze\u00a0{{count}}',
   just_added: 'dopisane teraz: {{name}}',
 
-  this_time: 'Tym razem',
-  only_this_shopping: 'tylko te zakupy',
   other_amount: 'Inna ilość',
   taken_only: 'Wzięte tylko',
   taken: 'Kupione {{taken}}, zostaje {{left}}',
@@ -28,11 +26,10 @@ export default {
   at_home: 'W domu',
   at_home_some: 'jest',
   at_home_none: 'nie ma',
-  from_hand: 'Dopisane ręcznie',
+  added_by: 'Kto dopisał',
   product: 'Edytuj produkt',
-  product_everywhere: 'Nazwa, dział, zwykłe opakowanie. Zmiana działa wszędzie.',
 
-  how_much: 'Ile tym razem?',
+  how_much: 'Ile kupić?',
   amount: 'Ilość',
   amount_missing: 'Wpisz liczbę większą od zera.',
   save: 'Zapisz',

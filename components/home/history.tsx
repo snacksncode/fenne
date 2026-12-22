@@ -32,10 +32,10 @@ export function History({ productId }: { productId: number }) {
       await undo.mutateAsync({ id, undone: true });
       showMessage({ text: t('undone', { entry }), undo: () => undo.mutateAsync({ id, undone: false }) });
     });
+  if (movements?.length === 0) return null;
   return (
     <Section title={t('history')}>
       {!movements && <Pending query={query} />}
-      {movements?.length === 0 && <Text color="textMuted">{t('no_history')}</Text>}
       {movements?.slice(0, isWhole ? undefined : RECENT).map((movement) => (
         <Entry key={movement.id} movement={movement} onUndo={(name) => undoEntry(movement, name)} />
       ))}

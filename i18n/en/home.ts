@@ -1,7 +1,7 @@
 export default {
   search: 'Search at home',
   add: 'Add to home',
-  empty: 'Here you will see what you have. Things ticked on the List show up by themselves.',
+  empty: 'Add what you have in the kitchen.',
   no_match: 'You do not have it at home.',
   filter_all: 'Everything',
   filter_frozen: 'Frozen',
@@ -10,7 +10,6 @@ export default {
 
   bought: 'bought {{when}}',
   added: 'added {{when}}',
-  for: 'for:',
   free: '{{amount}} free',
   all_taken: 'all for meals',
 
@@ -38,7 +37,6 @@ export default {
   how_much_freeze: 'How much to freeze?',
   amount: 'Amount',
   bought_on: 'When you got it',
-  bought_on_why: 'The time after which it disappears counts from this day.',
   wrong_amount: 'Enter a number.',
   too_much: 'You do not have that much. There is {{amount}}.',
 
@@ -52,7 +50,6 @@ export default {
 
   history: 'History',
   whole_history: 'Whole history',
-  no_history: 'Nothing has happened yet.',
   undo_entry: 'Undo: {{entry}}',
   undone: 'Undone: {{entry}}',
   kinds: {

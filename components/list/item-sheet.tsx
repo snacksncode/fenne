@@ -17,7 +17,7 @@ import { useToday } from '@/hooks/use-today';
 import { showMessage } from '@/lib/message';
 import { useSheets, type SheetProps } from '@/lib/sheet-context';
 
-/** One thing on the list. Its card changes only this shopping; the product itself has its own screen. */
+/** One thing on the list: how much of it to buy. The product itself has its own screen. */
 export function ItemSheet({ data }: SheetProps<'list-item'>) {
   const { t } = useTranslation(['common', 'list']);
   const { data: rows = [] } = useList();
@@ -26,7 +26,7 @@ export function ItemSheet({ data }: SheetProps<'list-item'>) {
     <Sheet title={row?.label ?? row?.product.name ?? data.name}>
       {row ? (
         <>
-          <ThisTime row={row} />
+          <Amount row={row} />
           <Origin row={row} />
           <ProductLink id={row.product.id} />
         </>
@@ -37,7 +37,7 @@ export function ItemSheet({ data }: SheetProps<'list-item'>) {
   );
 }
 
-function ThisTime({ row }: { row: ListItemDTO }) {
+function Amount({ row }: { row: ListItemDTO }) {
   const { t } = useTranslation(['common', 'list']);
   const styles = useStyles();
   const { format } = useAmounts();
@@ -56,12 +56,6 @@ function ThisTime({ row }: { row: ListItemDTO }) {
   const change = (quantity: Quantity | null) => quantity && (() => setQuantity(row.id, quantity));
   return (
     <View style={styles.card}>
-      <View style={styles.cardTitle}>
-        <Text variant="heading">{t('list:this_time')}</Text>
-        <Text variant="detail" color="textMuted">
-          {t('list:only_this_shopping')}
-        </Text>
-      </View>
       <Stepper value={fullQuantityText(row, format)} onLess={change(less) ?? undefined} onMore={change(more) ?? undefined} />
       <Sizes row={row} />
       {!row.checked_at && (
@@ -173,14 +167,13 @@ function Origin({ row }: { row: ListItemDTO }) {
       <MealFacts productId={product.id} meals={mealsAhead(row, today)} />
       {needed > 0 && <Fact label={t('list:needed_for_meals')}>{formatWhole(needed, product.unit)}</Fact>}
       {needed > 0 && <Fact label={t('list:at_home')}>{atHome}</Fact>}
-      {row.from_hand && <Fact label={t('list:from_hand')}>{row.added_by?.name}</Fact>}
+      {row.from_hand && row.added_by && <Fact label={t('list:added_by')}>{row.added_by.name}</Fact>}
     </>
   );
 }
 
 const useStyles = createStyles((colors) => ({
   card: { gap: 14, marginBottom: 14, padding: 14, borderRadius: radius.card, borderCurve: 'continuous', backgroundColor: colors.card },
-  cardTitle: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: 10, paddingHorizontal: 6 },
   part: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, paddingLeft: 6 },
   count: { minWidth: 52, paddingHorizontal: 12 },
 }));

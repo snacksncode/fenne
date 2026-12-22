@@ -89,10 +89,7 @@ export function HouseholdSettings({ household, me }: { household: HouseholdDTO; 
         <Text variant="display" selectable adjustsFontSizeToFit numberOfLines={1}>
           {code}
         </Text>
-        <Text variant="detail" color="textMuted">
-          {t('household_code_long')}
-        </Text>
-        <Button icon={Send} title={t('send_household_code')} onPress={() => void share()} style={styles.share} />
+        <Button icon={Send} title={t('invite')} onPress={() => void share()} style={styles.share} />
         <Button variant="link" title={t('new_code')} isLoading={newCode.isPending} onPress={askForNewCode} />
       </View>
 
@@ -107,7 +104,7 @@ export function HouseholdSettings({ household, me }: { household: HouseholdDTO; 
         trailing={<Icon of={ChevronRight} size={20} color="outline" />}
         onPress={() => router.push('/aisles')}
       />
-      <SettingRow label={t('timezone')} explanation={t('timezone_long')}>
+      <SettingRow label={t('timezone')}>
         <Text color="textMuted">{formatTimezone(timezone, i18n.language)}</Text>
         {isElsewhere && (
           <Button variant="secondary" title={t('use_phone_timezone')} isLoading={update.isPending} onPress={useThisTimezone} />

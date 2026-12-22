@@ -19,7 +19,7 @@ export default {
   things_other: '{{count}} things',
   next: 'Next',
   nothing_to_check: 'There is nothing to check here.',
-  nothing_planned: 'Shopping comes from the meals in the Menu. Plan a few first.',
+  nothing_planned: 'Plan some meals first.',
   reset: 'Reset',
   reset_amount: 'Back to the previous amount',
 
@@ -29,12 +29,11 @@ export default {
   done: 'no longer needed',
   reset_quantity: 'Back to the counted amount',
   last_bought: 'Last bought',
-  meals_since_one: 'Used in {{count}} meal since then.',
-  meals_since_other: 'Used in {{count}} meals since then.',
+  meals_since: 'Used since then',
 
   add: 'Add to the List',
   finish: 'Done',
-  finish_first: 'We are not sure your shopping was saved. Press “Add to the List” again, then you can change things.',
+  finish_first: 'We are not sure your shopping was saved. Press “Add to the List” again.',
   nothing_to_buy: 'There is nothing more to buy.',
   added_one: '{{count}} thing added',
   added_other: '{{count}} things added',

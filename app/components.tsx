@@ -187,7 +187,7 @@ function Samples() {
           onMore={() => setAmount(amount + 1)}
         />
         <View>
-          <SettingRow label="Jedno opakowanie" explanation="Lista powie, ile wziąć z półki, a Fenne policzy, co zostanie.">
+          <SettingRow label="Jedno opakowanie">
             <Text variant="strong">500 g</Text>
           </SettingRow>
           <SwitchRow label="Zawsze jest w domu" value={isOn} onChange={setIsOn} />

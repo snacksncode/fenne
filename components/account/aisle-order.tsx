@@ -51,9 +51,6 @@ export function AisleOrder({ scroll }: { scroll: ComponentProps<typeof Animated.
   return (
     <Animated.ScrollView {...scroll} ref={scrollRef}>
       <LargeTitle>{t('aisle_order')}</LargeTitle>
-      <Text color="textMuted" style={styles.explanation}>
-        {t('aisle_order_long')}
-      </Text>
       {catalog.data ? (
         <Sortable.Grid
           columns={1}
@@ -99,7 +96,6 @@ export function AisleOrder({ scroll }: { scroll: ComponentProps<typeof Animated.
 }
 
 const useStyles = createStyles((colors) => ({
-  explanation: { paddingHorizontal: GUTTER, paddingBottom: 12 },
   row: {
     minHeight: 58,
     flexDirection: 'row',

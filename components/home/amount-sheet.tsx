@@ -103,7 +103,7 @@ function BoughtOn({ since, onChange }: { since: string | undefined; onChange: (d
   const [month, setMonth] = useState<string | null>(null);
   return (
     <>
-      <SettingRow label={t('bought_on')} explanation={t('bought_on_why')}>
+      <SettingRow label={t('bought_on')}>
         <Button
           variant="secondary"
           title={relative(day)}

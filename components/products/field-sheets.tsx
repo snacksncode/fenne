@@ -79,7 +79,6 @@ export function PackSheet({ data: { product } }: SheetProps<'product-pack'>) {
   return (
     <Sheet title={t('pack')} footer={<Button title={t('save')} isLoading={isSaving} onPress={submit} />}>
       <View style={styles.form}>
-        <Text color="textMuted">{t('pack_why')}</Text>
         <TextField
           accessibilityLabel={t('pack')}
           value={text}
@@ -91,25 +90,19 @@ export function PackSheet({ data: { product } }: SheetProps<'product-pack'>) {
           selectTextOnFocus
           error={error}
         />
-        <View>
-          <Text variant="label" color="textMuted" style={styles.label}>
-            {t('counted_in')}
-          </Text>
-          <Segmented
-            value={unit}
-            onChange={(next) => {
-              setUnit(next);
-              // 200 g are not 200 pieces.
-              setText(next === product.unit ? amountText(product.pack_size, i18n.language) : '');
-            }}
-            options={[
-              { value: 'g', label: t('units.g') },
-              { value: 'ml', label: t('units.ml') },
-              { value: 'szt.', label: t('units.pieces') },
-            ]}
-          />
-        </View>
-        {unit !== product.unit && <Text color="textMuted">{t('counted_in_why')}</Text>}
+        <Segmented
+          value={unit}
+          onChange={(next) => {
+            setUnit(next);
+            // 200 g are not 200 pieces.
+            setText(next === product.unit ? amountText(product.pack_size, i18n.language) : '');
+          }}
+          options={[
+            { value: 'g', label: t('units.g') },
+            { value: 'ml', label: t('units.ml') },
+            { value: 'szt.', label: t('units.pieces') },
+          ]}
+        />
       </View>
     </Sheet>
   );
@@ -135,7 +128,6 @@ export function ShelfSheet({ data: { product } }: SheetProps<'product-shelf'>) {
   return (
     <Sheet title={t('shelf')}>
       <View style={styles.form}>
-        <Text color="textMuted">{t('shelf_why')}</Text>
         <Chips
           isWrapped
           value={isTyped ? 'typed' : String(keep_days)}
@@ -160,5 +152,4 @@ export function ShelfSheet({ data: { product } }: SheetProps<'product-shelf'>) {
 
 const useStyles = createStyles(() => ({
   form: { gap: 16 },
-  label: { paddingBottom: 6, paddingHorizontal: 4 },
 }));

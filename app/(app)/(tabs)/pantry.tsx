@@ -84,7 +84,13 @@ export default function HomeScreen() {
           }
           renderSectionHeader={({ section }) => <AisleHeader aisle={section.aisle} name={section.name} />}
           renderItem={({ item, section }) => <StockRow item={item} part={section.part} />}
-          ListEmptyComponent={query.data ? <Empty icon={House} text={t('empty')} /> : <Pending query={query} />}
+          ListEmptyComponent={
+            query.data ? (
+              <Empty icon={House} text={t('empty')} action={{ label: t('add'), onPress: () => void present('home-add') }} />
+            ) : (
+              <Pending query={query} />
+            )
+          }
           ListFooterComponent={
             <View style={styles.all}>
               <Button variant="link" title={t('products:all')} onPress={() => router.push('/items')} />

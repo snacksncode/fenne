@@ -64,21 +64,19 @@ export function MealRows({ productId, meals }: MealsProps) {
   });
 }
 
-export const Fact = ({ label, explanation, children }: { label: string; explanation?: string; children: ReactNode }) => (
-  <SettingRow label={label} explanation={explanation}>
+export const Fact = ({ label, children }: { label: string; children: ReactNode }) => (
+  <SettingRow label={label}>
     <Text color="textMuted">{children}</Text>
   </SettingRow>
 );
 
-/** To the product itself, whose settings work everywhere. */
+/** To the product itself. */
 export function ProductLink({ id }: { id: number | null }) {
   const { t } = useTranslation('list');
   const open = useOpenScreen();
   // Something new written without a connection becomes a product once the server hears about it.
   if (id === null) return null;
-  return (
-    <ListRow isInSheet name={t('product')} detail={t('product_everywhere')} trailing={chevron} onPress={() => void open(`/product/${id}`)} />
-  );
+  return <ListRow isInSheet name={t('product')} trailing={chevron} onPress={() => void open(`/product/${id}`)} />;
 }
 
 function useOpenScreen() {

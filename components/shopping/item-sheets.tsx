@@ -80,7 +80,7 @@ export function BuySheet({ data: { id, name } }: SheetProps<'shopping-buy'>) {
   const item = buy?.find(({ product }) => product.id === id);
   return (
     <Sheet title={name}>
-      {item && <ThisTime item={item} />}
+      {item && <Amount item={item} />}
       {item && (
         <Facts item={item}>
           <Fact label={t('list:at_home')}>
@@ -97,7 +97,7 @@ export function BuySheet({ data: { id, name } }: SheetProps<'shopping-buy'>) {
   );
 }
 
-function ThisTime({ item }: { item: BuyItem }) {
+function Amount({ item }: { item: BuyItem }) {
   const { t } = useTranslation(['shopping', 'list']);
   const styles = useStyles();
   const { format } = useAmounts();
@@ -111,12 +111,6 @@ function ThisTime({ item }: { item: BuyItem }) {
   const words = isEnough ? t('enough_at_home') : isChosen ? fullQuantityText(asListRow(item), format) : t('not_now');
   return (
     <View style={styles.card}>
-      <View style={styles.cardTitle}>
-        <Text variant="heading">{t('list:this_time')}</Text>
-        <Text variant="detail" color="textMuted">
-          {t('list:only_this_shopping')}
-        </Text>
-      </View>
       <Stepper value={words} onLess={isChosen ? less : undefined} onMore={more} />
       <View style={styles.buttons}>
         <Button
@@ -142,7 +136,7 @@ function ThisTime({ item }: { item: BuyItem }) {
 
 /** Why it is here: the meals with their amounts, and when it was last bought. */
 function Facts({ item, children }: { item: BuyItem | CheckItem; children?: ReactNode }) {
-  const { t } = useTranslation(['shopping', 'list', 'home']);
+  const { t } = useTranslation(['shopping', 'list', 'home', 'common']);
   const { formatWhole } = useAmounts();
   const { relative } = useStockWords();
   const { product, meals, needed, last_bought_on, meals_since } = item;
@@ -151,16 +145,14 @@ function Facts({ item, children }: { item: BuyItem | CheckItem; children?: React
       <MealFacts productId={product.id} meals={meals} />
       {needed > 0 && <Fact label={t('list:needed_for_meals')}>{formatWhole(needed, product.unit)}</Fact>}
       {children}
-      <Fact label={t('last_bought')} explanation={meals_since ? t('meals_since', { count: meals_since }) : undefined}>
-        {last_bought_on ? relative(last_bought_on) : t('home:never_bought')}
-      </Fact>
+      <Fact label={t('last_bought')}>{last_bought_on ? relative(last_bought_on) : t('home:never_bought')}</Fact>
+      {!!meals_since && <Fact label={t('meals_since')}>{t('common:meals', { count: meals_since })}</Fact>}
     </>
   );
 }
 
 const useStyles = createStyles((colors) => ({
   card: { gap: 14, marginBottom: 14, padding: 14, borderRadius: radius.card, borderCurve: 'continuous', backgroundColor: colors.card },
-  cardTitle: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: 10, paddingHorizontal: 6 },
   amount: { gap: 2, paddingHorizontal: 6 },
   buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   button: { flexGrow: 1 },

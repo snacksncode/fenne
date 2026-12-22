@@ -3,6 +3,7 @@ import { EmailCode } from '@/components/account/email-code';
 import { Form } from '@/components/account/form';
 import { formatJoinCode, useSayMoved } from '@/components/account/household';
 import { ReminderTimeSheet } from '@/components/account/reminder-time';
+import { SettingRow } from '@/components/ui/setting-row';
 import { Sheet } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
 import { useSession } from '@/contexts/session';
@@ -137,7 +138,9 @@ function JoinHouseholdSheet() {
   if (!household) return null;
   return (
     <Sheet title={t('other_household')}>
-      <Text style={{ paddingBottom: 14 }}>{t('other_household_long', { code: formatJoinCode(household.join_code) })}</Text>
+      <SettingRow label={t('this_household')}>
+        <Text selectable>{formatJoinCode(household.join_code)}</Text>
+      </SettingRow>
       <Form
         fields={{ join_code: { ...joinCode, label: t('household_code'), autoFocus: true } }}
         submit={t('join')}

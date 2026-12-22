@@ -16,12 +16,13 @@ const HOURS = Array.from({ length: 18 }, (_, index) => `${index + 6}:00`.padStar
 export function ReminderTime({ me: { reminder_time } }: { me: MeDTO }) {
   const { t } = useTranslation('account');
   const { present } = useSheets();
+  const when = t('day_before', { time: reminder_time });
   return (
-    <SettingRow label={t('reminders')} explanation={t('reminders_long')}>
+    <SettingRow label={t('reminders')}>
       <Button
         variant="secondary"
-        title={reminder_time}
-        accessibilityLabel={`${t('reminders')}: ${reminder_time}`}
+        title={when}
+        accessibilityLabel={`${t('reminders')}: ${when}`}
         onPress={() => void present('reminder-time')}
       />
     </SettingRow>
