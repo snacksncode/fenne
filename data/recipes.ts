@@ -1,3 +1,4 @@
+import { File } from 'expo-file-system';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { keys, refresh, type Resource } from '@/data/keys';
@@ -107,8 +108,7 @@ async function photoForm(uri: string) {
   const image = await ImageManipulator.manipulate(uri, { maxWidth: 1600, maxHeight: 1600 }).renderAsync();
   const file = await image.saveAsync({ format: SaveFormat.JPEG, compress: 0.8 });
   const form = new FormData();
-  // React Native reads the file itself, which the web's types do not know.
-  form.append('photo', { uri: file.uri, type: 'image/jpeg', name: 'photo.jpg' } as unknown as Blob);
+  form.append('photo', new File(file.uri));
   return form;
 }
 

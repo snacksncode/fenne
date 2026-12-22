@@ -33,7 +33,12 @@ export function Chips<Value extends string>({ options, value: current, onChange,
   });
   if (isWrapped) return <View style={styles.wrapped}>{chips}</View>;
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.line}>
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      keyboardShouldPersistTaps="handled"
+      contentContainerStyle={styles.line}
+    >
       {chips}
     </ScrollView>
   );

@@ -1,11 +1,7 @@
-import { useTranslation } from 'react-i18next';
-import { Screen } from '@/components/ui/screen';
+import { useLocalSearchParams } from 'expo-router';
+import { RecipeEditor } from '@/components/recipes/recipe-editor';
 
 export default function NewRecipeScreen() {
-  const { t } = useTranslation('recipes');
-  return (
-    <Screen leave="close" title={t('new')}>
-      {null}
-    </Screen>
-  );
+  const { name } = useLocalSearchParams<{ name?: string }>();
+  return <RecipeEditor name={name} />;
 }
