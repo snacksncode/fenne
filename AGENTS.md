@@ -26,11 +26,11 @@
 
 ## Screens
 
-- Build a screen from `Screen` and the elements in `components/ui`. `/components` shows them all, only in development: `fenne-meals://components`.
-- `Screen` makes room for the header, the tabs and the dock, and shows messages and refused changes. Do not add safe area insets by hand.
-- Styles: `createStyles` under the component and `useStyles()` inside. Take single colors from `useColors()`. Text is always `Text` from `components/ui/text`.
+- Build a screen from `Page` and the elements in `components/native`. When to use which is at the top of `../docs/v2/ekrany.md`. They are all shown, only in development, at `fenne-meals://elements`. `Screen` and `components/ui` are for screens not rebuilt yet; never mix both on one screen.
+- `Page` uses the navigation bar, large title and search of the system, and shows messages and refused changes. Do not add safe area insets by hand.
+- Styles: `createStyles` under the component and `useStyles()` inside. Take single colors from `useColors()`. Text is always `Text` from `components/native/text`.
 - A sheet is a component with `Sheet` as its root. Declare its props in `Sheets` and register it in `components/<domain>/sheets.tsx`, then open it with `present`.
-- After a change that can be undone, call `showMessage({ text, undo })`. A query without data yet shows `Pending`.
+- Call `showMessage({ text, undo })` only after removing something, after merging or splitting products and after adding from the shopping. Any other change is visible on the screen. A query without data yet shows `Pending`.
 - Glass and its parents never get an opacity below 1. Animations use `constants/motion.ts` and respect reduced motion.
 - `v1/` holds the old screens to look things up in. Whoever replaces one deletes it together with its V1 components and sheets.
 

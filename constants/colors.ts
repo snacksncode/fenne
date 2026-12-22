@@ -32,6 +32,30 @@ const light = {
   messageAction: '#ffb27a',
   /** A quiet round button on any background. */
   overlay: '#493d3414',
+
+  // Below: `components/native`. Above, what is left of the older screens, except for `primary`.
+  /** Behind the cards. */
+  page: '#f6ecdc',
+  /** A group of rows. Always clearly lighter than the page. */
+  cell: '#fffdfa',
+  cellPressed: '#ece2d3',
+  separator: '#e8ddce',
+  label: '#1f1813',
+  /** Values, headers of sections and other words of less weight. */
+  labelMuted: '#73675d',
+  /** Arrows and empty circles. */
+  labelFaint: '#b8aa9c',
+  /** Words and symbols that do something. */
+  tint: '#ad4a08',
+  /** The main button of the navigation bar. The system draws its symbol white, so it is darker than `primary`. */
+  barMain: '#dd6f20',
+  /** A quiet button inside a card. */
+  control: '#f1e6d6',
+  good: '#2f6233',
+  destructive: '#bf2a1f',
+  /** Under white words, e.g. the button that removes after a swipe. */
+  destructiveFill: '#d13a2e',
+  neutralFill: '#8a7c70',
 };
 
 export type Colors = typeof light;
@@ -60,11 +84,59 @@ const dark: Colors = {
   onMessage: '#2b1f17',
   messageAction: '#9a430a',
   overlay: '#ffffff17',
+
+  page: '#14100d',
+  cell: '#2a221d',
+  cellPressed: '#3f352e',
+  separator: '#42372f',
+  label: '#fbf6f0',
+  labelMuted: '#ada196',
+  labelFaint: '#75695f',
+  tint: '#ffa564',
+  barMain: '#dd6f20',
+  control: '#3d322b',
+  good: '#b9dba7',
+  destructive: '#ff7a6b',
+  destructiveFill: '#d13a2e',
+  neutralFill: '#75695f',
 };
 
 export const palettes = {
   light: { screen: light, sheet: { ...light, fill: '#f3e2c4', line: '#e6d2ae', track: '#e6cfa6' } },
-  dark: { screen: dark, sheet: { ...dark, fill: '#40332a', line: '#463930', track: '#524134' } },
+  dark: {
+    screen: dark,
+    sheet: {
+      ...dark,
+      fill: '#40332a',
+      line: '#463930',
+      track: '#524134',
+      page: '#211a15',
+      cell: '#382d26',
+      cellPressed: '#4b3e35',
+      separator: '#4e4138',
+      control: '#4a3d34',
+    },
+  },
+};
+
+/** The tile with the symbol of an aisle: its background and the symbol. By the ids of the catalogue. */
+export const aisleColors: Record<string, { light: [string, string]; dark: [string, string] }> = {
+  'warzywa-i-owoce': { light: ['#d3e3c6', '#3d6135'], dark: ['#33452e', '#b4d8a5'] },
+  pieczywo: { light: ['#f1dcb4', '#7c5522'], dark: ['#4a3a21', '#e8c88f'] },
+  'nabial-i-jajka': { light: ['#f7e5b0', '#7a5a12'], dark: ['#4a3d1c', '#efd384'] },
+  mieso: { light: ['#f1cfc9', '#8a3a32'], dark: ['#50302b', '#f0aea4'] },
+  ryby: { light: ['#c9e2ed', '#235a74'], dark: ['#24414e', '#9dd0e8'] },
+  mrozonki: { light: ['#d0e5f4', '#265f88'], dark: ['#25405a', '#a5d2f2'] },
+  'suche-i-puszki': { light: ['#e6d4bf', '#69492e'], dark: ['#443527', '#dabf9f'] },
+  sosy: { light: ['#e2e5bb', '#575d1f'], dark: ['#3e4122', '#d3d792'] },
+  przyprawy: { light: ['#f2d5bd', '#874a22'], dark: ['#4c3323', '#efb68e'] },
+  'do-pieczenia': { light: ['#ecd3df', '#763f5f'], dark: ['#472f3c', '#e3b4cd'] },
+  przekaski: { light: ['#f6dcae', '#7e5613'], dark: ['#4c3a1c', '#edc983'] },
+  napoje: { light: ['#c8e6e0', '#22625a'], dark: ['#21453f', '#97d6cb'] },
+  chemia: { light: ['#d5daf2', '#414d86'], dark: ['#303859', '#b5c0f2'] },
+  higiena: { light: ['#c9e8dc', '#246652'], dark: ['#22463a', '#98dac2'] },
+  'dla-zwierzat': { light: ['#e7d8cb', '#6b4c39'], dark: ['#43352b', '#d9bba5'] },
+  inne: { light: ['#e3dbd0', '#5d544c'], dark: ['#3f3731', '#cabfb3'] },
 };
 
 /** V1's colors. They disappear with the last V1 screen. */

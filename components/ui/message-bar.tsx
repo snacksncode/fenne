@@ -1,8 +1,8 @@
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo, Platform, Pressable } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
-import { Text } from '@/components/ui/text';
+import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
+import { Text } from '@/components/native/text';
 import { createStyles } from '@/hooks/use-styles';
 import { useReconnect } from '@/hooks/use-reconnect';
 import { errorMessage } from '@/i18n/error-messages';
@@ -52,8 +52,8 @@ function Bar({ text, action }: { text: string; action?: { label: string; onPress
     if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(text);
   }, [text]);
   return (
-    <Animated.View entering={FadeInDown.springify().duration(450).dampingRatio(0.7)} style={styles.bar}>
-      <Text variant="strong" accessibilityLiveRegion="polite" color="onMessage" style={[styles.text, !action && styles.textAlone]}>
+    <Animated.View entering={FadeInDown.duration(200)} exiting={FadeOutDown.duration(200)} style={styles.bar}>
+      <Text variant="subheadline" accessibilityLiveRegion="polite" color="onMessage" style={[styles.text, !action && styles.textAlone]}>
         {text}
       </Text>
       {action && (
@@ -65,7 +65,7 @@ function Bar({ text, action }: { text: string; action?: { label: string; onPress
           }}
           style={({ pressed }) => [styles.action, pressed && styles.pressed]}
         >
-          <Text variant="strong" color="messageAction" style={styles.actionText}>
+          <Text variant="subheadline" color="messageAction" style={styles.actionText}>
             {action.label}
           </Text>
         </Pressable>
@@ -76,21 +76,20 @@ function Bar({ text, action }: { text: string; action?: { label: string; onPress
 
 const useStyles = createStyles((colors) => ({
   bar: {
-    minHeight: 54,
+    alignSelf: 'center',
+    maxWidth: '100%',
+    minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    paddingVertical: 4,
-    paddingLeft: 20,
-    paddingRight: 6,
-    borderRadius: 26,
+    paddingLeft: 18,
+    borderRadius: 22,
     borderCurve: 'continuous',
     backgroundColor: colors.message,
-    boxShadow: '0 10px 30px #00000033',
+    boxShadow: '0 4px 16px #00000026',
   },
-  text: { flex: 1, paddingVertical: 8 },
-  textAlone: { paddingRight: 14 },
-  action: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 24 },
+  text: { flexShrink: 1, paddingVertical: 8 },
+  textAlone: { paddingRight: 18 },
+  action: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 18 },
   pressed: { opacity: 0.6 },
-  actionText: { fontFamily: 'Satoshi-Black' },
+  actionText: { fontWeight: '600' },
 }));
