@@ -10,6 +10,7 @@ export default function AppLayout() {
   const colors = useColors();
   return (
     <Stack screenOptions={{ headerShown: false }}>
+      <Stack.Screen name="add-to-list" options={{ ...pageOptions(colors), presentation: 'modal' }} />
       <Stack.Protected guard={__DEV__}>
         <Stack.Screen name="elements" options={pageOptions(colors)} />
       </Stack.Protected>

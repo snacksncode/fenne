@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Platform, Pressable, ScrollView, View, type ScrollViewProps } from 'react-native';
 import { initialWindowMetrics, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { INSET } from '@/components/native/section';
 import { SystemIcon, icons, type IconName } from '@/components/native/system-icon';
 import { Text } from '@/components/native/text';
 import { MessageBar, RefusedChangeBar } from '@/components/ui/message-bar';
@@ -178,7 +179,7 @@ function DrawnButtons({ buttons }: { buttons: PageButton[] }) {
 }
 
 const useStyles = createStyles(() => ({
-  floating: { position: 'absolute', left: 0, right: 0, bottom: 0, gap: 8, paddingHorizontal: 16 },
+  floating: { position: 'absolute', left: 0, right: 0, bottom: 0, gap: 8, paddingHorizontal: INSET },
   drawn: { flexDirection: 'row', alignItems: 'center' },
   drawnButton: { minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
 }));

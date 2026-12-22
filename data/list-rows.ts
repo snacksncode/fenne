@@ -8,6 +8,9 @@ import { nameKey } from '@/utils/name-key';
  * conversions between measures, which only the server knows. Its answer always replaces what was counted here.
  */
 
+/** As the household writes it. Older names can have spaces around them. */
+export const nameOf = ({ label, product }: Pick<ListItemDTO, 'label' | 'product'>) => (label ?? product.name).trim();
+
 /** A row also answers to the ids of those that became a part of it. */
 export const findRow = (rows: ListItemDTO[], id: string) =>
   rows.find((row) => row.id === id || row.joined_ids?.includes(id));

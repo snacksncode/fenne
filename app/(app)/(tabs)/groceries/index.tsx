@@ -1,0 +1,108 @@
+import { FlashList } from '@shopify/flash-list';
+import { useIsFocused, useRouter } from 'expo-router';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { ScrollView } from 'react-native';
+import { NotificationQuestion } from '@/components/account/notification-question';
+import { arrange } from '@/components/list/arrange';
+import { ItemRow } from '@/components/list/item-row';
+import { PackQuestion } from '@/components/list/pack-question';
+import { Page } from '@/components/native/page';
+import { Row } from '@/components/native/row';
+import { Placed, Section, SectionHeader } from '@/components/native/section';
+import { Empty, Pending } from '@/components/native/states';
+import { useCheck, useClearBought, useList, useListSeen, useUncheck, type ListItemDTO } from '@/data/list';
+import { findRow, nameOf } from '@/data/list-rows';
+import { useCatalog } from '@/data/products';
+import { useAisles } from '@/hooks/use-aisles';
+import { useToday } from '@/hooks/use-today';
+import { showError } from '@/lib/message';
+import { useSheets } from '@/lib/sheet-context';
+
+export default function ListScreen() {
+  const { t } = useTranslation(['common', 'list']);
+  const router = useRouter();
+  const { present } = useSheets();
+  const list = useList();
+  const catalog = useCatalog();
+  const aisles = useAisles();
+  const today = useToday();
+  useListSeen(useIsFocused());
+
+  const check = useCheck();
+  const uncheck = useUncheck();
+  const clear = useClearBought();
+  // The thing whose pack is asked about: always the last one bought.
+  const [askedId, setAskedId] = useState('');
+
+  const rows = list.data ?? [];
+  const asked = findRow(rows, askedId);
+  const entries = arrange(rows, aisles, today);
+
+  const toggle = ({ id, checked_at }: ListItemDTO) => {
+    setAskedId(checked_at ? '' : id);
+    if (checked_at) uncheck(id);
+    else check(id);
+  };
+  const open = async (row: ListItemDTO) => {
+    const boughtId = await present('list-item', { data: { id: row.id, name: nameOf(row) } });
+    if (boughtId) setAskedId(boughtId);
+  };
+  const add = () => router.push('/add-to-list');
+
+  return (
+    <Page
+      isTab
+      title={t('tabs.list')}
+      buttons={[
+        { label: t('list:shopping'), onPress: () => router.push('/shopping') },
+        { label: t('list:add'), symbol: 'add', isMain: true, onPress: add },
+      ]}
+      question={asked?.checked_at && asked.ask_pack ? <PackQuestion row={asked} /> : <NotificationQuestion />}
+    >
+      {(scroll) =>
+        // Without the catalogue nobody knows the names of aisles.
+        !list.data || !aisles.length ? (
+          <ScrollView {...scroll}>
+            <Pending query={list.data ? catalog : list} />
+          </ScrollView>
+        ) : (
+          <FlashList
+            {...scroll}
+            data={entries}
+            keyExtractor={(entry) => (entry.type === 'aisle' ? entry.aisle.id : entry.row.id)}
+            getItemType={({ type }) => type}
+            renderItem={({ item: entry, index }) =>
+              entry.type === 'aisle' ? (
+                <SectionHeader aisle={entry.aisle.id} title={entry.aisle.name} />
+              ) : (
+                <Placed isFirst={entries[index - 1]?.type === 'aisle'} isLast={entries[index + 1]?.type !== 'row'}>
+                  {/* The key keeps a reused row from showing the tick and the swipe of the previous one. */}
+                  <ItemRow
+                    key={entry.row.id}
+                    row={entry.row}
+                    onToggle={() => toggle(entry.row)}
+                    onOpen={() => void open(entry.row)}
+                    onPart={() => setAskedId(entry.row.id)}
+                  />
+                </Placed>
+              )
+            }
+            ListEmptyComponent={<Empty symbol="list" text={t('list:empty')} action={{ label: t('list:add'), onPress: add }} />}
+            ListFooterComponent={
+              rows.some(({ checked_at }) => checked_at) ? (
+                <Section>
+                  <Row
+                    name={t('list:clear_bought')}
+                    tone="tint"
+                    onPress={() => clear.mutate(undefined, { onError: (error) => showError(error, t) })}
+                  />
+                </Section>
+              ) : null
+            }
+          />
+        )
+      }
+    </Page>
+  );
+}

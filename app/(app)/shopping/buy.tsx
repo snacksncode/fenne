@@ -11,10 +11,10 @@ import { Button } from '@/components/ui/button';
 import { Screen } from '@/components/ui/screen';
 import { Empty, Pending } from '@/components/ui/states';
 import { useCatalog } from '@/data/products';
-import { useSaveShopping, useShopping, useUndoShopping } from '@/data/shopping';
+import { useSaveShopping, useShopping } from '@/data/shopping';
 import { useAisles } from '@/hooks/use-aisles';
 import { useToday } from '@/hooks/use-today';
-import { hideMessage, showError, showMessage } from '@/lib/message';
+import { hideMessage, showError } from '@/lib/message';
 
 /** The second step: what is missing for the meals. Nothing is saved before "Dodaj na Listę". */
 export default function ReadyShoppingScreen() {
@@ -25,7 +25,6 @@ export default function ReadyShoppingScreen() {
   const aisles = useAisles();
   const shopping = useShopping();
   const save = useSaveShopping();
-  const undo = useUndoShopping();
   // Saving counts everything again and starts a new shopping, which must not flash on the way out.
   const [saved, setSaved] = useState<typeof shopping | null>(null);
   const { until, buy, canSave, isUnfinished, query } = saved ?? shopping;
@@ -34,12 +33,7 @@ export default function ReadyShoppingScreen() {
     setSaved(shopping);
     hideMessage();
     try {
-      const { id, count } = await save.mutateAsync();
-      showMessage({
-        text: count ? t('added', { count }) : t('nothing_added'),
-        undo: () => undo.mutateAsync(id),
-        path: '/groceries',
-      });
+      await save.mutateAsync();
       router.dismissTo('/groceries');
     } catch (error) {
       setSaved(null);

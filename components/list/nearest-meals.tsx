@@ -14,16 +14,16 @@ type Props = {
   isLater?: boolean;
 };
 
-/** What something is for and when: "curry jutro, sałatka za 3 dni i jeszcze 1". */
+/** What something is for and when: "Curry jutro, Sałatka za 3 dni i jeszcze 1". */
 export function NearestMeals({ meals, most = 2, isLater = false }: Props) {
   const { t } = useTranslation(['common', 'list']);
   const today = useToday();
   const shown = meals.slice(0, isLater ? 1 : most).map(({ name, date }) => ({
-    name: decapitalize(name),
+    name: name.trim(),
     day: together(formatRelativeDay(date, today, t)),
   }));
   const hidden = meals.length - shown.length;
-  // "curry jutro", but "ryba z ryżem, za 4 dni"
+  // "Curry jutro", but "Ryba z ryżem, za 4 dni"
   const isApart = isLater || (meals.length === 1 && /\d/.test(shown[0].day));
   return (
     <Text variant="detail" color="textMuted">
@@ -41,6 +41,3 @@ export function NearestMeals({ meals, most = 2, isLater = false }: Props) {
     </Text>
   );
 }
-
-/** In the middle of a sentence. "BBQ" stays as it is. */
-const decapitalize = (name: string) => (/^\p{Lu}\p{Ll}/u.test(name) ? name[0].toLowerCase() + name.slice(1) : name);
