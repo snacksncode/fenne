@@ -1,6 +1,5 @@
-import { onlineManager } from '@tanstack/react-query';
 import { Plus, Search } from 'lucide-react-native';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { capitalize, sortBy } from 'remeda';
@@ -35,10 +34,15 @@ export function PickSheet({ data: { date, meal } }: SheetProps<'meal-pick'>) {
   const search = useRecipeSearch(recipes.data ?? []);
   const suggested = useSuggestedRecipes(date, category);
 
+  const isSaving = useRef(false);
+
+  /** Closes only after saving, so that without an answer from the server what was typed stays for another try. */
   const pick = async (name: string, recipe_id: number | null) => {
-    const change = meal ? changeDish(meal, name, recipe_id) : add(name, { date, category, recipe_id });
-    // Without a connection it will fail, and then what was typed has to stay.
-    if (onlineManager.isOnline() || (await change)) void dismiss('meal-pick', undefined);
+    if (isSaving.current) return;
+    isSaving.current = true;
+    const isSaved = await (meal ? changeDish(meal, name, recipe_id) : add(name, { date, category, recipe_id }));
+    isSaving.current = false;
+    if (isSaved) void dismiss('meal-pick', undefined);
   };
 
   const place = ({ id }: { id: number }) => suggested?.findIndex((recipe) => recipe.id === id) ?? -1;
