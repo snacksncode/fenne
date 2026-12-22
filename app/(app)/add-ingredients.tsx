@@ -1,11 +1,12 @@
 import { Stack, useNavigation, useRouter } from 'expo-router';
+import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useAtomValue } from 'jotai';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView } from 'react-native';
-import type { SearchBarCommands } from 'react-native-screens';
+import { Platform, ScrollView, View, type TextInputInstance } from 'react-native';
 import { capitalize } from 'remeda';
 import { PageButtons } from '@/components/native/page';
+import { SearchField } from '@/components/native/search-field';
 import { useAmounts, useWrittenMeasures } from '@/components/products/amounts';
 import { FoundProducts } from '@/components/products/found-products';
 import { addingAtom } from '@/components/recipes/adding';
@@ -14,6 +15,8 @@ import { useProductSearch, type ProductOption } from '@/data/products';
 import { useKeyboardOpen } from '@/hooks/use-keyboard-open';
 import type { DraftIngredient } from '@/lib/recipe-draft';
 import { useSheets } from '@/lib/sheet-context';
+
+const FIELD_SPACE = 48;
 
 type Added = { option: ProductOption; ingredient: DraftIngredient };
 
@@ -33,10 +36,10 @@ export default function AddIngredientsScreen() {
   const read = readIngredient(query, useWrittenMeasures());
   const { options, typed, isNew } = useProductSearch(read.name);
 
-  const bar = useRef<SearchBarCommands>(null);
+  const field = useRef<TextInputInstance>(null);
   const navigation = useNavigation();
   // The system ignores the focus before the screen has slid in.
-  useEffect(() => navigation.addListener('transitionEnd' as never, () => bar.current?.focus()), [navigation]);
+  useEffect(() => navigation.addListener('transitionEnd' as never, () => field.current?.focus()), [navigation]);
 
   const keep = (next: Added[]) => {
     setAdded(next);
@@ -52,13 +55,12 @@ export default function AddIngredientsScreen() {
     keep([...others, { option, ingredient }]);
     if (isOne) return router.back();
     setQuery('');
-    bar.current?.clearText();
     // Nobody measures spices, and an amount that was written is already there.
     if (ingredient.quantity === null && option.aisle !== 'przyprawy') {
       const measured = await present('recipe-ingredient', { data: { ingredient, isNew: true } });
       if (typeof measured === 'object') keep([...others, { option, ingredient: measured }]);
     }
-    bar.current?.focus();
+    field.current?.focus();
   };
   const submit = () => {
     // "2 łyżki masła" means butter and not something new.
@@ -66,6 +68,9 @@ export default function AddIngredientsScreen() {
     if (meant) void pick(meant);
   };
 
+  // On iOS the content goes under the bar.
+  const headerHeight = useHeaderHeight();
+  const top = Platform.OS === 'ios' ? headerHeight : 0;
   const isQueried = !!query.trim();
   return (
     <>
@@ -74,22 +79,10 @@ export default function AddIngredientsScreen() {
         left={isOne ? [{ label: t('common:close'), symbol: 'close', onPress: () => router.back() }] : []}
         right={isOne ? [] : [{ label: t('common:close'), symbol: 'check', isMain: true, onPress: () => router.back() }]}
       />
-      <Stack.SearchBar
-        ref={bar}
-        placeholder={t('ingredient_example')}
-        autoCapitalize="none"
-        placement="stacked"
-        hideNavigationBar={false}
-        hideWhenScrolling={false}
-        obscureBackground={false}
-        onChangeText={({ nativeEvent }) => setQuery(nativeEvent.text)}
-        onCancelButtonPress={() => setQuery('')}
-        onSearchButtonPress={submit}
-      />
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingBottom: isKeyboardOpen ? 380 : 32 }}
+        contentContainerStyle={{ paddingTop: FIELD_SPACE, paddingBottom: isKeyboardOpen ? 380 : 32 }}
       >
         {isQueried ? (
           <FoundProducts
@@ -116,6 +109,9 @@ export default function AddIngredientsScreen() {
           />
         )}
       </ScrollView>
+      <View pointerEvents="box-none" style={{ position: 'absolute', top, left: 0, right: 0 }}>
+        <SearchField ref={field} placeholder={t('ingredient_example')} value={query} onChange={setQuery} onSubmit={submit} />
+      </View>
     </>
   );
 }
