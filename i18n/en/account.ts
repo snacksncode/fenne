@@ -1,7 +1,8 @@
 export default {
-  start: 'Get started',
-  have_account: 'I have an account',
-  have_code: 'I have a household code',
+  welcome: 'What’s for dinner?',
+  start: 'Start fresh',
+  have_account: 'Log in',
+  have_code: 'I have a code',
   default_name: 'Me',
 
   settings: 'Settings',
@@ -26,7 +27,7 @@ export default {
   people: 'People',
   household_code: 'Household code',
   invite: 'Invite',
-  invitation: 'Join our household in Fenne. In the app, choose “I have a household code” and enter {{code}}',
+  invitation: 'Join our household in Fenne. In the app, choose “I have a code” and enter {{code}}',
   new_code: 'Change code',
   new_code_question: 'Change the household code?',
   new_code_long: 'The old one will stop working.',

@@ -1,5 +1,6 @@
 export default {
-  start: 'Zacznij',
+  welcome: 'Co dziś jemy?',
+  start: 'Zaczynam od nowa',
   have_account: 'Mam konto',
   have_code: 'Mam kod domu',
   default_name: 'Ja',

@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Share } from 'react-native';
 import { sortBy } from 'remeda';
 import { confirm } from '@/components/account/confirm';
+import { Button } from '@/components/native/button';
 import { Row } from '@/components/native/row';
 import { Section } from '@/components/native/section';
 import {
@@ -27,7 +28,21 @@ export function useSayMoved() {
     showMessage({ text, undo: () => join(oldCode), path: '/settings/household', stays: true });
 }
 
-export function HouseholdSettings({ household, me }: { household: HouseholdDTO; me: MeDTO }) {
+type Props = { household: HouseholdDTO; me: MeDTO };
+
+/** The main thing to do here, for the bottom of the screen. */
+export function InviteButton({ household, me }: Props) {
+  const { t } = useTranslation('account');
+  const { present } = useSheets();
+  const invite = async () => {
+    // Until now nobody else could see the name.
+    if (me.name === t('default_name')) await present('name');
+    await Share.share({ message: t('invitation', { code: formatJoinCode(household.join_code) }) });
+  };
+  return <Button variant="main" title={t('invite')} style={{ flex: 1 }} onPress={() => void invite()} />;
+}
+
+export function HouseholdSettings({ household, me }: Props) {
   const { t, i18n } = useTranslation('account');
   const { present } = useSheets();
   const newCode = useNewJoinCode();
@@ -40,11 +55,6 @@ export function HouseholdSettings({ household, me }: { household: HouseholdDTO; 
   const members = sortBy(household.members, ({ id }) => id !== me.id);
   const isElsewhere = !!household.timezone && household.timezone !== deviceTimezone();
 
-  const invite = async () => {
-    // Until now nobody else could see the name.
-    if (me.name === t('default_name')) await present('name');
-    await Share.share({ message: t('invitation', { code }) });
-  };
   const askForNewCode = () =>
     confirm(t, {
       title: t('new_code_question'),
@@ -68,7 +78,6 @@ export function HouseholdSettings({ household, me }: { household: HouseholdDTO; 
         {members.map(({ id, name }) => (
           <Row key={id} name={name} value={id === me.id ? t('you') : undefined} />
         ))}
-        <Row name={t('invite')} tone="tint" onPress={() => void invite()} />
       </Section>
       <Section>
         <Row name={t('household_code')} value={code} />
