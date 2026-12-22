@@ -1,6 +1,6 @@
 import { emptyProductForm } from '@/components/bottomSheets/editIngredient/ingredient-editor-model';
 import { withFieldGroup } from '@/components/form/app-form';
-import { View } from 'react-native';
+import { View, ViewInstance } from 'react-native';
 
 export type ShoppingItemBehaviorField =
   | 'pack_sizes'
@@ -21,7 +21,7 @@ export const productBehaviorFieldNames = {
 type Props = {
   onSelectAisle: () => void;
   onSelectUnit: () => void;
-  registerControl?: (field: ShoppingItemBehaviorField, node: View | null) => void;
+  registerControl?: (field: ShoppingItemBehaviorField, node: ViewInstance | null) => void;
 };
 
 /** The Product edit and Ingredient draft share the same visible Product controls. */

@@ -14,6 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 export const EditIngredientSheet = (props: SheetProps<'edit-ingredient-sheet'>) => {
   const insets = useSafeAreaInsets();
   const { step, header, action, feedback } = useIngredientEditor({ sheetId: props.sheetId, data: props.data });
+  const { scrollRef, contentRef, inputRef, controlRef } = feedback;
   const footerHeight = SHEET_FOOTER_HEIGHT + insets.bottom;
 
   return (
@@ -27,17 +28,17 @@ export const EditIngredientSheet = (props: SheetProps<'edit-ingredient-sheet'>) 
           <ProductSearchStep {...step} context="recipe" placeholder="Search shopping items..." autoFocus listStyle={{ maxHeight: 240 }} />
         </>
       ) : (
-        <KeyboardAwareScrollView ref={feedback.scrollRef} showsVerticalScrollIndicator={false}
+        <KeyboardAwareScrollView ref={scrollRef} showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" bottomOffset={footerHeight}
           contentContainerStyle={{ paddingBottom: footerHeight + 24 }}>
-          <View ref={feedback.contentRef}>
+          <View ref={contentRef}>
             <IngredientSheetHeader {...header} />
             {step.phase === 'product' ? (
-              <ProductDraftStep {...step} nameInputRef={feedback.inputRef('name')}
-                registerControl={(field, node) => feedback.controlRef(field)(node)} />
+              <ProductDraftStep {...step} nameInputRef={inputRef('name')}
+                registerControl={(field, node) => controlRef(field)(node)} />
             ) : (
-              <IngredientDetailsStep {...step} displayNameInputRef={feedback.inputRef('name_override')}
-                quantityInputRef={feedback.inputRef('quantity')} unitControlRef={feedback.controlRef('unit')} conversionInputRef={feedback.inputRef('conversion')} />
+              <IngredientDetailsStep {...step} displayNameInputRef={inputRef('name_override')}
+                quantityInputRef={inputRef('quantity')} unitControlRef={controlRef('unit')} conversionInputRef={inputRef('conversion')} />
             )}
           </View>
         </KeyboardAwareScrollView>

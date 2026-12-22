@@ -1,5 +1,5 @@
 /// <reference types="jest" />
-import React from 'react';
+import React, { useLayoutEffect } from 'react';
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
 import { Provider } from 'jotai';
 import { useScheduleViewport } from './use-schedule-viewport';
@@ -19,7 +19,11 @@ let viewport: ReturnType<typeof useScheduleViewport>;
 let renderer: ReactTestRenderer;
 let frame: FrameRequestCallback | undefined;
 const scrollToIndex = jest.fn(async () => {});
-const Harness = () => { viewport = useScheduleViewport(90); return null; };
+const Harness = () => {
+  const result = useScheduleViewport(90);
+  useLayoutEffect(() => { viewport = result; });
+  return null;
+};
 const render = () => <Provider><Harness /></Provider>;
 const visible = (...dates: string[]) => ({ viewableItems: dates.map((date) => ({ item: { date } })) });
 const updateVisible = (...dates: string[]) => act(() => viewport.listProps.onViewableItemsChanged(

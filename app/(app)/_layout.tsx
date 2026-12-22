@@ -1,16 +1,9 @@
 import { Stack } from 'expo-router';
+import { useTouchedNotification } from '@/hooks/use-notifications';
+import { useMessageLifetime } from '@/lib/message';
 
-const AppLayout = () => {
-  return (
-    <Stack initialRouteName="(tabs)" screenOptions={{ headerShown: false }}>
-      <Stack.Screen name="(tabs)" />
-      <Stack.Screen name="new-recipe" />
-      <Stack.Screen name="edit-recipe/[id]" />
-      <Stack.Screen name="recipe/[id]" />
-      <Stack.Screen name="settings" />
-      <Stack.Screen name="generate-preview" />
-    </Stack>
-  );
-};
-
-export default AppLayout;
+export default function AppLayout() {
+  useMessageLifetime();
+  useTouchedNotification();
+  return <Stack screenOptions={{ headerShown: false }} />;
+}

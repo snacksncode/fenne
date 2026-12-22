@@ -1,6 +1,9 @@
-import { getSession, hydrateSession, signOut } from '@/lib/session';
+import { getBaseUrl } from '@/lib/api';
+import { SessionChangedError } from '@/lib/errors';
+import { expireSession, getSession, hydrateSession } from '@/lib/session';
 
-export const getBaseUrl = () => (__DEV__ ? 'http://127.0.0.1:4000' : 'https://api.fenneplanner.com');
+export { getBaseUrl, SessionChangedError };
+
 export class APIError extends Error {
   data: unknown;
   constructor(data: unknown) {
@@ -15,10 +18,6 @@ type RequestProps = ({ method: 'GET' | 'DELETE' } | { method: 'POST' | 'PATCH' |
 
 export type V2SuccessResponse<T> = { status: 'success'; data: T; meta?: unknown };
 type V2Response<T> = V2SuccessResponse<T> | { status: 'error'; errors: unknown };
-
-export class SessionChangedError extends Error {
-  constructor() { super('The session changed while the request was running'); this.name = 'SessionChangedError'; }
-}
 
 export class UnauthorizedError extends APIError {
   constructor() { super({ base: ['Your session expired. Please sign in again.'] }); this.name = 'UnauthorizedError'; }
@@ -43,7 +42,7 @@ const requestEnvelope = async <T>({ path, ...requestDetails }: RequestProps): Pr
   const res = await fetch(url, options);
   if (getSession().revision !== revision) throw new SessionChangedError();
   if (res.status === 401 && token) {
-    await signOut(token).catch(() => {});
+    await expireSession(token).catch(() => {});
     throw new UnauthorizedError();
   }
   if (!res.ok) {

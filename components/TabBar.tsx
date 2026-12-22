@@ -13,12 +13,14 @@ type Props = BottomTabBarProps;
 
 const Tab = ({
   route,
-  navigation,
+  emitter,
+  navigateToTab,
   descriptors,
   isFocused,
 }: {
   route: NavigationRoute<ParamListBase, string>;
-  navigation: BottomTabBarProps['navigation'];
+  emitter: BottomTabBarProps['emitter'];
+  navigateToTab: BottomTabBarProps['navigateToTab'];
   descriptors: BottomTabBarProps['descriptors'];
   isFocused: boolean;
 }) => {
@@ -28,13 +30,13 @@ const Tab = ({
   const contentColor = colors.cream[100];
 
   const onPress = () => {
-    const event = navigation.emit({
+    const event = emitter.emit({
       type: 'tabPress',
       target: route.key,
       canPreventDefault: true,
     });
     if (!event.defaultPrevented) {
-      navigation.navigate(route.name, route.params);
+      navigateToTab(route.key);
     }
   };
 
@@ -73,7 +75,7 @@ const Tab = ({
   );
 };
 
-export const TabBar = ({ state, navigation, descriptors }: Props) => {
+export const TabBar = ({ state, emitter, navigateToTab, descriptors }: Props) => {
   const insets = useSafeAreaInsets();
 
   const [rowWidth, setRowWidth] = useState(0);
@@ -110,7 +112,8 @@ export const TabBar = ({ state, navigation, descriptors }: Props) => {
           <Tab
             key={route.name}
             route={route}
-            navigation={navigation}
+            emitter={emitter}
+            navigateToTab={navigateToTab}
             descriptors={descriptors}
             isFocused={state.routes[state.index]?.key === route.key}
           />

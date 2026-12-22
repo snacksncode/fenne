@@ -14,6 +14,7 @@ export const InviteFamilyMemberSheet = ({ sheetId }: SheetProps<'invite-family-m
   const sheets = useSheets();
   const postInvite = usePostInvite();
   const feedback = useFormFeedback(['email'] as const);
+  const { contentRef, inputRef, error: formError } = feedback;
   const form = useAppForm({
     defaultValues: { email: '' },
     validators: { onSubmit: schema },
@@ -34,12 +35,12 @@ export const InviteFamilyMemberSheet = ({ sheetId }: SheetProps<'invite-family-m
     <form.AppForm>
       <BaseSheet id={sheetId}
         footer={<form.SubmitButton text="Invite" variant="primary" rightIcon={{ Icon: MailPlus }} />}>
-          <View ref={feedback.contentRef} style={{ gap: 16 }}>
+          <View ref={contentRef} style={{ gap: 16 }}>
             <Typography variant="heading-sm" weight="bold">Expand your family</Typography>
             <form.AppField name="email">{(field) => (
-              <field.TextField ref={feedback.inputRef('email')} label="Email" placeholder="e.g. partner@example.com" keyboardType="email-address" autoComplete="email" autoCapitalize="none" />
+              <field.TextField ref={inputRef('email')} label="Email" placeholder="e.g. partner@example.com" keyboardType="email-address" autoComplete="email" autoCapitalize="none" />
             )}</form.AppField>
-            <form.Error message={feedback.error} />
+            <form.Error message={formError} />
           </View>
       </BaseSheet>
     </form.AppForm>

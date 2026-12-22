@@ -1,7 +1,7 @@
 // Private rendering adapter for FlashList's recycled cells. Context, cancellation,
 // and frame-flush workarounds stay behind the animated-list module's public seam.
 import { createContext, Ref, useContext, useEffect, useMemo } from 'react';
-import { View, ViewProps } from 'react-native';
+import { View, ViewProps, ViewInstance } from 'react-native';
 import Animated, {
   AnimationObject,
   EntryAnimationsValues,
@@ -107,7 +107,7 @@ export function ListLayoutView(props: ViewProps) {
     entering={context?.animate ? animations.entering : undefined} collapsable={false} />;
 }
 
-function CellBody({ ref, children, ...props }: ViewProps & { ref?: Ref<View> }) {
+function CellBody({ ref, children, ...props }: ViewProps & { ref?: Ref<ViewInstance> }) {
   const animations = useItemAnimations(true);
   const context = useContext(ItemAnimationContext);
   const inserted = context?.inserted;
@@ -124,7 +124,7 @@ function CellBody({ ref, children, ...props }: ViewProps & { ref?: Ref<View> }) 
 }
 
 /** Stable component identity: never recreate the cell renderer in a screen render. */
-export function AnimatedListCell({ index, ...props }: ViewProps & { index: number; ref?: Ref<View> }) {
+export function AnimatedListCell({ index, ...props }: ViewProps & { index: number; ref?: Ref<ViewInstance> }) {
   const context = useContext(ListAnimationContext)!;
   const value = useMemo(() => ({ phase: context.phase, itemKey: context.keys[index] ?? '', inserted: context.addedKeys?.includes(context.keys[index]), animate: context.animate }), [context, index]);
   return <ItemAnimationContext value={value}><CellBody {...props} /></ItemAnimationContext>;

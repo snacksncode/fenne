@@ -4,7 +4,7 @@ import { Typography } from '@/components/Typography';
 import { useRouter } from 'expo-router';
 import { Cog, ListTodo, LucideIcon } from 'lucide-react-native';
 import { ReactNode, RefObject } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, ViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSheets } from '@/lib/sheet-context';
 import { useTutorialProgress } from '@/hooks/use-tutorial-progress';
@@ -12,7 +12,7 @@ import { colors } from '@/constants/colors';
 import { Button } from '@/components/button';
 
 type Props = {
-  blurTarget: RefObject<View | null>;
+  blurTarget: RefObject<ViewInstance | null>;
   icon: LucideIcon;
   text: string;
   rightSlot?: ReactNode;

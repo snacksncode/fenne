@@ -1,9 +1,9 @@
 import { colors } from '@/constants/colors';
 import { ComponentProps, Ref } from 'react';
-import { StyleSheet, TextInput as RNTextInput } from 'react-native';
+import { StyleSheet, TextInputInstance } from 'react-native';
 import { TextInput as _TextInput } from 'react-native-gesture-handler';
 
-export type TextInputRef = RNTextInput;
+export type TextInputRef = TextInputInstance;
 
 type TextInputProps = Omit<ComponentProps<typeof _TextInput>, 'ref'> & {
   ref?: Ref<TextInputRef>;

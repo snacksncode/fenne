@@ -16,6 +16,7 @@ export const ChangeDetailsSheet = ({ sheetId }: SheetProps<'change-details-sheet
   const sheets = useSheets();
   const changeDetails = useChangeDetails();
   const feedback = useFormFeedback(['name', 'email'] as const);
+  const { scrollRef, contentRef, inputRef, error: formError } = feedback;
   const { data } = useCurrentUser();
   const insets = useSafeAreaInsets();
   const footerHeight = SHEET_FOOTER_HEIGHT + insets.bottom;
@@ -39,17 +40,17 @@ export const ChangeDetailsSheet = ({ sheetId }: SheetProps<'change-details-sheet
     <form.AppForm>
       <BaseSheet id={sheetId} sizing={{ type: 'scrollable', detents: ['auto', 1] }}
         footer={<form.SubmitButton text="Save changes" variant="primary" rightIcon={{ Icon: User }} />}>
-        <KeyboardAwareScrollView ref={feedback.scrollRef} keyboardShouldPersistTaps="handled"
+        <KeyboardAwareScrollView ref={scrollRef} keyboardShouldPersistTaps="handled"
           bottomOffset={footerHeight} contentContainerStyle={{ paddingBottom: footerHeight + 24 }}>
-          <View ref={feedback.contentRef} style={{ gap: 16 }}>
+          <View ref={contentRef} style={{ gap: 16 }}>
             <Typography variant="heading-sm" weight="bold">Edit profile</Typography>
             <form.AppField name="name">{(field) => (
-              <field.TextField ref={feedback.inputRef('name')} label="Display name" autoCapitalize="words" placeholder="Your name" />
+              <field.TextField ref={inputRef('name')} label="Display name" autoCapitalize="words" placeholder="Your name" />
             )}</form.AppField>
             <form.AppField name="email">{(field) => (
-              <field.TextField ref={feedback.inputRef('email')} label="Email" autoCapitalize="none" placeholder="your@email.com" keyboardType="email-address" />
+              <field.TextField ref={inputRef('email')} label="Email" autoCapitalize="none" placeholder="your@email.com" keyboardType="email-address" />
             )}</form.AppField>
-            <form.Error message={feedback.error} />
+            <form.Error message={formError} />
           </View>
         </KeyboardAwareScrollView>
       </BaseSheet>

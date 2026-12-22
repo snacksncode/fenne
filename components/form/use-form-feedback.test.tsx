@@ -2,7 +2,7 @@
 import React from 'react';
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
 import { AnyFormApi, useForm } from '@tanstack/react-form';
-import { AccessibilityInfo, View } from 'react-native';
+import { AccessibilityInfo, ViewInstance } from 'react-native';
 import { TextInputRef } from '@/components/input';
 import { KeyboardAwareScrollViewRef } from 'react-native-keyboard-controller';
 import { useFormFeedback } from './use-form-feedback';
@@ -58,10 +58,10 @@ describe('native form feedback', () => {
   });
 
   it('scrolls a non-input control after its error layout commits', async () => {
-    const content = {} as View;
+    const content = {} as ViewInstance;
     const measureLayout = jest.fn((_relative, success) => success(0, 120));
     feedback.contentRef.current = content;
-    feedback.controlRef('unit')({ measureLayout, _nativeTag: 42 } as unknown as View);
+    feedback.controlRef('unit')({ measureLayout, __nativeTag: 42 } as unknown as ViewInstance);
     jest.spyOn(AccessibilityInfo, 'setAccessibilityFocus').mockImplementation(() => {});
     act(() => feedback.applyServerErrors(form, { fields: { unit: 'Choose a unit' } }));
     await act(async () => { jest.runAllTimers(); });

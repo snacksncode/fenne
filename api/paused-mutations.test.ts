@@ -7,10 +7,6 @@ import { queryKeys } from './query-keys';
 jest.mock('@/api/client', () => ({ client: { post: jest.fn(), patch: jest.fn(), delete: jest.fn(), get: jest.fn(), put: jest.fn() } }));
 jest.mock('@/lib/session', () => ({ resetFamilyData: jest.fn() }));
 jest.mock('nanoid/non-secure', () => ({ nanoid: () => 'test-id' }));
-jest.mock('expo-network', () => ({
-  addNetworkStateListener: () => ({ remove: jest.fn() }),
-  getNetworkStateAsync: async () => ({ isConnected: true, isInternetReachable: true }),
-}));
 
 afterEach(() => { onlineManager.setOnline(true); jest.clearAllMocks(); });
 

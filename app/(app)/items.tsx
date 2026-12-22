@@ -1,184 +1,81 @@
-import { createFuzzySearch } from '@/utils/fuzzy-search';
-import { useProducts } from '@/api/products';
-import { ProductDTO } from '@/api/types';
-import { AISLE_LABELS, AisleIcon } from '@/components/aisle-header';
-import { EmptyState } from '@/components/empty-state';
-import { TextInput } from '@/components/input';
-import { PressableWithHaptics } from '@/components/pressable-with-feedback';
-import { Typography } from '@/components/Typography';
-import { colors } from '@/constants/colors';
-import { useSheets } from '@/lib/sheet-context';
-import { prettyUnit } from '@/lib/quantity';
-import { AnimatedFlashList } from '@/components/animated-list';
-import { router } from 'expo-router';
-import { ChevronLeft, PackageSearch } from 'lucide-react-native';
-import { useMemo, useState } from 'react';
-import { Keyboard, Pressable, StyleSheet, TouchableWithoutFeedback, View } from 'react-native';
-import Animated, { useAnimatedStyle } from 'react-native-reanimated';
-import { useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
+import { Package, Search } from 'lucide-react-native';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { FlatList, View } from 'react-native';
+import { useStockWords } from '@/components/home/use-stock-words';
+import { aisleIcon } from '@/components/ui/aisle';
+import { Icon } from '@/components/ui/icon';
+import { ListRow } from '@/components/ui/list-row';
+import { LargeTitle, Screen } from '@/components/ui/screen';
+import { Empty, Pending } from '@/components/ui/states';
+import { TextField } from '@/components/ui/text-field';
+import { GUTTER } from '@/constants/layout';
+import { useHome } from '@/data/home';
+import { useOwnProducts, useProducts } from '@/data/products';
+import { useAisles } from '@/hooks/use-aisles';
+import { createStyles } from '@/hooks/use-styles';
 
-const reminderSummary = (product: ProductDTO) => {
-  if (!product.reminder_frequency_value || !product.reminder_frequency_unit) return 'restock reminder';
-  const unit = product.reminder_frequency_unit;
-  const suffix = product.reminder_frequency_value === 1 ? unit.replace(/s$/, '') : unit;
-
-  return `restock every ${product.reminder_frequency_value} ${suffix}`;
-};
-
-const trackingSummary = (product: ProductDTO) => {
-  if (product.is_kitchen_basic || product.shape === 'kitchen_basic') return 'kitchen basic';
-  if (product.shape === 'timed') return reminderSummary(product);
-  if (product.shape === 'measured') return `tracked in ${prettyUnit({ quantity: 2, unit: product.unit })}`;
-  return '';
-};
-
-const ProductRow = ({ product }: { product: ProductDTO }) => {
-  const sheets = useSheets();
-  const summary = trackingSummary(product);
-  const secondary = summary ? `${AISLE_LABELS[product.aisle]} · ${summary}` : AISLE_LABELS[product.aisle];
-
-  return (
-    <PressableWithHaptics
-      style={styles.row}
-      scaleTo={0.98}
-      onPress={() => sheets.present('product-edit-sheet', { data: { product } })}
-      onLongPress={() => sheets.present('product-options-sheet', { data: { product } })}
-    >
-      <AisleIcon type={product.aisle} />
-      <View style={{ flex: 1 }}>
-        <Typography variant="body-lg" weight="bold" numberOfLines={1}>
-          {product.name}
-        </Typography>
-        <Typography variant="body-sm" weight="regular" color={colors.brown[700]} numberOfLines={1}>
-          {secondary}
-        </Typography>
-      </View>
-    </PressableWithHaptics>
-  );
-};
-
-const EmptyCatalog = ({ search }: { search: string }) => (
-  <EmptyState
-    icon={PackageSearch}
-    title={search.trim() ? 'No shopping items found' : 'No shopping items yet'}
-    description={
-      search.trim()
-        ? 'Try a different search.'
-        : 'Shopping items appear here when you add them through recipes, groceries, or your pantry.'
-    }
-  />
-);
-
-const Items = () => {
-  const insets = useSafeAreaInsets();
+/** Everything the household has ever bought or written in a recipe, also when it is not at home. */
+export default function ProductsScreen() {
+  const { t } = useTranslation('products');
+  const styles = useStyles();
+  const router = useRouter();
   const [search, setSearch] = useState('');
-  const products = useProducts();
-  const { height: keyboardHeight } = useReanimatedKeyboardAnimation();
-  const toolbarStyle = useAnimatedStyle(() => ({ bottom: Math.max(insets.bottom, -keyboardHeight.value + 12) }));
-
-  const searchIndex = useMemo(() => createFuzzySearch({
-    items: [...(products.data ?? [])].sort((a, b) => a.name.localeCompare(b.name)),
-    getSearchTerms: (product) => [product.name],
-  }), [products.data]);
-  const filteredProducts = useMemo(() => searchIndex.search(search).items, [searchIndex, search]);
+  const query = useProducts();
+  const products = useOwnProducts(search);
+  const aisles = new Map(useAisles().map(({ id, name }) => [id, name]));
+  const { data: items = [] } = useHome();
+  const atHome = new Map(items.map((item) => [item.product.id, item]));
+  const { age, amount } = useStockWords();
 
   return (
-    <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
-      <View style={styles.screen}>
-        <View style={[styles.header, { paddingTop: insets.top }]}>
-          <View style={styles.headerRow}>
-            <Pressable accessibilityLabel="Go back" accessibilityRole="button" hitSlop={20} onPress={() => router.back()}>
-              <ChevronLeft color={colors.brown[900]} size={28} strokeWidth={2.25} />
-            </Pressable>
-            <Typography variant="heading-lg" weight="black">
-              Shopping items
-            </Typography>
-          </View>
-        </View>
-        <AnimatedFlashList
-          maintainVisibleContentPosition={{ disabled: true }}
-          data={filteredProducts}
-          renderItem={({ item }) => <ProductRow product={item} />}
-          keyExtractor={(item) => item.id}
-          ListEmptyComponent={<EmptyCatalog search={search} />}
-          style={styles.list}
-          ItemSeparatorComponent={() => <View style={{ height: 12 }} />}
-          keyboardShouldPersistTaps="handled"
+    <Screen leave="back" title={t('all')}>
+      {(scroll) => (
+        <FlatList
+          {...scroll}
+          data={products}
+          keyExtractor={({ id }) => String(id)}
+          initialNumToRender={14}
           keyboardDismissMode="on-drag"
-          contentContainerStyle={{
-            ...(filteredProducts.length === 0 && { flexGrow: 1 }),
-            paddingHorizontal: 20,
-            paddingTop: insets.top + 76,
-            paddingBottom: insets.bottom + 64,
+          ListHeaderComponent={
+            <>
+              <LargeTitle>{t('all')}</LargeTitle>
+              <View style={styles.search}>
+                <TextField
+                  icon={Search}
+                  accessibilityLabel={t('search')}
+                  placeholder={t('search')}
+                  value={search}
+                  onChangeText={setSearch}
+                  autoCorrect={false}
+                  clearButtonMode="while-editing"
+                  returnKeyType="search"
+                />
+              </View>
+            </>
+          }
+          renderItem={({ item: { id, name, aisle } }) => {
+            const item = atHome.get(id);
+            const words = item && amount(item, item.fresh === 0 ? 'frozen' : 'fresh');
+            return (
+              <ListRow
+                name={name}
+                detail={aisles.get(aisle)}
+                leading={<Icon of={aisleIcon(aisle)} color="textMuted" />}
+                amount={words || undefined}
+                amountDetail={item && !words ? age(item) : undefined}
+                onPress={() => router.push({ pathname: '/product/[id]', params: { id } })}
+              />
+            );
           }}
+          ListEmptyComponent={
+            query.data ? <Empty icon={Package} text={search.trim() ? t('no_match') : t('none')} /> : <Pending query={query} />
+          }
         />
-        {(products.data ?? []).length > 0 ? (
-          <Animated.View style={[styles.toolbar, toolbarStyle]}>
-            <TextInput
-              variant="search"
-              value={search}
-              onChangeText={setSearch}
-              placeholder="Search shopping items..."
-              style={styles.searchInput}
-            />
-          </Animated.View>
-        ) : null}
-      </View>
-    </TouchableWithoutFeedback>
+      )}
+    </Screen>
   );
-};
+}
 
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: colors.cream[100],
-  },
-  header: {
-    position: 'absolute',
-    zIndex: 1,
-    left: 0,
-    right: 0,
-    paddingHorizontal: 20,
-    backgroundColor: colors.cream[100],
-    borderBottomColor: colors.brown[900],
-    borderBottomWidth: 1,
-  },
-  headerRow: {
-    height: 48,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  searchInput: {
-    flex: 1,
-    color: colors.brown[900],
-  },
-  toolbar: {
-    position: 'absolute',
-    left: 16,
-    right: 16,
-    flexDirection: 'row',
-    gap: 8,
-    alignItems: 'center',
-  },
-  list: {
-    flex: 1,
-    backgroundColor: colors.cream[100],
-  },
-  row: {
-    minHeight: 72,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    borderWidth: 1,
-    borderBottomWidth: 2,
-    borderColor: colors.brown[900],
-    borderRadius: 8,
-    backgroundColor: '#FEF2DD',
-  },
-});
-
-export default Items;
+const useStyles = createStyles(() => ({ search: { paddingHorizontal: GUTTER, paddingBottom: 8 } }));

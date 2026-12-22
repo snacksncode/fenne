@@ -15,7 +15,9 @@ type ScheduleDay = { date: string; schedule: ScheduleDayDTO | undefined };
 /** Owns list readiness, the visible date range, and return-to-today navigation. */
 export const useScheduleViewport = (headerOffset: number) => {
   const today = useToday();
-  const [range, setRange] = useState(() => getScheduleDateRange(today));
+  const [loadedRange, setLoadedRange] = useState(() => getScheduleDateRange(today));
+  // Day rollover can move today outside the loaded range, for example after a long suspension.
+  const range = useMemo(() => includeDateInScheduleRange(loadedRange, today), [loadedRange, today]);
   const weeks = useMemo(() => getWeeksInDateRange(range), [range]);
   const { scheduleMap, isInitialLoading } = useSchedule({ weeks });
   const days = useMemo(() => weeks.flatMap(getDatesFromISOWeek)
@@ -28,9 +30,6 @@ export const useScheduleViewport = (headerOffset: number) => {
   const [showBackToToday, setShowBackToToday] = useState(false);
   const frame = useRef<number | undefined>(undefined);
 
-  useEffect(() => {
-    setRange((current) => includeDateInScheduleRange(current, today));
-  }, [today]);
   useEffect(() => () => {
     if (frame.current !== undefined) cancelAnimationFrame(frame.current);
     setHasLoaded(false);
@@ -67,6 +66,9 @@ export const useScheduleViewport = (headerOffset: number) => {
     transform: [{ scale: withSpring(showBackToToday ? 1 : 0.8, { duration: 200 }) }],
   }));
 
+  const expandRange = (direction: 'past' | 'future') => setLoadedRange((current) =>
+    expandScheduleDateRange(includeDateInScheduleRange(current, today), direction));
+
   const onViewableItemsChanged = ({ viewableItems }: { viewableItems: ViewToken<ScheduleDay>[] }) => {
     if (!viewableItems.length || isInitialLoading) return;
     const todayVisible = viewableItems.some(({ item }) => item.date === today);
@@ -85,10 +87,10 @@ export const useScheduleViewport = (headerOffset: number) => {
       onViewableItemsChanged,
       onScrollBeginDrag: () => { returningToToday.current = false; },
       ...(hasLoaded && {
-        onStartReached: () => setRange((current) => expandScheduleDateRange(current, 'past')),
+        onStartReached: () => expandRange('past'),
         onStartReachedThreshold: 0.2,
         onEndReachedThreshold: 0.2,
-        onEndReached: () => setRange((current) => expandScheduleDateRange(current, 'future')),
+        onEndReached: () => expandRange('future'),
       }),
     },
   };

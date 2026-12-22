@@ -6,7 +6,7 @@ import { SheetProps, useSheets } from '@/lib/sheet-context';
 import { format } from 'date-fns';
 import { BookMarked, CalendarClock, Check, ChefHat, ChevronLeft, Funnel, Ham, Plus, Salad } from 'lucide-react-native';
 import { FunctionComponent, useRef, useState } from 'react';
-import { Keyboard, ScrollView, StyleSheet, View } from 'react-native';
+import { Keyboard, ScrollView, StyleSheet, View, ScrollViewInstance } from 'react-native';
 import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
 import { useRecipes } from '@/api/recipes';
 import { Recipe } from '@/components/recipe';
@@ -84,7 +84,7 @@ export const ScheduleMealSheet = ({ sheetId, data: sheetData }: SheetProps<'sche
     return initialMealType ? 'select-meal' : 'select-type';
   });
 
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const [search, setSearch] = useState('');
   const [mealFilter, setMealFilter] = useState<MealFilter>('all');
   const { isKeyboardOpen } = useKeyboardOpen();

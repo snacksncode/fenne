@@ -269,7 +269,8 @@ const Item = ({ dateString, data }: { dateString: string; data: ScheduleDayDTO |
 
 export const WeeklyScreen = () => {
   const insets = useSafeAreaInsets();
-  const viewport = useScheduleViewport(insets.top + HEADER_SIZE + GAP_SIZE);
+  const { days, listRef, listProps, hasLoaded, hasSchedule, backToTodayStyle, returnToToday } =
+    useScheduleViewport(insets.top + HEADER_SIZE + GAP_SIZE);
 
   return (
     <>
@@ -282,25 +283,25 @@ export const WeeklyScreen = () => {
             zIndex: 10,
             top: insets.top + HEADER_SIZE + 16,
           },
-          viewport.backToTodayStyle,
+          backToTodayStyle,
         ]}
       >
         <Button
           variant="primary"
           text="Back to today"
           size="small"
-          onPress={viewport.returnToToday}
+          onPress={returnToToday}
         />
       </Animated.View>
-      {!viewport.hasLoaded && (
+      {!hasLoaded && (
         <View style={{ position: 'absolute', inset: 0, zIndex: 1, backgroundColor: '#FEF7EA' }}>
           <WeeklyScreenSkeleton />
         </View>
       )}
-      {viewport.hasSchedule && (
+      {hasSchedule && (
         <AnimatedFlashList
-          ref={viewport.listRef}
-          data={viewport.days}
+          ref={listRef}
+          data={days}
           renderItem={({ item }) => <Item dateString={item.date} data={item.schedule} />}
           style={{ backgroundColor: colors.cream[100], flex: 1 }}
           keyExtractor={(item) => item.date}
@@ -310,7 +311,7 @@ export const WeeklyScreen = () => {
             marginTop: insets.top + HEADER_SIZE,
             paddingBottom: insets.bottom + 88,
           }}
-          {...viewport.listProps}
+          {...listProps}
         />
       )}
     </>

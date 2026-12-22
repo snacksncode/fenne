@@ -15,6 +15,31 @@
 - Use the top-level Argent tools for iOS Simulator interaction, visual verification, and React Native debugging. Do not use generic computer-use or direct Simulator UI automation when Argent is available.
 - Follow Argent's discovery-first workflow: inspect the current screen with `describe`, `debugger-component-tree`, or `screenshot` before tapping, and stop Argent simulator servers when the session ends.
 
+## Data
+
+- Screens read and change data only through the hooks in `data/<domain>.ts`. V1's `api/` gets no new code.
+- A change fails at once without a connection, unless it is defined with `defineChange` from `lib/changes.ts`. Which changes may wait is listed in chapter 4 of `../docs/v2/plan-techniczny.md`.
+- A waiting change can reach the server twice. Choose its ids and time before it enters the queue, send complete values and make `apply` safe to repeat. Load its module in `app/_layout.tsx` and never rename it.
+- Send such a change with `apiFor(householdId)`, so that the server refuses it after the person moves to another household.
+- Read data that such a change touches with `useQueryWithChanges`. Do not write optimistic values to the cache or undo them by hand.
+- After any other change, call `refresh` with what it changed. The live connection may be down.
+
+## Screens
+
+- Build a screen from `Screen` and the elements in `components/ui`. `/components` shows them all, only in development: `fenne-meals://components`.
+- `Screen` makes room for the header, the tabs and the dock, and shows messages and refused changes. Do not add safe area insets by hand.
+- Styles: `createStyles` under the component and `useStyles()` inside. Take single colors from `useColors()`. Text is always `Text` from `components/ui/text`.
+- A sheet is a component with `Sheet` as its root. Declare its props in `Sheets` and register it in `components/<domain>/sheets.tsx`, then open it with `present`.
+- After a change that can be undone, call `showMessage({ text, undo })`. A query without data yet shows `Pending`.
+- Glass and its parents never get an opacity below 1. Animations use `constants/motion.ts` and respect reduced motion.
+- `v1/` holds the old screens to look things up in. Whoever replaces one deletes it together with its V1 components and sheets.
+
+## Texts
+
+- Every text is in `i18n/pl` and `i18n/en`, in the file of its domain. Polish plurals need `_one`, `_few` and `_many`.
+- Functions that return texts take `t` or the language as an argument. React Compiler keeps results that depend on nothing else, so a hidden global language would not change on the screen.
+- Show errors with `errorMessage` or, in forms, `errorMessages`.
+
 ## Date Handling
 
 - Reuse the date parsing, formatting, and conversion helpers in `date-tools.ts`.
@@ -23,6 +48,7 @@
 ## Colors
 
 - Frontend colors are declared in `constants/colors.ts`.
+- V2 uses the semantic names from `Colors`, in light and dark. The `colors` export with cream and brown is V1's.
 - Reuse the color tokens from `constants/colors.ts` instead of hardcoding color values in components, hooks, or feature modules.
 - If the frontend needs a new shared color, declare it in `constants/colors.ts` first.
 

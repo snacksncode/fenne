@@ -145,31 +145,7 @@ export type GroceryItemInput =
       unit: Unit;
     };
 
-export type GroceryPreviewProductRowDTO = {
-  product_id: string;
-  product: ProductDTO;
-  quantity: number;
-  unit: Unit;
-  checked: boolean;
-  running_low: boolean;
-  purchase?: PurchaseSuggestionDTO | null;
-  quantity_overridden?: boolean;
-  recipes: { id: string; name: string }[];
-};
-
 export type MealType = 'breakfast' | 'lunch' | 'dinner';
-
-export type PreviewRecipeDTO = {
-  id: string;
-  name: string;
-  meal_type: MealType;
-  amount: number;
-};
-
-export type GroceryPreviewDTO = {
-  products: GroceryPreviewProductRowDTO[];
-  recipes: PreviewRecipeDTO[];
-};
 
 // Ingredients
 

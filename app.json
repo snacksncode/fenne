@@ -7,6 +7,10 @@
     "icon": "./assets/images/icon.png",
     "scheme": "fenne-meals",
     "userInterfaceStyle": "automatic",
+    "locales": {
+      "en": "./i18n/en/permissions.json",
+      "pl": "./i18n/pl/permissions.json"
+    },
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.snacksncode.fenne",
@@ -46,7 +50,46 @@
       "expo-web-browser",
       "expo-secure-store",
       "expo-image",
-      "expo-status-bar"
+      "expo-status-bar",
+      [
+        "expo-localization",
+        {
+          "supportedLocales": [
+            "pl",
+            "en"
+          ]
+        }
+      ],
+      "expo-notifications",
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Fenne uses the camera to take photos of your dishes and recipes.",
+          "photosPermission": "Fenne uses your photos to add pictures of dishes and recipes.",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-sharing",
+        {
+          "ios": {
+            "enabled": true,
+            "activationRule": {
+              "supportsText": true,
+              "supportsWebUrlWithMaxCount": 1,
+              "supportsWebPageWithMaxCount": 1,
+              "supportsImageWithMaxCount": 1
+            }
+          },
+          "android": {
+            "enabled": true,
+            "singleShareMimeTypes": [
+              "text/plain",
+              "image/*"
+            ]
+          }
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

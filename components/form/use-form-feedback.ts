@@ -2,7 +2,7 @@ import { APIError } from '@/api/client';
 import { TextInputRef } from '@/components/input';
 import { AnyFormApi } from '@tanstack/react-form';
 import { useRef, useState } from 'react';
-import { AccessibilityInfo, findNodeHandle, View } from 'react-native';
+import { AccessibilityInfo, findNodeHandle, ViewInstance } from 'react-native';
 import { KeyboardAwareScrollViewRef } from 'react-native-keyboard-controller';
 
 export type FormFeedbackErrors<Field extends string> = {
@@ -13,9 +13,9 @@ export type FormFeedbackErrors<Field extends string> = {
 /** Owns server feedback and focus/scroll after the error UI commits; callers supply field order. */
 export const useFormFeedback = <Field extends string>(fields: readonly Field[]) => {
   const scrollRef = useRef<KeyboardAwareScrollViewRef>(null);
-  const contentRef = useRef<View>(null);
+  const contentRef = useRef<ViewInstance>(null);
   const inputs = useRef<Partial<Record<Field, TextInputRef | null>>>({});
-  const controls = useRef<Partial<Record<Field, View | null>>>({});
+  const controls = useRef<Partial<Record<Field, ViewInstance | null>>>({});
   const [error, setError] = useState<string | null>(null);
 
   const focus = (field: Field | undefined) => {
@@ -104,7 +104,7 @@ export const useFormFeedback = <Field extends string>(fields: readonly Field[]) 
     scrollRef,
     contentRef,
     inputRef: (field: Field) => (input: TextInputRef | null) => { inputs.current[field] = input; },
-    controlRef: (field: Field) => (node: View | null) => { controls.current[field] = node; },
+    controlRef: (field: Field) => (node: ViewInstance | null) => { controls.current[field] = node; },
     focus,
     focusInvalid,
     clearServerErrors,

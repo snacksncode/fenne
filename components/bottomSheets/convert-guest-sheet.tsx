@@ -21,6 +21,7 @@ export const ConvertGuestSheet = (props: SheetProps<'convert-guest-sheet'>) => {
   const sheets = useSheets();
   const convertGuest = useConvertGuest();
   const feedback = useFormFeedback(['name', 'email', 'password'] as const);
+  const { scrollRef, contentRef, inputRef, error: formError } = feedback;
   const insets = useSafeAreaInsets();
   const footerHeight = SHEET_FOOTER_HEIGHT + insets.bottom;
   const form = useAppForm({
@@ -56,12 +57,12 @@ export const ConvertGuestSheet = (props: SheetProps<'convert-guest-sheet'>) => {
         footer={<form.SubmitButton text="Create account" variant="primary" leftIcon={{ Icon: User }} />}
       >
         <KeyboardAwareScrollView
-          ref={feedback.scrollRef}
+          ref={scrollRef}
           keyboardShouldPersistTaps="handled"
           bottomOffset={footerHeight}
           contentContainerStyle={{ paddingBottom: footerHeight + 24 }}
         >
-          <View ref={feedback.contentRef}>
+          <View ref={contentRef}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 }}>
               <CheckCircle color={colors.brown[900]} size={20} strokeWidth={3} />
               <Typography variant="heading-md" weight="bold">Finish setting up</Typography>
@@ -71,18 +72,18 @@ export const ConvertGuestSheet = (props: SheetProps<'convert-guest-sheet'>) => {
             </Typography>
             <View style={{ gap: 16 }}>
               <form.AppField name="name">{(field) => (
-                <field.TextField ref={feedback.inputRef('name')} label="Display name"
+                <field.TextField ref={inputRef('name')} label="Display name"
                   autoCapitalize="words" placeholder="Your name" />
               )}</form.AppField>
               <form.AppField name="email">{(field) => (
-                <field.TextField ref={feedback.inputRef('email')} label="Email"
+                <field.TextField ref={inputRef('email')} label="Email"
                   autoCapitalize="none" placeholder="your@email.com" keyboardType="email-address" />
               )}</form.AppField>
               <form.AppField name="password">{(field) => (
-                <field.TextField ref={feedback.inputRef('password')} label="Password"
+                <field.TextField ref={inputRef('password')} label="Password"
                   autoCapitalize="none" placeholder="••••••••••••••••" secureTextEntry enterKeyHint="done" />
               )}</form.AppField>
-              <form.Error message={feedback.error} />
+              <form.Error message={formError} />
             </View>
           </View>
         </KeyboardAwareScrollView>

@@ -32,19 +32,19 @@ export const useOnPressWithFeedback = (props: Props) => {
   };
 
   const tap = Gesture.Tap()
-    .onBegin(() => (scale.value = withSpring(props.scaleTo ?? 0.97)))
-    .onTouchesCancelled(() => (scale.value = withSpring(1)))
+    .onBegin(() => scale.set(withSpring(props.scaleTo ?? 0.97)))
+    .onTouchesCancelled(() => scale.set(withSpring(1)))
     .onFinalize((_event, success) => {
-      scale.value = withSpring(1);
+      scale.set(withSpring(1));
       if (success) scheduleOnRN(handlePress);
     });
 
   const longPress = Gesture.LongPress()
     .onStart(() => {
-      scale.value = withSpring(props.scaleTo ?? 0.97);
+      scale.set(withSpring(props.scaleTo ?? 0.97));
       scheduleOnRN(handleLongPress);
     })
-    .onFinalize(() => (scale.value = withSpring(1)));
+    .onFinalize(() => scale.set(withSpring(1)));
 
   const gesture = Gesture.Exclusive(tap, longPress);
 

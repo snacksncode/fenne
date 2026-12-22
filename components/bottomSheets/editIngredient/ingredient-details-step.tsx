@@ -5,14 +5,14 @@ import { productConversionRequirement } from '@/lib/product-conversions';
 import { parseLocaleFloat } from '@/lib/quantity';
 import { X } from 'lucide-react-native';
 import { Ref } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, ViewInstance } from 'react-native';
 import { TextInputRef } from '@/components/input';
 import { IngredientEditor } from './use-ingredient-editor';
 
 type IngredientDetailsStepProps = Omit<Extract<IngredientEditor['step'], { phase: 'ingredient' }>, 'phase'> & {
   displayNameInputRef?: Ref<TextInputRef>;
   quantityInputRef?: Ref<TextInputRef>;
-  unitControlRef?: Ref<View>;
+  unitControlRef?: Ref<ViewInstance>;
   conversionInputRef?: Ref<TextInputRef>;
 };
 

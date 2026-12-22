@@ -13,7 +13,7 @@ import { Typography } from '@/components/Typography';
 import { colors } from '@/constants/colors';
 import { createFormHook, createFormHookContexts } from '@tanstack/react-form';
 import { ComponentProps, ReactNode, Ref } from 'react';
-import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
+import { StyleProp, StyleSheet, View, ViewStyle, ViewInstance } from 'react-native';
 
 const { fieldContext, formContext, useFieldContext, useFormContext } = createFormHookContexts();
 
@@ -29,10 +29,10 @@ type FieldFrameProps = {
   label?: string;
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
-  controlRef?: Ref<View>;
+  controlRef?: Ref<ViewInstance>;
 };
 
-const FieldError = ({ ref }: { ref?: Ref<View> }) => {
+const FieldError = ({ ref }: { ref?: Ref<ViewInstance> }) => {
   const field = useFieldContext<unknown>();
   const errors = field.state.meta.errors.map(formErrorMessage).filter((message) => message != null);
   const showErrors = field.state.meta.isTouched && errors.length > 0;
@@ -126,7 +126,7 @@ const InlineQuantityField = ({ label, fieldStyle, displayValue, onValueChange, u
   );
 };
 
-type ControlFieldProps = { ref?: Ref<View> };
+type ControlFieldProps = { ref?: Ref<ViewInstance> };
 
 const PackSizesField = ({ unit, ref }: ControlFieldProps & { unit: Unit }) => {
   const field = useFieldContext<string[]>();

@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "NSCameraUsageDescription": "Fenne uses the camera to take photos of your dishes and recipes.",
+    "NSPhotoLibraryUsageDescription": "Fenne uses your photos to add pictures of dishes and recipes."
+  }
+}

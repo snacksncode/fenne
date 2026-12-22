@@ -1,7 +1,11 @@
+import type { TFunction } from 'i18next';
 import {
+  differenceInCalendarDays,
   format,
   parse,
   addDays,
+  addMonths,
+  eachDayOfInterval,
   startOfISOWeek,
   startOfMonth,
   startOfDay,
@@ -11,6 +15,7 @@ import {
   formatISO,
   parseISO,
 } from 'date-fns';
+import { enUS, pl } from 'date-fns/locale';
 
 const YEAR_WEEK = "RRRR-'W'II";
 
@@ -47,12 +52,6 @@ export const millisecondsUntilNextDay = (now: Date) => {
   return startOfDay(addDays(now, 1)).getTime() - now.getTime();
 };
 
-// Seven calendar days, starting tomorrow, independent of the visible month.
-export const getDefaultGroceryDateRange = (today: Date) => ({
-  startDateString: formatDateToISO(addDays(today, 1)),
-  endDateString: formatDateToISO(addDays(today, 7)),
-});
-
 // Calendar selections represent a date, not a local instant. Reject rollover dates.
 export const calendarDateToTimestamp = (value: string): string | null => {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
@@ -82,4 +81,56 @@ export const includeDateInScheduleRange = (range: ScheduleDateRange, date: strin
     start: range.start < surrounding.start ? range.start : surrounding.start,
     end: range.end > surrounding.end ? range.end : surrounding.end,
   };
+};
+
+/** The day of a moment on this phone, 2025-05-24. */
+export const toDay = (timestamp: string) => formatDateToISO(parseISO(timestamp));
+
+/** How many days are left from `today` to `day`. */
+export const daysUntil = (day: string, today: string) => differenceInCalendarDays(parseISO(day), parseISO(today));
+
+/** Moves `day` by as many days as there are between `from` and `to`. */
+export const shiftDay = (day: string, from: string, to: string) =>
+  formatDateToISO(addDays(parseISO(day), differenceInCalendarDays(parseISO(to), parseISO(from))));
+
+/** The days of a calendar page, whole weeks from Monday, with nothing for days of the neighbouring months. */
+export const getMonthDays = (month: string) => {
+  const start = startOfMonth(parseISO(month));
+  const end = endOfMonth(start);
+  return eachDayOfInterval({ start: startOfISOWeek(start), end: endOfISOWeek(end) }).map((date) =>
+    date >= start && date <= end ? formatDateToISO(date) : null
+  );
+};
+
+/** The first day of the month that is so many months later. */
+export const shiftMonth = (month: string, by: number) => formatDateToISO(addMonths(startOfMonth(parseISO(month)), by));
+
+// These take the language or `t` as an argument, because React Compiler keeps results that depend on nothing else.
+
+/** "piątek, 4 grudnia" or "Friday, December 4" */
+export const formatDay = (day: string, language: string) =>
+  language === 'pl' ? format(parseISO(day), 'EEEE, d MMMM', { locale: pl }) : format(parseISO(day), 'EEEE, MMMM d', { locale: enUS });
+
+/** "grudzień 2026" or "December 2026" */
+export const formatMonth = (day: string, language: string) =>
+  format(parseISO(day), 'LLLL yyyy', { locale: language === 'pl' ? pl : enUS });
+
+/** "czas środkowoeuropejski" or "Central European Time" */
+export function formatTimezone(timezone: string, language: string) {
+  const parts = new Intl.DateTimeFormat(language, { timeZone: timezone, timeZoneName: 'longGeneric' }).formatToParts();
+  // The name comes after the date, sometimes in many parts.
+  const start = parts.findIndex(({ type }) => type === 'timeZoneName');
+  return parts.slice(start).map(({ value }) => value).join('');
+}
+
+/** "jutro", "za 4 dni", "3 tygodnie temu" */
+export const formatRelativeDay = (day: string, today: string, t: TFunction) => {
+  const days = daysUntil(day, today);
+  if (days === 0) return t('today');
+  if (days === 1) return t('tomorrow');
+  if (days === -1) return t('yesterday');
+  if (days > 0) return t('in_days', { count: days });
+  if (days > -14) return t('days_ago', { count: -days });
+  if (days > -60) return t('weeks_ago', { count: Math.floor(-days / 7) });
+  return t('months_ago', { count: Math.floor(-days / 30) });
 };

@@ -22,6 +22,7 @@ export function RecipeForm({ recipe }: { recipe?: RecipeDTO }) {
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
   const { form, feedback, notesRef, editIngredient, removeIngredient } = useRecipeEditor(recipe);
+  const { scrollRef, contentRef, inputRef, controlRef, error: formError } = feedback;
 
   return (
     <View style={[styles.container, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
@@ -41,7 +42,7 @@ export function RecipeForm({ recipe }: { recipe?: RecipeDTO }) {
         </Typography>
       </Pressable>
       <KeyboardAwareScrollView
-        ref={feedback.scrollRef}
+        ref={scrollRef}
         showsVerticalScrollIndicator={false}
         keyboardDismissMode="on-drag"
         keyboardShouldPersistTaps="handled"
@@ -49,12 +50,12 @@ export function RecipeForm({ recipe }: { recipe?: RecipeDTO }) {
         bottomOffset={150}
       >
         <form.AppForm>
-          <View ref={feedback.contentRef} style={{ gap: 16 }}>
+          <View ref={contentRef} style={{ gap: 16 }}>
             <form.AppField name="name">
-              {(field) => <field.TextField ref={feedback.inputRef('name')} autoFocus={!recipe?.name} label="Name" placeholder="e.g. Avocado Toast" />}
+              {(field) => <field.TextField ref={inputRef('name')} autoFocus={!recipe?.name} label="Name" placeholder="e.g. Avocado Toast" />}
             </form.AppField>
             <form.AppField name="time_in_minutes">
-              {(field) => <field.NumberField ref={feedback.inputRef('time_in_minutes')} label="Cooking time (in minutes)" placeholder="e.g. 30" />}
+              {(field) => <field.NumberField ref={inputRef('time_in_minutes')} label="Cooking time (in minutes)" placeholder="e.g. 30" />}
             </form.AppField>
             <form.AppField name="meal_types">
               {(field) => (
@@ -79,7 +80,7 @@ export function RecipeForm({ recipe }: { recipe?: RecipeDTO }) {
                       />
                     ))}
                   </View>
-                  <field.Error ref={feedback.controlRef('meal_types')} />
+                  <field.Error ref={controlRef('meal_types')} />
                 </View>
               )}
             </form.AppField>
@@ -103,7 +104,7 @@ export function RecipeForm({ recipe }: { recipe?: RecipeDTO }) {
                     onPress={() => editIngredient()}
                     style={{ marginTop: 8 }}
                   />
-                  <field.Error ref={feedback.controlRef('ingredients')} />
+                  <field.Error ref={controlRef('ingredients')} />
                 </View>
               )}
             </form.AppField>
@@ -127,7 +128,7 @@ export function RecipeForm({ recipe }: { recipe?: RecipeDTO }) {
         }}
       >
         <form.AppForm>
-          <form.Error message={feedback.error} />
+          <form.Error message={formError} />
           <form.SubmitButton text="Save recipe" variant="primary" leftIcon={{ Icon: Save }} />
         </form.AppForm>
       </View>

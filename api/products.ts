@@ -2,7 +2,7 @@ import { queryClient } from '@/query-client';
 import type { MutationFunctionContext } from '@tanstack/react-query';
 import { refreshFamilyData } from '@/lib/family-data';
 import { client } from '@/api/client';
-import { ProductCatalog, ProductDTO, ProductDraft, ProductUsagesDTO, PurchaseSuggestionDTO } from '@/api/types';
+import { ProductCatalog, ProductDTO, ProductDraft, ProductUsagesDTO } from '@/api/types';
 import { useMemo } from 'react';
 import { useCurrentUser } from '@/api/auth';
 import { createProductCatalogSearch } from '@/utils/product-search';
@@ -15,10 +15,6 @@ const refreshProducts = (
 ) => refreshFamilyData(client, { resource: 'products' });
 
 export const productsRequests = {
-  purchaseSuggestion: (id: string, needed: number, pantry: number) => {
-    const params = new URLSearchParams({ needed: String(needed), pantry: String(pantry) });
-    return client.get<PurchaseSuggestionDTO>(`/products/${id}/purchase_suggestion?${params}`);
-  },
   getAll: () => {
     return client.get<ProductDTO[]>('/products');
   },
@@ -46,11 +42,6 @@ export const productsQuery = queryOptions({
 export const useProducts = () => {
   return useQuery(productsQuery);
 };
-
-export const purchaseSuggestionQuery = (id: string, needed: number, pantry: number) => queryOptions({
-  queryKey: [...queryKeys.products.all(), id, 'purchase-suggestion', needed, pantry],
-  queryFn: () => productsRequests.purchaseSuggestion(id, needed, pantry),
-});
 
 export const editProductMutation = {
   meta: { persist: true },

@@ -1,6 +1,6 @@
 import { TextInputRef } from '@/components/input';
 import { ProductBehaviorFields, productBehaviorFieldNames, ShoppingItemBehaviorField } from '@/components/form/product-behavior-fields';
-import { View } from 'react-native';
+import { View, ViewInstance } from 'react-native';
 import { Ref } from 'react';
 import { IngredientEditor } from './use-ingredient-editor';
 
@@ -9,7 +9,7 @@ type ProductDraftStepProps = {
   onSelectAisle: () => void;
   onSelectUnit: () => void;
   nameInputRef?: Ref<TextInputRef>;
-  registerControl?: (field: ShoppingItemBehaviorField, node: View | null) => void;
+  registerControl?: (field: ShoppingItemBehaviorField, node: ViewInstance | null) => void;
 };
 
 export const ProductDraftStep = ({

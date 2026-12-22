@@ -7,6 +7,7 @@ jest.mock('@/query-client', () => ({
   queryClient: new (jest.requireActual('@tanstack/react-query').QueryClient)(),
   asyncStoragePersister: { removeClient: jest.fn().mockResolvedValue(undefined) },
   TANSTACK_QUERY_CACHE_KEY: 'query-cache',
+  V1_CACHE_KEY: 'v1-query-cache',
 }));
 
 let session: typeof SessionModule;
@@ -107,23 +108,12 @@ it('does not save a cache through an old persister after logout', async () => {
   expect(cache.setItem).not.toHaveBeenCalled();
 });
 
-it('adopts legacy paused writes for the existing authenticated session, then isolates the next login', async () => {
+it('keeps the V1 token but deletes the V1 cache', async () => {
   secure.delete('session-cache-scope');
   const cache = jest.requireMock('@react-native-async-storage/async-storage');
-  const legacy = {
-    timestamp: Date.now(), buster: '',
-    clientState: { queries: [], mutations: [{ mutationKey: ['addPantryEntry'], state: { isPaused: true, variables: { product_id: 'saved-product' } } }] },
-  };
-  cache.getItem.mockResolvedValue(JSON.stringify(legacy));
   await session.hydrateSession();
-  expect(session.getSession()).toMatchObject({ token: 'old-token', cacheScope: '' });
-  expect(secure.get('session-cache-scope')).toBe('');
-  const existingSessionCache = session.createSessionPersister('');
-  await expect(existingSessionCache.restoreClient()).resolves.toEqual(legacy);
-  await session.signOut();
-  await session.setSessionToken('new-token');
-  expect(session.getSession().cacheScope).not.toBe('');
-  await expect(existingSessionCache.restoreClient()).resolves.toBeUndefined();
+  expect(session.getSession().token).toBe('old-token');
+  expect(cache.removeItem).toHaveBeenCalledWith('v1-query-cache');
 });
 
 it('does not adopt an unauthenticated legacy cache', async () => {

@@ -160,10 +160,15 @@ describe('list data animation transactions', () => {
     act(() => mockListProps.onScroll.onBeginDrag({}));
     render([first, second]);
     expect(mockListProps.data).toEqual([first, second]);
-    act(() => { mockListProps.onScroll.onEndDrag({}); jest.advanceTimersByTime(100); mockListProps.onScroll.onScroll({ contentOffset: { x: 0, y: 10 } }); });
+    act(() => {
+      mockListProps.onScroll.onEndDrag({});
+      mockListProps.onScroll.onMomentumBegin({});
+      mockListProps.onScroll.onScroll({ contentOffset: { x: 0, y: 10 } });
+    });
     render([second]);
+    expect(mockListProps.data).toEqual([second]);
     expect(mockPrepare).not.toHaveBeenCalled();
-    act(() => jest.advanceTimersByTime(200));
+    act(() => mockListProps.onScroll.onMomentumEnd({}));
     render([first, second]);
     expect(mockPrepare).toHaveBeenCalledTimes(1);
   });

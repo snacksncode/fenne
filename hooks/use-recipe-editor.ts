@@ -7,7 +7,7 @@ import { useFormFeedback } from '@/components/form/use-form-feedback';
 import { useSheets } from '@/lib/sheet-context';
 import { parseLocaleFloat } from '@/lib/quantity';
 import { useNavigation } from 'expo-router/react-navigation';
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { Keyboard } from 'react-native';
 import { EnrichedTextInputInstance } from 'react-native-enriched-html';
 import { z } from 'zod';
@@ -66,15 +66,12 @@ export const useRecipeEditor = (recipe?: RecipeDTO) => {
   const editRecipe = useEditRecipe();
   const notesRef = useRef<EnrichedTextInputInstance>(null);
   const feedback = useFormFeedback(fields);
-  const initialDraft = useRef<RecipeFormData | null>(null);
-  if (!initialDraft.current) {
-    initialDraft.current = recipe ? recipeToFormData(recipe) : {
-      id: tempId(), name: '', ingredients: [], liked: false, meal_types: [], notes: '', time_in_minutes: '',
-    };
-  }
+  const [initialDraft] = useState<RecipeFormData>(() => recipe ? recipeToFormData(recipe) : {
+    id: tempId(), name: '', ingredients: [], liked: false, meal_types: [], notes: '', time_in_minutes: '',
+  });
 
   const form = useAppForm({
-    defaultValues: initialDraft.current,
+    defaultValues: initialDraft,
     validators: { onSubmit: recipeSchema },
     listeners: { onChange: ({ formApi }) => feedback.clearServerErrors(formApi) },
     onSubmitInvalid: ({ formApi }) => feedback.focusInvalid(formApi),

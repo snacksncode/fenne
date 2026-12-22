@@ -1,0 +1,31 @@
+/** A refusal from the server: codes by field, with `base` for the whole request. */
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    readonly errors: Record<string, string[]>
+  ) {
+    super(`${status} ${JSON.stringify(errors)}`);
+    this.name = 'ApiError';
+  }
+}
+
+export class SessionChangedError extends Error {
+  constructor() {
+    super('The session changed while the request was running');
+    this.name = 'SessionChangedError';
+  }
+}
+
+/** The server broke down on the same request again and again. */
+export class RepeatedCrashError extends ApiError {
+  constructor({ status, errors }: ApiError) {
+    super(status, errors);
+    this.name = 'RepeatedCrashError';
+  }
+}
+
+/** Sending the same request again would not help. Everything else, such as a lost connection or a 5xx, may pass. */
+export const isFinalError = (error: Error) =>
+  error instanceof SessionChangedError ||
+  error instanceof RepeatedCrashError ||
+  (error instanceof ApiError && error.status < 500 && error.status !== 408 && error.status !== 429);

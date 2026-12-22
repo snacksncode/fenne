@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "NSCameraUsageDescription": "Fenne używa aparatu do zdjęć dań i przepisów.",
+    "NSPhotoLibraryUsageDescription": "Fenne używa Twoich zdjęć, żeby dodać je do dań i przepisów."
+  }
+}

@@ -42,7 +42,8 @@ it('matches reordered words and aliases using token search', () => {
   const items = [{ name: 'United Kingdom', aliases: ['Britain', '+44'] }, { name: 'Poland', aliases: ['+48'] }];
   const { search } = createFuzzySearch({ items, getSearchTerms: (item) => [item.name, ...item.aliases] });
   expect(search('britan united 44').items).toEqual([items[0]]);
-  expect(search('britan united 48').items).toEqual([]);
+  // Words match loosely, but the number still has to match: "48" rules out the United Kingdom.
+  expect(search('britan united 48').items).toEqual([items[1]]);
 });
 
 it('prepares searchable terms once across successive queries', () => {

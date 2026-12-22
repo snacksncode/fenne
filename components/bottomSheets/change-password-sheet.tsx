@@ -16,6 +16,7 @@ export const ChangePasswordSheet = ({ sheetId }: SheetProps<'change-password-she
   const sheets = useSheets();
   const changePassword = useChangePassword();
   const feedback = useFormFeedback(['currentPassword', 'newPassword'] as const);
+  const { scrollRef, contentRef, inputRef, error: formError } = feedback;
   const insets = useSafeAreaInsets();
   const footerHeight = SHEET_FOOTER_HEIGHT + insets.bottom;
   const form = useAppForm({
@@ -38,17 +39,17 @@ export const ChangePasswordSheet = ({ sheetId }: SheetProps<'change-password-she
     <form.AppForm>
       <BaseSheet id={sheetId} sizing={{ type: 'scrollable', detents: ['auto', 1] }}
         footer={<form.SubmitButton text="Change password" variant="primary" rightIcon={{ Icon: RotateCcwKey }} />}>
-        <KeyboardAwareScrollView ref={feedback.scrollRef} keyboardShouldPersistTaps="handled"
+        <KeyboardAwareScrollView ref={scrollRef} keyboardShouldPersistTaps="handled"
           bottomOffset={footerHeight} contentContainerStyle={{ paddingBottom: footerHeight + 24 }}>
-          <View ref={feedback.contentRef} style={{ gap: 16 }}>
+          <View ref={contentRef} style={{ gap: 16 }}>
             <Typography variant="heading-sm" weight="bold">Change password</Typography>
             <form.AppField name="currentPassword">{(field) => (
-              <field.TextField ref={feedback.inputRef('currentPassword')} label="Current password" autoCapitalize="none" placeholder="••••••••••••••••" secureTextEntry />
+              <field.TextField ref={inputRef('currentPassword')} label="Current password" autoCapitalize="none" placeholder="••••••••••••••••" secureTextEntry />
             )}</form.AppField>
             <form.AppField name="newPassword">{(field) => (
-              <field.TextField ref={feedback.inputRef('newPassword')} label="New password" autoCapitalize="none" placeholder="••••••••••••••••" secureTextEntry />
+              <field.TextField ref={inputRef('newPassword')} label="New password" autoCapitalize="none" placeholder="••••••••••••••••" secureTextEntry />
             )}</form.AppField>
-            <form.Error message={feedback.error} />
+            <form.Error message={formError} />
           </View>
         </KeyboardAwareScrollView>
       </BaseSheet>

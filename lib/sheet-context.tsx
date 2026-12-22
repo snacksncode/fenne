@@ -1,11 +1,11 @@
-import { TrueSheetProvider } from '@lodev09/react-native-true-sheet';
-import { ComponentType, ReactNode, createContext, useContext, useEffect, useState, useSyncExternalStore } from 'react';
+import { TrueSheet, TrueSheetProvider } from '@lodev09/react-native-true-sheet';
+import { ComponentType, ReactNode, createContext, useContext, useEffect, useLayoutEffect, useState, useSyncExternalStore } from 'react';
 
 import { createSheetSessions, SheetSession } from './sheet-sessions';
 
 export interface Sheets {}
 
-// sheets.tsx augments Sheets: each id may define input data and a result type.
+// components/<domain>/sheets.tsx augments Sheets: each id may define input data and a result type.
 // Runtime storage is heterogeneous, so this file erases to unknown internally and restores types at present/dismiss.
 type SheetId = keyof Sheets & string;
 type SheetData<T extends SheetId> = Sheets[T] extends { data: infer Data }
@@ -50,13 +50,16 @@ type SheetContextValue = {
   dismissAll: () => Promise<void>;
 };
 
+// Partial, because V1's sheets still have their types but are not registered.
 type RegisteredSheets = {
-  [T in SheetId]: ComponentType<SheetProps<T>>;
+  [T in SheetId]?: ComponentType<SheetProps<T>>;
 };
 
 type SessionHost = ReturnType<typeof createSheetSessions>;
 const SheetContext = createContext<SessionHost | null>(null);
 const SessionContext = createContext<SheetSession | null>(null);
+/** The native sheet follows the keyboard only once it is on the screen, so a field waits for that with its focus. */
+export const SheetPresentedContext = createContext(true);
 
 const useSheetHost = () => {
   const context = useContext(SheetContext);
@@ -90,6 +93,8 @@ export const useSheetSession = () => {
 export const SheetHost = ({ children }: { children: ReactNode }) => {
   const [host] = useState(() => createSheetSessions((error) => console.error('Sheet lifecycle failed', error)));
   useEffect(() => () => host.dispose(), [host]);
+  // Another person or household starts a new host. iOS would keep a sheet of the old one on the screen for good.
+  useLayoutEffect(() => () => void TrueSheet.dismissAll(), []);
   return (
     <TrueSheetProvider>
       <SheetContext.Provider value={host}>{children}</SheetContext.Provider>
@@ -101,7 +106,8 @@ export const SheetRegister = ({ sheets }: { sheets: RegisteredSheets }) => {
   const host = useSheetHost();
   const active = useSyncExternalStore(host.subscribe, host.getSnapshot);
   return <>{active.map((session) => {
-    const Sheet = sheets[session.id as SheetId] as ComponentType<{ sheetId: SheetId; data?: unknown }>;
+    const Sheet = sheets[session.id as SheetId] as ComponentType<{ sheetId: SheetId; data?: unknown }> | undefined;
+    if (!Sheet) throw new Error(`Sheet "${session.id}" is not registered in components/<domain>/sheets.tsx`);
     return (
       <SessionContext.Provider key={session.key} value={session}>
         <Sheet sheetId={session.id as SheetId} data={session.data} />

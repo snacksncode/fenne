@@ -1,6 +1,6 @@
 import { queryClient } from '@/query-client';
 import type { MutationFunctionContext } from '@tanstack/react-query';
-import { GroceryItemInput, GroceryPreviewDTO, GroceryItemDTO } from '@/api/types';
+import { GroceryItemInput, GroceryItemDTO } from '@/api/types';
 import { refreshFamilyData } from '@/lib/family-data';
 import { client } from '@/api/client';
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -27,13 +27,6 @@ export const groceriesRequests = {
   },
   delete: (data: { id: string }) => {
     return client.delete(`/grocery_items/${data.id}`);
-  },
-  generate: (data: { start: string; end: string; checked_product_ids: string[]; purchase_quantities?: { product_id: string; quantity: number | null }[] }) => {
-    return client.post('/grocery_items/generate', data);
-  },
-  preview: (data: { start: string; end: string }) => {
-    const params = new URLSearchParams({ start: data.start, end: data.end });
-    return client.get<GroceryPreviewDTO>(`/grocery_items/preview?${params}`);
   },
   checkout: () => {
     return client.post('/grocery_items/checkout');
@@ -108,19 +101,6 @@ export const useGroceries = () => {
   return useQuery(groceriesQuery);
 };
 
-export const groceryPreviewQuery = (start: string, end: string) =>
-  queryOptions({
-    queryKey: queryKeys.groceries.preview(start, end),
-    queryFn: () => groceriesRequests.preview({ start, end }),
-  });
-
-export const useGroceryPreview = ({ start, end, enabled }: { start?: string; end?: string; enabled?: boolean }) => {
-  return useQuery({
-    ...groceryPreviewQuery(start ?? '', end ?? ''),
-    enabled: enabled !== false && start != null && end != null,
-  });
-};
-
 export const editGroceryItemMutation = {
   meta: { persist: true },
   mutationKey: ['editGroceryItem'],
@@ -179,17 +159,6 @@ export const addRecipeToGroceriesMutation = {
 queryClient.setMutationDefaults(addRecipeToGroceriesMutation.mutationKey, addRecipeToGroceriesMutation);
 
 export const useAddRecipeToGroceries = () => useMutation(addRecipeToGroceriesMutation);
-
-export const generateGroceryItemsMutation = {
-  meta: { persist: true },
-  mutationKey: ['generateGroceryItems'],
-  mutationFn: groceriesRequests.generate,
-  onSettled: refreshGroceries,
-};
-
-queryClient.setMutationDefaults(generateGroceryItemsMutation.mutationKey, generateGroceryItemsMutation);
-
-export const useGenerateGroceryItems = () => useMutation(generateGroceryItemsMutation);
 
 export const deleteGroceryItemMutation = {
   meta: { persist: true },
