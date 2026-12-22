@@ -21,7 +21,7 @@ function Probe() {
   return null;
 }
 const menu = (): ReturnType<typeof useMenuDays> => seen.mock.lastCall[0];
-const titles = () => menu().entries.filter(({ type }) => type === 'title').map(({ date }) => date);
+const dates = () => menu().days.map(({ date }) => date);
 
 beforeEach(() => {
   mockMissing = [];
@@ -29,32 +29,29 @@ beforeEach(() => {
 });
 afterEach(() => act(() => app.unmount()));
 
-it('starts with today, whose meals come before the place for another one', () => {
-  expect(menu().entries.slice(0, 5)).toEqual([
-    { type: 'title', date: today },
-    { type: 'meal', date: today, meal: mockMeals[0] },
-    { type: 'meal', date: today, meal: mockMeals[1] },
-    { type: 'add', date: today },
-    { type: 'title', date: '2026-12-23' },
+it('starts with today and leaves empty days empty', () => {
+  expect(menu().days.slice(0, 2)).toEqual([
+    { date: today, meals: [mockMeals[0], mockMeals[1]] },
+    { date: '2026-12-23', meals: [] },
   ]);
-  expect(titles().at(-1)).toBe('2027-01-31');
+  expect(dates().at(-1)).toBe('2027-01-31');
 });
 
 it('puts earlier days before today only when they are asked for', () => {
   act(() => menu().showEarlier());
-  expect(titles()[0]).toBe('2026-11-01');
-  expect(titles()).toContain('2026-12-21');
+  expect(dates()[0]).toBe('2026-11-01');
+  expect(dates()).toContain('2026-12-21');
 });
 
 it('goes as far as the day that was asked for', () => {
   act(() => menu().reach('2026-09-13'));
-  expect(titles()[0]).toBe('2026-09-01');
+  expect(dates()[0]).toBe('2026-09-01');
   act(() => menu().reach('2027-04-02'));
-  expect(titles().at(-1)).toBe('2027-04-30');
+  expect(dates().at(-1)).toBe('2027-04-30');
 });
 
 it('leaves out a month that is not here yet instead of showing it as empty', () => {
   mockMissing = ['2027-01-01'];
   act(() => app.update(<Probe />));
-  expect(titles().at(-1)).toBe('2026-12-31');
+  expect(dates().at(-1)).toBe('2026-12-31');
 });

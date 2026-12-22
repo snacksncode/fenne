@@ -22,7 +22,7 @@ export function useMenuDays(today: string) {
     .filter((day) => back > 0 || day >= today);
 
   return {
-    entries: arrange(days, meals),
+    days: arrange(days, meals),
     hasPast: back > 0,
     showEarlier: () => setBack(Math.min(back + 1, MOST_BACK)),
     showLater: () => setAhead(Math.min(ahead + 1, MOST_AHEAD)),

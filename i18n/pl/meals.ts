@@ -3,6 +3,7 @@ export default {
 
   calendar: 'Kalendarz',
   add: 'Dodaj',
+  add_dish: 'Dodaj danie',
 
   dish: 'Przepis albo nazwa',
   new_recipe: 'Nowy przepis',

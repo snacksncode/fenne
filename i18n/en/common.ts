@@ -32,7 +32,7 @@ export default {
   change_refused: 'The last change was not saved.',
   crashed: 'Something broke in the app. Your data is safe.',
 
-  weekdays: 'Mo Tu We Th Fr Sa Su',
+  weekdays: 'Mon Tue Wed Thu Fri Sat Sun',
   previous_month: 'Previous month',
   next_month: 'Next month',
   meals_one: '{{count}} meal',

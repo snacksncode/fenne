@@ -10,7 +10,9 @@ const meal = { id: 5, name: 'Pizza', date: '2026-12-24', category: 'dinner', rec
 
 jest.mock('expo-router', () => ({ useLocalSearchParams: () => mockParams, useRouter: () => ({ back: mockBack }) }));
 jest.mock('@/components/menu/use-meal-changes', () => ({ useMealChanges: () => ({ add: mockAdd, changeDish: mockChangeDish }) }));
-jest.mock('@/lib/sheet-context', () => ({ useSheets: () => ({}) }));
+const mockPresent = jest.fn();
+jest.mock('@/lib/sheet-context', () => ({ useSheets: () => ({ present: mockPresent }) }));
+jest.mock('@/components/menu/meal-place', () => ({ MealPlace: 'MealPlace' }));
 jest.mock('@/components/menu/dish-photo', () => ({ DishPhoto: () => null }));
 jest.mock('@/components/native/search-page', () => ({ SearchPage: 'SearchPage' }));
 jest.mock('@/components/native/section', () => ({ Section: 'Section' }));
@@ -52,9 +54,9 @@ afterEach(() => act(() => app.unmount()));
 
 it('shows the suggested recipe first and, while typing, what was typed', async () => {
   await open({ date: '2026-12-24' });
-  expect(rows()).toEqual(['category', 'Curry', 'Pizza', 'new_recipe']);
+  expect(rows()).toEqual(['Curry', 'Pizza', 'new_recipe']);
   await type('piz');
-  expect(rows()).toEqual(['category', '„piz”', 'Pizza', 'new_recipe']);
+  expect(rows()).toEqual(['„piz”', 'Pizza', 'new_recipe']);
 });
 
 it('keeps what was typed when the server does not answer, and closes after a successful try', async () => {
@@ -79,6 +81,18 @@ it('adds a meal once when touched twice', async () => {
   await pick('Pizza');
   await act(async () => save(true));
   expect(mockAdd).toHaveBeenCalledTimes(1);
+});
+
+it('adds to another day and time when they are changed', async () => {
+  await open({ date: '2026-12-24' });
+  const place = () => app.root.findByType('MealPlace' as never).props;
+  mockPresent.mockResolvedValueOnce('2026-12-26');
+  await act(async () => place().onMove());
+  await act(async () => place().onCategoryChange('dinner'));
+  expect(place()).toMatchObject({ date: '2026-12-26', category: 'dinner' });
+  mockAdd.mockResolvedValueOnce(true);
+  await pick('Pizza');
+  expect(mockAdd).toHaveBeenLastCalledWith('Pizza', { date: '2026-12-26', category: 'dinner', recipe_id: 1 });
 });
 
 it('starts with the name of a meal written by hand and changes that meal', async () => {

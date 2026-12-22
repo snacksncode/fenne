@@ -37,7 +37,7 @@ export default {
   change_refused: 'Nie zapisano ostatniej zmiany.',
   crashed: 'Coś się zepsuło w aplikacji. Twoje dane są bezpieczne.',
 
-  weekdays: 'pn wt śr cz pt sb nd',
+  weekdays: 'pon wt śr czw pt sob nd',
   previous_month: 'Poprzedni miesiąc',
   next_month: 'Następny miesiąc',
   meals_one: '{{count}} danie',

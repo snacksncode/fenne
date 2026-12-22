@@ -14,6 +14,7 @@ import {
   endOfISOWeek,
   eachWeekOfInterval,
   formatISO,
+  getISODay,
   parseISO,
 } from 'date-fns';
 import { enUS, pl } from 'date-fns/locale';
@@ -87,6 +88,9 @@ export const includeDateInScheduleRange = (range: ScheduleDateRange, date: strin
 
 /** The day of a moment on this phone, 2025-05-24. */
 export const toDay = (timestamp: string) => formatDateToISO(parseISO(timestamp));
+
+/** 0 for Monday, 6 for Sunday. */
+export const getWeekday = (day: string) => getISODay(parseISO(day)) - 1;
 
 /** How many days are left from `today` to `day`. */
 export const daysUntil = (day: string, today: string) => differenceInCalendarDays(parseISO(day), parseISO(today));
@@ -167,7 +171,7 @@ export const formatDayTitle = (day: string, today: string, language: string, t: 
   return capitalize(format(parseISO(day), style, { locale: isPolish ? pl : enUS }));
 };
 
-/** "grudzień 2026" or "December 2026". With `today`, the year is left out when it is the current one. */
+/** "grudzień 2026" or "December 2026". The year is left out when it is the same as in `today`. */
 export const formatMonth = (day: string, language: string, today = '') =>
   format(parseISO(day), day.slice(0, 4) === today.slice(0, 4) ? 'LLLL' : 'LLLL yyyy', { locale: language === 'pl' ? pl : enUS });
 

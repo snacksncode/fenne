@@ -20,7 +20,9 @@ export function MealRow({ meal, isPast }: { meal: MealDTO; isPast: boolean }) {
   return (
     <Row
       name={meal.name.trim()}
-      value={t(`categories.${meal.category}`)}
+      detail={t(`categories.${meal.category}`).toLocaleLowerCase()}
+      start="date"
+      height="meal"
       isMuted={isPast}
       trailing={<DishPhoto recipeId={meal.recipe_id} />}
       onPress={() =>

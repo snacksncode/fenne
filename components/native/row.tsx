@@ -94,6 +94,8 @@ function Content({ actions, ...props }: Props & { actions: RowAction[] }) {
   } = props;
   const styles = useStyles();
   const isLargeText = useLargeText();
+  // In the Menu every row is equally high.
+  const lines = isLargeText ? undefined : height === 'meal' ? 1 : 2;
   const direct = actions.filter((action) => action.onPress);
   // Not the style of `Pressable`, because the link of the menu can only pass a plain one.
   const [isPressed, setIsPressed] = useState(false);
@@ -132,11 +134,11 @@ function Content({ actions, ...props }: Props & { actions: RowAction[] }) {
       <View style={[styles.main, { minHeight: rowHeight[height] + (note ? NOTE : 0) }]}>
         <View style={styles.texts}>
           {isChecked === undefined || role === 'switch' ? (
-            <Text variant="headline" color={color} numberOfLines={isLargeText ? undefined : 2}>
+            <Text variant="headline" color={color} numberOfLines={lines}>
               {query ? <Matching query={query}>{name}</Matching> : name}
             </Text>
           ) : (
-            <Checked isMuted={isMuted} isStruck={isMuted && isChecked} numberOfLines={isLargeText ? undefined : 2}>
+            <Checked isMuted={isMuted} isStruck={isMuted && isChecked} numberOfLines={lines}>
               {name}
             </Checked>
           )}
