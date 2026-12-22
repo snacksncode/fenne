@@ -50,7 +50,6 @@ export default {
   ingredient: 'Składnik',
   ingredient_add: 'Dodaj składnik',
   ingredient_example: 'np. masło',
-  ingredient_removed: 'Usunięto: {{name}}',
   ingredient_remove: 'Usuń składnik',
   reorder: 'Zmień kolejność: {{name}}',
   move_up: 'Przesuń w górę',

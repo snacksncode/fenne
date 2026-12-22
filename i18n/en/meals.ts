@@ -13,6 +13,4 @@ export default {
   move: 'Move',
   swap: 'Swap',
   nothing_to_swap: 'There are no other meals yet.',
-
-  removed: 'Removed “{{name}}”',
 };

@@ -4,26 +4,24 @@ import {
   swapPlaces,
   useCreateMeal,
   useDeleteMeal,
-  useRestoreMeal,
   useSwapMeals,
   useUpdateMeal,
   type MealDTO,
 } from '@/data/meals';
 import type { MealCategory } from '@/data/recipes';
 import { haptics } from '@/lib/haptics';
-import { showError, showMessage } from '@/lib/message';
+import { showError } from '@/lib/message';
 
 /** Where a changed meal is now. The Menu shows that day and the row draws attention for a moment. */
 export const landedAtom = atom<Pick<MealDTO, 'id' | 'date'> | null>(null);
 
-/** Every change of the Menu. It is seen at once and tells whether it was saved. Only a removal can be undone from the bar. */
+/** Every change of the Menu. It is seen at once and tells whether it was saved. */
 export function useMealChanges() {
   const { t } = useTranslation('meals');
   const setLanded = useSetAtom(landedAtom);
   const { mutateAsync: create } = useCreateMeal();
   const { mutateAsync: update } = useUpdateMeal();
   const { mutateAsync: remove } = useDeleteMeal();
-  const { mutateAsync: restore } = useRestoreMeal();
   const { mutateAsync: swap } = useSwapMeals();
 
   const land = (meal: Pick<MealDTO, 'id' | 'date'>) => {
@@ -59,15 +57,6 @@ export function useMealChanges() {
         await swap([one, other]);
       }),
     remove: (meal: MealDTO) =>
-      make(async () => {
-        await remove(meal);
-        showMessage({
-          text: t('removed', { name: meal.name }),
-          undo: () => {
-            land(meal);
-            return restore(meal);
-          },
-        });
-      }),
+      make(() => remove(meal)),
   };
 }

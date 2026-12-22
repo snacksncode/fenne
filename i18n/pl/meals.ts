@@ -13,6 +13,4 @@ export default {
   move: 'Przełóż',
   swap: 'Zamień',
   nothing_to_swap: 'Nie ma jeszcze innych dań.',
-
-  removed: 'Usunięto „{{name}}”',
 };

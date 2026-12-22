@@ -113,14 +113,7 @@ function Editor({ recipe, original, opened, onChange, onSaved }: EditorProps) {
   const changeIngredients = (next: (ingredients: EditedIngredient[]) => EditedIngredient[]) =>
     setDraft((current) => ({ ...current, ingredients: next(current.ingredients) }));
 
-  const removeIngredient = (ingredient: EditedIngredient) => {
-    const index = draft.ingredients.indexOf(ingredient);
-    changeIngredients((all) => all.filter(({ key }) => key !== ingredient.key));
-    showMessage({
-      text: t('ingredient_removed', { name: ingredient.label ?? ingredient.name }),
-      undo: () => changeIngredients((all) => all.toSpliced(index, 0, ingredient)),
-    });
-  };
+  const removeIngredient = ({ key }: EditedIngredient) => changeIngredients((all) => all.filter((other) => other.key !== key));
   const addIngredients = () =>
     void present('recipe-ingredient', {
       data: {

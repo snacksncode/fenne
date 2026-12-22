@@ -49,7 +49,6 @@ export default {
   ingredient: 'Ingredient',
   ingredient_add: 'Add an ingredient',
   ingredient_example: 'e.g. butter',
-  ingredient_removed: 'Removed: {{name}}',
   ingredient_remove: 'Remove ingredient',
   reorder: 'Reorder: {{name}}',
   move_up: 'Move up',

@@ -23,8 +23,8 @@ const messageAtom = atom<Message | null>(null);
 const store = getDefaultStore();
 
 /**
- * Says what has just happened, in the bar at the bottom, for five seconds. Only for what is worth taking back, like a
- * removal, and for what failed. Everything else is seen on the screen itself.
+ * Says what has just happened, in the bar at the bottom, for five seconds. Only for what is hard to
+ * make again, like a deleted recipe, and for what failed. Everything else is seen on the screen itself.
  */
 export function showMessage(message: Message) {
   store.set(messageAtom, message);
