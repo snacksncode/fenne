@@ -1,0 +1,132 @@
+import { Stack, useIsFocused } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { useState, type ReactNode } from 'react';
+import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
+import Animated, {
+  interpolate,
+  useAnimatedReaction,
+  useAnimatedRef,
+  useAnimatedStyle,
+  useScrollOffset,
+  useSharedValue,
+  type SharedValue,
+} from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { scheduleOnRN } from 'react-native-worklets';
+import type { PageScroll } from '@/components/native/page';
+import { Text } from '@/components/native/text';
+import { RecipePhoto } from '@/components/recipes/recipe-photo';
+import { MARGIN } from '@/constants/design';
+import type { RecipeDTO } from '@/data/recipes';
+import { createStyles } from '@/hooks/use-styles';
+
+/** The bar over the top of the content on iOS. */
+const BAR = 54;
+const EDGE = 28;
+/** On the last points of its way the name fades over to the bar. */
+const FADE = 16;
+
+/** The photo from edge to edge, if there is one, and over its bottom the name and the rest of the recipe. */
+export function RecipeScroll({ recipe, children, ...scroll }: PageScroll & { recipe: RecipeDTO; children: ReactNode }) {
+  const styles = useStyles();
+  const isFocused = useIsFocused();
+  const insets = useSafeAreaInsets();
+  const photoHeight = useWindowDimensions().height * 0.3;
+  const list = useAnimatedRef<Animated.ScrollView>();
+  const offset = useScrollOffset(list);
+  const nameEnd = useSharedValue(Infinity);
+  const name = recipe.name.trim();
+  const hasPhoto = recipe.photo_id !== null;
+  const above = hasPhoto ? photoHeight - EDGE : 0;
+  const bar = Platform.OS === 'ios' ? insets.top + BAR : 0;
+  // The clock and the battery are over the photo.
+  const [isUnderStatus, setIsUnderStatus] = useState(hasPhoto);
+  useAnimatedReaction(
+    () => offset.get() < above - insets.top / 2,
+    (isUnder, wasUnder) => {
+      if (hasPhoto && isUnder !== wasUnder) scheduleOnRN(setIsUnderStatus, isUnder);
+    }
+  );
+  return (
+    <>
+      <Stack.Screen
+        options={{
+          headerTitle: () => <BarName name={name} offset={offset} end={nameEnd} />,
+          // The system would fog the photo.
+          ...(hasPhoto && { scrollEdgeEffects: { top: 'hidden' } }),
+        }}
+      />
+      {isFocused && isUnderStatus && <StatusBar style="light" />}
+      <Animated.ScrollView {...scroll} ref={list} {...(hasPhoto && { contentInsetAdjustmentBehavior: 'never' })}>
+        {hasPhoto && (
+          <>
+            <RecipePhoto recipe={recipe} size="full" style={{ height: photoHeight }} />
+            <View style={[styles.shade, { height: bar }]} />
+          </>
+        )}
+        <View style={hasPhoto && styles.sheet}>
+          <Text
+            variant="title"
+            accessibilityRole="header"
+            onLayout={({ nativeEvent: { layout } }) => nameEnd.set(above + layout.y + layout.height - bar)}
+            style={[styles.name, hasPhoto && styles.underPhoto]}
+          >
+            {name}
+          </Text>
+          {children}
+          {/* The system makes this room only together with the one for the bar above. */}
+          {hasPhoto && <View style={{ height: insets.bottom }} />}
+        </View>
+      </Animated.ScrollView>
+      {hasPhoto && <Bar height={bar} offset={offset} end={above - bar} />}
+    </>
+  );
+}
+
+function BarName({ name, offset, end }: { name: string; offset: SharedValue<number>; end: SharedValue<number> }) {
+  const shown = useAnimatedStyle(() => ({
+    opacity: interpolate(offset.get(), [end.get() - FADE, end.get()], [0, 1], 'clamp'),
+  }));
+  return (
+    // The same name is read from the content.
+    <Animated.View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={shown}>
+      <Text variant="headline" numberOfLines={1} maxFontSizeMultiplier={1.2} style={StyleSheet.flatten({ maxWidth: 230 })}>
+        {name}
+      </Text>
+    </Animated.View>
+  );
+}
+
+/** Instead of the system's, from the moment the photo is gone from under the buttons. */
+function Bar({ height, offset, end }: { height: number; offset: SharedValue<number>; end: number }) {
+  const styles = useStyles();
+  const shown = useAnimatedStyle(() => ({ opacity: interpolate(offset.get(), [end, end + EDGE], [0, 1], 'clamp') }));
+  return <Animated.View pointerEvents="none" style={[styles.bar, { height: height + FADE }, shown]} />;
+}
+
+const useStyles = createStyles((colors) => ({
+  sheet: {
+    marginTop: -EDGE,
+    borderTopLeftRadius: EDGE,
+    borderTopRightRadius: EDGE,
+    borderCurve: 'continuous',
+    backgroundColor: colors.page,
+  },
+  // Keeps the clock readable on any photo.
+  shade: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    experimental_backgroundImage: 'linear-gradient(#00000066, #00000000)',
+  },
+  bar: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    experimental_backgroundImage: `linear-gradient(${colors.page} 80%, ${colors.page}00)`,
+  },
+  name: { paddingTop: 8, paddingHorizontal: MARGIN },
+  underPhoto: { paddingTop: 24 },
+}));
