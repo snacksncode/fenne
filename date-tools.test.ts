@@ -1,6 +1,6 @@
 /// <reference types="jest" />
 import type { TFunction } from 'i18next';
-import { formatDayTitle, getMonthDays, shiftMonth } from './date-tools';
+import { formatCountdown, formatDayTitle, getMonthDays, shiftMonth } from './date-tools';
 
 describe('months in the calendar', () => {
   it('gives whole weeks from Monday, without the days of other months', () => {
@@ -23,4 +23,8 @@ it('names days in the Menu as simply as it can', () => {
   expect(title('2026-12-24')).toBe('Czwartek 24');
   expect(title('2027-01-01')).toBe('Piątek 1 stycznia');
   expect(title('2027-01-01', 'en')).toBe('Friday, January 1');
+});
+
+it('writes the time that is left', () => {
+  expect([0, 9, 65, 600, 3600, 5405].map(formatCountdown)).toEqual(['0:00', '0:09', '1:05', '10:00', '1:00:00', '1:30:05']);
 });

@@ -69,4 +69,25 @@ export default {
   reminder: 'Reminder a day earlier',
   reminder_example: 'e.g. take the meat out of the freezer',
   suggest: 'Suggest in the Menu',
+
+  cook_start: 'Cook',
+  step: 'Step {{number}} of {{count}}',
+  step_back: 'Back',
+  step_next: 'Next',
+  timer_start: 'Start',
+  timer_stop: 'Stop',
+  timer_ended: 'Time is up',
+
+  import_start: 'From a link or text',
+  import_example: 'A link or a whole recipe',
+  import_read: 'Read',
+  import_by_hand: 'Write the recipe by hand',
+  import_problem: {
+    invalid_url: 'This link does not lead to a page with a recipe.',
+    unreachable: 'This page cannot be opened. You can paste the recipe itself.',
+    too_large: 'This page is too large. You can paste the recipe itself.',
+    no_recipe: 'There is no recipe to read on this page. You can paste it here.',
+    unavailable: 'This cannot be read.',
+  },
+  uncertain: 'To check: {{name}}',
 };

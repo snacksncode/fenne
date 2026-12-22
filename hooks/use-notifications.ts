@@ -15,8 +15,8 @@ const PERMISSION = ['notification-permission'];
 // While the app is open. News about the List is quiet, as it is outside the app.
 Notifications.setNotificationHandler({
   handleNotification: async ({ request }) => {
-    const isReminder = request.content.data?.type === 'meal';
-    return { shouldShowBanner: isReminder, shouldPlaySound: isReminder, shouldShowList: true, shouldSetBadge: false };
+    const isLoud = request.content.data?.type !== 'list';
+    return { shouldShowBanner: isLoud, shouldPlaySound: isLoud, shouldShowList: true, shouldSetBadge: false };
   },
 });
 
@@ -59,7 +59,7 @@ export function useAllowNotifications() {
   };
 }
 
-/** Opens the List or the recipe that a touched notification is about. For the layout of all screens. */
+/** Opens the List, the recipe or the cooking that a touched notification is about. For the layout of all screens. */
 export function useTouchedNotification() {
   const router = useRouter();
   const client = useQueryClient();
@@ -67,8 +67,9 @@ export function useTouchedNotification() {
   const { dismissAll } = useSheets();
   const touched = Notifications.useLastNotificationResponse();
 
-  const open = useEffectEvent(async ({ type, meal_id }: Record<string, unknown>) => {
+  const open = useEffectEvent(async ({ type, meal_id, recipe_id }: Record<string, unknown>) => {
     await dismissAll();
+    if (type === 'timer') return router.navigate({ pathname: '/cook/[id]', params: { id: String(recipe_id) } });
     if (type === 'list') return router.dismissTo('/groceries');
     // The meal may have been moved, changed or deleted since then.
     const meals = await client.fetchQuery(mealsAheadQuery(today)).catch(() => []);

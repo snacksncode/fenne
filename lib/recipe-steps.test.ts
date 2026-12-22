@@ -1,12 +1,12 @@
 /// <reference types="jest" />
-import { findTimers, recipeSteps } from './recipe-steps';
+import { findTimers, linkInNotes, recipeSteps } from './recipe-steps';
 
 const texts = (notes: string | null) => recipeSteps(notes).map(({ text }) => text);
 
 describe('steps', () => {
-  it('come from paragraphs, lists, headings and line breaks', () => {
-    const notes = '<html>\n<h1>Ciasto</h1>\n<p>Wymieszaj <b>mąkę</b> &amp; wodę.<br>Odstaw.</p>\n<ol>\n<li>Upiecz.</li>\n<li><p>Podaj.</p></li>\n</ol>\n</html>';
-    expect(texts(notes)).toEqual(['Ciasto', 'Wymieszaj mąkę & wodę.', 'Odstaw.', 'Upiecz.', 'Podaj.']);
+  it('come from paragraphs, lists and line breaks', () => {
+    const notes = '<html>\n<p>Wymieszaj <b>mąkę</b> &amp; wodę.<br>Odstaw.</p>\n<ol>\n<li>Upiecz.</li>\n<li><p>Podaj.</p></li>\n</ol>\n</html>';
+    expect(texts(notes)).toEqual(['Wymieszaj mąkę & wodę.', 'Odstaw.', 'Upiecz.', 'Podaj.']);
   });
 
   it('come from the lines of a plain text', () => {
@@ -30,11 +30,30 @@ describe('steps', () => {
     expect([recipeSteps(null), recipeSteps(''), recipeSteps('<p></p>')]).toEqual([[], [], []]);
   });
 
-  it('carry their timers', () => {
-    expect(recipeSteps('<p>Piecz 15 min.</p>')).toEqual([
-      { text: 'Piecz 15 min.', timers: [{ start: 6, text: '15 min', seconds: 900, maxSeconds: null }] },
+  it('know the heading above them', () => {
+    const notes = '<p>Nagrzej piekarnik.</p><h2>Ciasto</h2><p>Zagnieć.</p><p>Odstaw.</p><h2>1. <b>Farsz</b></h2><ol><li>Usmaż.</li></ol>';
+    expect(recipeSteps(notes).map(({ section, text }) => [section, text])).toEqual([
+      [null, 'Nagrzej piekarnik.'], ['Ciasto', 'Zagnieć.'], ['Ciasto', 'Odstaw.'], ['Farsz', 'Usmaż.'],
     ]);
   });
+
+  it('are also headings with nothing under them', () => {
+    const notes = '<h1>Wymieszaj</h1><h1>Upiecz</h1><p>45 min</p><h1>Podaj</h1><h1></h1>';
+    expect(recipeSteps(notes).map(({ section, text }) => [section, text])).toEqual([
+      [null, 'Wymieszaj'], ['Upiecz', '45 min'], [null, 'Podaj'],
+    ]);
+  });
+
+  it('carry their timers', () => {
+    expect(recipeSteps('<p>Piecz 15 min.</p>')).toEqual([
+      { section: null, text: 'Piecz 15 min.', timers: [{ start: 6, text: '15 min', seconds: 900, maxSeconds: null }] },
+    ]);
+  });
+});
+
+it('finds the link to what is not written down', () => {
+  expect(linkInNotes('<p>Pyszne</p><p><a href="https://pin.it/5j">https://pin.it/5j</a></p>')).toBe('https://pin.it/5j');
+  expect([linkInNotes('<p>Upiecz.</p>'), linkInNotes(null)]).toEqual([null, null]);
 });
 
 describe('timers', () => {

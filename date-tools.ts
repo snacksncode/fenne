@@ -134,6 +134,13 @@ export const shiftMonth = (month: string, by: number) => formatDateToISO(addMont
 export const formatDay = (day: string, language: string) =>
   language === 'pl' ? format(parseISO(day), 'EEEE, d MMMM', { locale: pl }) : format(parseISO(day), 'EEEE, MMMM d', { locale: enUS });
 
+/** "9:41" or "1:05:00" */
+export const formatCountdown = (seconds: number) => {
+  const [hours, minutes, rest] = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60];
+  const two = (value: number) => String(value).padStart(2, '0');
+  return hours ? `${hours}:${two(minutes)}:${two(rest)}` : `${minutes}:${two(rest)}`;
+};
+
 /** "23–27 grudnia", "29 grudnia – 3 stycznia" or "December 23–27" */
 export const formatDayRange = (from: string, to: string, language: string) => {
   const isPolish = language === 'pl';

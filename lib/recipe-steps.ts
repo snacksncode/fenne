@@ -7,25 +7,62 @@ export type Timer = {
   maxSeconds: number | null;
 };
 
-export type RecipeStep = { text: string; timers: Timer[] };
+export type RecipeStep = {
+  /** The heading above it, e.g. "Ciasto". */
+  section: string | null;
+  text: string;
+  timers: Timer[];
+};
 
 /** Splits the notes of a recipe, HTML or plain text, into steps for cooking. */
 export function recipeSteps(notes: string | null): RecipeStep[] {
-  return toLines(notes ?? '')
-    .map((line) => line.replace(OWN_NUMBER, '').trim())
-    .filter((line) => line && !/^https?:\/\/\S+$/.test(line))
-    .map((text) => ({ text, timers: findTimers(text) }));
+  const steps: RecipeStep[] = [];
+  let section: string | null = null;
+  let isUsed = true;
+  const add = (text: string) => steps.push({ section, text, timers: findTimers(text) });
+  // A heading with nothing under it is a step like any other.
+  const close = () => {
+    if (isUsed || !section) return;
+    const text = section;
+    section = null;
+    add(text);
+  };
+
+  for (const written of toLines(notes ?? '')) {
+    const line = written.replace(HEADING, '').replace(OWN_NUMBER, '').trim();
+    if (!line || LINK.test(line)) continue;
+    if (HEADING.test(written)) {
+      close();
+      section = line;
+      isUsed = false;
+    } else {
+      add(line);
+      isUsed = true;
+    }
+  }
+  close();
+  return steps;
 }
+
+/** The first link in the notes. For many recipes it is all that is written there. */
+export const linkInNotes = (notes: string | null) => toLines(notes ?? '').join(' ').match(/https?:\/\/\S+/)?.[0] ?? null;
+
+const LINK = /^https?:\/\/\S+$/;
 
 // "1. ", "2) ", "Krok 3: ", "- ", but not "1.5 kg".
 const OWN_NUMBER = /^(?:(?:krok|step)\s*\d+\s*[.:)]?|\d{1,2}[.)](?=\s)|[-–—•*·](?=\s))\s*/i;
 
+/** Put before a line that comes from a heading. No text has this character. */
+const HEADING = /^\u0001/;
 const TAG = /<\/?([a-z][a-z0-9]*)\b[^>]*>/gi;
 const INLINE = ['a', 'b', 'strong', 'i', 'em', 'u', 's', 'strike', 'del', 'code', 'span', 'mark', 'sub', 'sup'];
 
 const toLines = (notes: string) =>
   notes
-    .replace(TAG, (_, tag: string) => (INLINE.includes(tag.toLowerCase()) ? '' : '\n'))
+    .replace(TAG, (tag, name: string) => {
+      if (INLINE.includes(name.toLowerCase())) return '';
+      return /^<h[1-6]\b/i.test(tag) ? '\n\u0001' : '\n';
+    })
     .split(/[\r\n]+/)
     .map((line) => decode(line).replace(/\s+/g, ' ').trim());
 

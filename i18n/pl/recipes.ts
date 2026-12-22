@@ -69,4 +69,25 @@ export default {
   reminder: 'Przypomnienie dzień wcześniej',
   reminder_example: 'np. wyjmij mięso z zamrażarki',
   suggest: 'Podpowiadaj w Menu',
+
+  cook_start: 'Gotuj',
+  step: 'Krok {{number}} z {{count}}',
+  step_back: 'Wstecz',
+  step_next: 'Dalej',
+  timer_start: 'Włącz',
+  timer_stop: 'Zatrzymaj',
+  timer_ended: 'Koniec',
+
+  import_start: 'Z linku albo tekstu',
+  import_example: 'Link albo cały przepis',
+  import_read: 'Odczytaj',
+  import_by_hand: 'Wpisz przepis ręcznie',
+  import_problem: {
+    invalid_url: 'Ten link nie prowadzi do strony z przepisem.',
+    unreachable: 'Tej strony nie da się otworzyć. Możesz wkleić sam przepis.',
+    too_large: 'Ta strona jest za duża. Możesz wkleić sam przepis.',
+    no_recipe: 'Na tej stronie nie widać przepisu. Możesz wkleić go tutaj.',
+    unavailable: 'Tego nie da się odczytać.',
+  },
+  uncertain: 'Do sprawdzenia: {{name}}',
 };

@@ -24,6 +24,8 @@ export const keys = {
   shoppingPreview: (until: string | null) => [...all, 'shopping', until] as const,
   /** Lives only on this phone, so nothing refreshes it. */
   shoppingDraft: ['shopping-draft'] as const,
+  /** Also only on this phone. */
+  cooking: (recipeId: number) => ['cooking', recipeId] as const,
 };
 
 /** The same table as in the server's InvalidationChannel: data that also shows or depends on the changed resource. */
