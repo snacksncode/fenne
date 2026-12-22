@@ -51,6 +51,8 @@ const light = {
   barMain: '#dd6f20',
   /** A quiet button inside a card. */
   control: '#f5e8d0',
+  /** Of a switch that is off. */
+  knob: '#fffaf0',
   good: '#2e6b34',
   destructive: '#a32a2a',
   /** What tints the glass above the content. */
@@ -99,6 +101,7 @@ const dark: Colors = {
   tint: '#ffab6e',
   barMain: '#dd6f20',
   control: '#413126',
+  knob: '#c9b39d',
   good: '#9fd496',
   destructive: '#ffb0a3',
   glass: '#3f3025e0',

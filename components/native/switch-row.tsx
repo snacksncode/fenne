@@ -26,7 +26,10 @@ function Switch({ isOn }: { isOn: boolean }) {
   const track = useAnimatedStyle(() => ({
     backgroundColor: interpolateColor(progress.get(), [0, 1], [colors.track, colors.label]),
   }));
-  const knob = useAnimatedStyle(() => ({ transform: [{ translateX: progress.get() * TRAVEL }] }));
+  const knob = useAnimatedStyle(() => ({
+    backgroundColor: interpolateColor(progress.get(), [0, 1], [colors.knob, colors.page]),
+    transform: [{ translateX: progress.get() * TRAVEL }],
+  }));
   return (
     <Animated.View style={[styles.track, track]}>
       <Animated.View style={[styles.knob, knob]} />
@@ -44,7 +47,6 @@ const useStyles = createStyles((colors) => ({
     width: HEIGHT - 2 * GAP,
     height: HEIGHT - 2 * GAP,
     borderRadius: HEIGHT / 2,
-    backgroundColor: colors.page,
     boxShadow: '0 1px 3px #00000026',
   },
 }));

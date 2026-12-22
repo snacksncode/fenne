@@ -130,8 +130,6 @@ function Facts({ item, children }: { item: BuyItem | CheckItem; children?: React
         {children}
         {last_bought_on && <Row name={t('last_bought')} value={relative(last_bought_on)} />}
         {!!meals_since && <Row name={t('meals_since')} value={t('common:meals', { count: meals_since })} />}
-      </Section>
-      <Section>
         <Row name={t('list:product')} isLink onPress={() => void go(`/product/${product.id}`)} />
       </Section>
     </>
