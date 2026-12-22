@@ -24,27 +24,14 @@ function toTake(row: ListItemDTO, format: Format): number | string {
   return packs > 1 ? `${packs} × ${size}` : size;
 }
 
-/** Next to the name on the list: "2 × 500 g", "× 10", "1 pęczek". Nothing for a single thing. */
-export function quantityText(row: ListItemDTO, format: Format) {
-  const taken = toTake(row, format);
-  if (typeof taken === 'string') return together(taken);
-  if (taken !== 1) return together(`× ${taken}`);
-  return Object.entries(row.loose).map(([measure, count]) => together(format(count, measure))).join(', ');
-}
-
-/** The same as the only value of a row: "2 × 500 g", "10 szt.", "ok. 240 g". */
+/** The value of a row: "2 × 500 g", "10 szt.", "ok. 240 g", "1 pęczek". Nothing for a single thing. */
 export function rowQuantity(row: ListItemDTO, amounts: Pick<ReturnType<typeof useAmounts>, 'format' | 'estimate'>, pieces: string) {
   const taken = toTake(row, amounts.format);
   if (typeof taken === 'string') return together(taken);
   if (taken !== 1) return together(`${taken} ${pieces}`);
   // Nobody knows its pack, but the meals say how much of it they need.
   const needed = Math.ceil(row.needed_amount ?? 0);
-  if (row.unit === 'szt.') return needed > 1 ? together(`${needed} ${pieces}`) : quantityText(row, amounts.format);
-  return needed ? together(amounts.estimate(needed, { unit: row.unit, pack_size: null })) : quantityText(row, amounts.format);
-}
-
-/** The same where it stands alone: "2 × 500 g", "10 sztuk". */
-export function fullQuantityText(row: ListItemDTO, format: Format) {
-  const taken = toTake(row, format);
-  return together(typeof taken === 'string' ? taken : format(taken, 'szt.'));
+  if (needed > 1 && row.unit === 'szt.') return together(`${needed} ${pieces}`);
+  if (needed && row.unit !== 'szt.') return together(amounts.estimate(needed, { unit: row.unit, pack_size: null }));
+  return Object.entries(row.loose).map(([measure, count]) => together(amounts.format(count, measure))).join(', ');
 }

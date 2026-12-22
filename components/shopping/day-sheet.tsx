@@ -1,41 +1,43 @@
 import { useQuery } from '@tanstack/react-query';
-import { Check } from 'lucide-react-native';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { capitalize, groupBy, unique } from 'remeda';
-import { Icon } from '@/components/ui/icon';
-import { ListRow } from '@/components/ui/list-row';
-import { Sheet } from '@/components/ui/sheet';
-import { Pending } from '@/components/ui/states';
+import { Calendar } from '@/components/native/calendar';
+import { Sheet } from '@/components/native/sheet';
+import { Pending } from '@/components/native/states';
 import { mealsAheadQuery } from '@/data/meals';
 import { useShopping, useShoppingChanges } from '@/data/shopping';
-import { formatDay } from '@/date-tools';
 import { useToday } from '@/hooks/use-today';
 import { useSheets } from '@/lib/sheet-context';
 
-/** The planned days with their meals. A day without meals would change nothing. */
+/** The last day to shop for. Days after the last planned meal would change nothing. */
 export function DaySheet() {
-  const { t, i18n } = useTranslation('shopping');
+  const { t } = useTranslation('shopping');
   const today = useToday();
   const { dismiss } = useSheets();
   const { until } = useShopping({ isSheet: true });
   const { setUntil } = useShoppingChanges();
   const meals = useQuery(mealsAheadQuery(today));
+  const [month, setMonth] = useState(until ?? today);
+  const planned = meals.data?.map(({ date }) => date).sort();
   return (
     <Sheet title={t('until_when')}>
-      {!meals.data && <Pending query={meals} />}
-      {Object.entries(groupBy(meals.data ?? [], ({ date }) => date)).map(([day, planned]) => (
-        <ListRow
-          key={day}
-          isInSheet
-          name={capitalize(formatDay(day, i18n.language))}
-          detail={unique(planned.map(({ name }) => name)).join(', ')}
-          trailing={day === until && <Icon of={Check} />}
-          onPress={() => {
+      {planned ? (
+        <Calendar
+          month={month}
+          onMonthChange={setMonth}
+          from={today}
+          selected={until ?? undefined}
+          marked={planned}
+          min={today}
+          max={planned.at(-1) ?? today}
+          onSelect={(day) => {
             setUntil(day);
             void dismiss('shopping-day');
           }}
         />
-      ))}
+      ) : (
+        <Pending query={meals} />
+      )}
     </Sheet>
   );
 }

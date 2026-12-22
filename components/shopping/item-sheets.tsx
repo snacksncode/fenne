@@ -1,21 +1,18 @@
-import { Check } from 'lucide-react-native';
+import { useRouter } from 'expo-router';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
 import { useStockWords } from '@/components/home/use-stock-words';
-import { Fact, MealFacts, ProductLink } from '@/components/list/item-facts';
-import { fullQuantityText } from '@/components/list/quantity';
+import { MealSection } from '@/components/list/meal-section';
+import { packOf } from '@/components/list/quantity';
+import { AmountRow } from '@/components/native/amount-row';
+import { Row } from '@/components/native/row';
+import { Section } from '@/components/native/section';
+import { Sheet } from '@/components/native/sheet';
+import { SwitchRow } from '@/components/native/switch-row';
 import { useAmounts } from '@/components/products/amounts';
-import { asListRow } from '@/components/shopping/words';
-import { Button } from '@/components/ui/button';
-import { Sheet } from '@/components/ui/sheet';
-import { Stepper } from '@/components/ui/stepper';
-import { Text } from '@/components/ui/text';
-import { radius } from '@/constants/layout';
-import type { ListUnit } from '@/data/list';
-import type { BaseUnit } from '@/data/products';
+import { asListRow } from '@/components/shopping/as-list-row';
+import { useRecipes } from '@/data/recipes';
 import { useShopping, useShoppingChanges, type BuyItem, type CheckItem } from '@/data/shopping';
-import { createStyles } from '@/hooks/use-styles';
 import { useSheets, type SheetProps } from '@/lib/sheet-context';
 
 /** Something to look at in the kitchen. An amount corrected here counts only in this shopping until it is saved. */
@@ -26,49 +23,24 @@ export function CheckSheet({ data: { id, frozen, name } }: SheetProps<'shopping-
     <Sheet title={name}>
       {item && <AtHome item={item} />}
       {item && <Facts item={item} />}
-      <ProductLink id={id} />
     </Sheet>
   );
 }
 
-const UNITS: Record<BaseUnit, ListUnit[]> = { g: ['g', 'kg'], ml: ['ml', 'l'], 'szt.': ['szt.'] };
-
 function AtHome({ item }: { item: CheckItem }) {
-  const { t } = useTranslation(['shopping', 'home', 'list']);
-  const styles = useStyles();
-  const { present } = useSheets();
-  const { describe } = useAmounts();
-  const { setAmount, clearAnswer } = useShoppingChanges();
-  const { product, amount, answer } = item;
-  const isGone = answer?.answer === 'gone' || amount === 0;
-
-  const correct = async () => {
-    const written = await present('list-amount', { data: { title: t('home:how_much'), units: UNITS[product.unit] } });
-    if (written) setAmount(item, written.amount * (written.unit === 'kg' || written.unit === 'l' ? 1000 : 1));
-  };
+  const { t } = useTranslation('home');
+  const { answer: give, setAmount } = useShoppingChanges();
+  const { product: { unit, pack_size }, amount, answer } = item;
   return (
-    <View style={styles.card}>
-      <View style={styles.amount}>
-        <Text variant="label" color="textMuted">
-          {t('list:at_home')}
-        </Text>
-        <Text variant="section">
-          {isGone ? t('list:at_home_none') : amount === null ? t('list:at_home_some') : describe(amount, product)}
-        </Text>
-      </View>
-      <View style={styles.buttons}>
-        <Button variant="secondary" title={amount === null ? t('home:enter') : t('home:fix')} onPress={() => void correct()} style={styles.button} />
-        {answer?.answer === 'set' && (
-          <Button
-            variant="secondary"
-            title={t('reset')}
-            accessibilityLabel={t('reset_amount')}
-            onPress={() => clearAnswer(item)}
-            style={styles.button}
-          />
-        )}
-      </View>
-    </View>
+    <Section>
+      <AmountRow
+        label={t('amount')}
+        value={answer?.answer === 'gone' ? 0 : amount}
+        unit={unit === 'szt.' ? undefined : unit}
+        step={unit === 'szt.' ? 1 : pack_size ? Math.max(Math.round(pack_size / 10), 1) : 50}
+        onChange={(next) => (next > 0 ? setAmount(item, next) : give(item, 'gone'))}
+      />
+    </Section>
   );
 }
 
@@ -80,80 +52,74 @@ export function BuySheet({ data: { id, name } }: SheetProps<'shopping-buy'>) {
   const item = buy?.find(({ product }) => product.id === id);
   return (
     <Sheet title={name}>
-      {item && <Amount item={item} />}
+      {item && <ToBuy item={item} />}
       {item && (
         <Facts item={item}>
-          <Fact label={t('list:at_home')}>
-            {item.at_home === null
-              ? t('list:at_home_some')
-              : item.at_home > 0
-                ? describe(item.at_home, item.product)
-                : t('list:at_home_none')}
-          </Fact>
+          {!!item.at_home && <Row name={t('list:at_home')} value={describe(item.at_home, item.product)} />}
         </Facts>
       )}
-      <ProductLink id={id} />
     </Sheet>
   );
 }
 
-function Amount({ item }: { item: BuyItem }) {
+function ToBuy({ item }: { item: BuyItem }) {
   const { t } = useTranslation(['shopping', 'list']);
-  const styles = useStyles();
   const { format } = useAmounts();
   const { setBuyQuantity, setChosen, setEnough } = useShoppingChanges();
-  const { product: { id }, amount, packs, isChosen, isEnough, isQuantityChanged } = item;
-
-  const count = amount ?? packs ?? 1;
-  const take = (next: number) => setBuyQuantity(id, amount === null ? { packs: next } : { amount: next });
-  const less = () => (count > 1 ? take(count - 1) : setChosen(id, false));
-  const more = () => (isChosen ? take(count + 1) : setChosen(id, true));
-  const words = isEnough ? t('enough_at_home') : isChosen ? fullQuantityText(asListRow(item), format) : t('not_now');
+  const { product: { id }, amount, packs, unit, isChosen, isEnough } = item;
+  const pack = amount === null ? packOf(asListRow(item)) : null;
+  const isPieces = amount === null || unit === 'szt.';
   return (
-    <View style={styles.card}>
-      <Stepper value={words} onLess={isChosen ? less : undefined} onMore={more} />
-      <View style={styles.buttons}>
-        <Button
-          variant="secondary"
-          icon={isEnough ? Check : undefined}
-          title={t('have_at_home')}
-          onPress={() => setEnough(id, !isEnough)}
-          style={styles.button}
-        />
-        {isQuantityChanged && isChosen && (
-          <Button
-            variant="secondary"
-            title={t('reset')}
-            accessibilityLabel={t('reset_quantity')}
-            onPress={() => setBuyQuantity(id, null)}
-            style={styles.button}
-          />
-        )}
-      </View>
-    </View>
+    <Section>
+      <AmountRow
+        label={t('list:amount')}
+        value={amount ?? packs ?? 1}
+        unit={pack ? `× ${format(pack.size, pack.unit)}` : isPieces ? undefined : unit}
+        step={isPieces ? 1 : 100}
+        min={1}
+        onChange={(next) => {
+          if (!isChosen) setChosen(id, true);
+          setBuyQuantity(id, amount === null ? { packs: Math.max(Math.round(next), 1) } : { amount: next });
+        }}
+      />
+      <SwitchRow name={t('have_at_home')} value={isEnough} onChange={(value) => setEnough(id, value)} />
+    </Section>
   );
 }
 
 /** Why it is here: the meals with their amounts, and when it was last bought. */
 function Facts({ item, children }: { item: BuyItem | CheckItem; children?: ReactNode }) {
-  const { t } = useTranslation(['shopping', 'list', 'home', 'common']);
-  const { formatWhole } = useAmounts();
+  const { t } = useTranslation(['shopping', 'list', 'common']);
+  const router = useRouter();
+  const { dismissAll } = useSheets();
+  const { format, formatWhole } = useAmounts();
   const { relative } = useStockWords();
+  const { data: recipes = [] } = useRecipes();
   const { product, meals, needed, last_bought_on, meals_since } = item;
+
+  const amountIn = (recipeId: number) =>
+    recipes
+      .find(({ id }) => id === recipeId)
+      ?.ingredients.filter((ingredient) => ingredient.product.id === product.id)
+      .map(({ quantity, unit }) => format(quantity, unit))
+      .filter(Boolean)
+      .join(' + ');
+  const go = async (path: `/recipe/${number}` | `/product/${number}`) => {
+    await dismissAll();
+    router.push(path);
+  };
   return (
     <>
-      <MealFacts productId={product.id} meals={meals} />
-      {needed > 0 && <Fact label={t('list:needed_for_meals')}>{formatWhole(needed, product.unit)}</Fact>}
-      {children}
-      <Fact label={t('last_bought')}>{last_bought_on ? relative(last_bought_on) : t('home:never_bought')}</Fact>
-      {!!meals_since && <Fact label={t('meals_since')}>{t('common:meals', { count: meals_since })}</Fact>}
+      <MealSection meals={meals} amountIn={amountIn} onOpen={(id) => void go(`/recipe/${id}`)} />
+      <Section>
+        {needed > 0 && meals.length > 1 && <Row name={t('list:needed_for_meals')} value={formatWhole(needed, product.unit)} />}
+        {children}
+        {last_bought_on && <Row name={t('last_bought')} value={relative(last_bought_on)} />}
+        {!!meals_since && <Row name={t('meals_since')} value={t('common:meals', { count: meals_since })} />}
+      </Section>
+      <Section>
+        <Row name={t('list:product')} isLink onPress={() => void go(`/product/${product.id}`)} />
+      </Section>
     </>
   );
 }
-
-const useStyles = createStyles((colors) => ({
-  card: { gap: 14, marginBottom: 14, padding: 14, borderRadius: radius.card, borderCurve: 'continuous', backgroundColor: colors.card },
-  amount: { gap: 2, paddingHorizontal: 6 },
-  buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  button: { flexGrow: 1 },
-}));

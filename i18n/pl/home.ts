@@ -8,15 +8,10 @@ export default {
   filter_remind: 'Przypomnij',
   frozen: 'Zamrożone',
 
-  bought: 'kupione {{when}}',
-  added: 'dodane {{when}}',
 
-  never_bought: 'jeszcze niekupione',
 
   have: 'Mamy',
   not_have: 'Nie ma',
-  fix: 'Popraw ilość',
-  enter: 'Wpisz ilość',
   freeze: 'Zamroź',
   unfreeze: 'Rozmroź',
 

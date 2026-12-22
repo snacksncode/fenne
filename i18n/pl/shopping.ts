@@ -1,35 +1,17 @@
 export default {
   check: 'Rzuć okiem w\u00a0kuchni',
-  buy: 'Gotowe zakupy',
+  buy: 'Do kupienia',
 
-  // After "do", from Sunday.
-  weekdays: 'niedzieli poniedziałku wtorku środy czwartku piątku soboty',
-  until: 'do {{day}}',
-  until_date: 'do {{date, datetime(day: numeric; month: long)}}',
-  until_today: 'tylko dziś',
-  change_day: 'Zmienia ostatni dzień zakupów',
   until_when: 'Do kiedy kupujecie?',
 
-  maybe: 'może {{amount}}',
-  needed: 'potrzeba {{amount}}',
-  frozen: 'zamrożone',
-  rest_on_list: 'reszta na Liście',
+  frozen: 'Zamrożone',
   spices: 'Przyprawy',
   have: 'Macie',
-  things_one: '{{count}} rzecz',
-  things_few: '{{count}} rzeczy',
-  things_many: '{{count}} rzeczy',
   next: 'Dalej',
-  nothing_to_check: 'Nie ma tu czego sprawdzać.',
   nothing_planned: 'Najpierw zaplanujcie dania.',
-  reset: 'Przywróć',
-  reset_amount: 'Wróć do poprzedniej ilości',
 
-  enough_at_home: 'macie w domu',
   have_at_home: 'Mamy w domu',
-  not_now: 'nie teraz',
   done: 'już nie trzeba',
-  reset_quantity: 'Wróć do wyliczonej ilości',
   last_bought: 'Ostatnio kupione',
   meals_since: 'Od tego czasu użyte',
 

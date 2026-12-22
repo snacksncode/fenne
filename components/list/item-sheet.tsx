@@ -51,8 +51,7 @@ function Details({ row }: { row: ListItemDTO }) {
       <Amounts row={row} />
       <MealSection meals={mealsAhead(row, today)} onOpen={(recipeId) => void go(`/recipe/${recipeId}`)} />
       <Section>
-        {/* Always here, so that the sheet does not grow under the finger that adds a second piece. */}
-        <Row name={t('list:part')} isLink isMuted={!parts.length} onPress={parts.length ? () => void takePart() : undefined} />
+        {parts.length > 0 && <Row name={t('list:part')} isLink onPress={() => void takePart()} />}
         {/* Something new written without a connection becomes a product once the server hears about it. */}
         {id !== null && <Row name={t('list:product')} isLink onPress={() => void go(`/product/${id}`)} />}
       </Section>

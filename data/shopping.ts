@@ -151,7 +151,6 @@ const decideBuy = (draft: Draft, { buy }: Counted) =>
     return {
       ...item,
       ...(quantity && { packs: null, amount: null, ...quantity }),
-      isQuantityChanged: !!quantity,
       isChosen: !isDone && !enough && !draft.skipped.includes(id),
       /** "Mamy w domu" */
       isEnough: enough,
@@ -252,11 +251,8 @@ export function useShoppingChanges() {
         answers: [...withoutEnough(draft, productId), ...(value ? [{ answer: 'enough', product_id: productId, at } as const] : [])],
       }));
     },
-    /** Without a quantity it is the counted one again. */
-    setBuyQuantity: (productId: number, quantity: BuyQuantity | null) =>
-      change(({ quantities }) => ({
-        quantities: { ...omit(quantities, [productId]), ...(quantity && { [productId]: quantity }) },
-      })),
+    setBuyQuantity: (productId: number, quantity: BuyQuantity) =>
+      change(({ quantities }) => ({ quantities: { ...quantities, [productId]: quantity } })),
   };
 }
 

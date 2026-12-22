@@ -18,6 +18,7 @@ import { useAisles } from '@/hooks/use-aisles';
 import { showMessage } from '@/lib/message';
 import { useSheets } from '@/lib/sheet-context';
 
+const SLIDE_TIME = 500;
 const SHELF_DAYS = [7, 14, 30, 60, 0];
 const AS_AISLE = 'aisle';
 const OTHER = 'other';
@@ -69,8 +70,11 @@ export function ProductSettings({ product }: { product: ProductDTO }) {
   const removeProduct = () =>
     attempt(async () => {
       await remove.mutateAsync(id);
-      router.dismissTo('/pantry');
-      showMessage({ text: t('deleted', { name: name.trim() }), undo: () => restore.mutateAsync(id), path: '/pantry' });
+      // This screen and the product under it.
+      router.dismiss(2);
+      const message = { text: t('deleted', { name: name.trim() }), undo: () => restore.mutateAsync(id) };
+      // The message belongs to the screen that slides in, whichever it is.
+      setTimeout(() => showMessage(message), SLIDE_TIME);
     });
 
   return (

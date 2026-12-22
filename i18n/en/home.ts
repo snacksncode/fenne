@@ -8,15 +8,10 @@ export default {
   filter_remind: 'Reminders',
   frozen: 'Frozen',
 
-  bought: 'bought {{when}}',
-  added: 'added {{when}}',
 
-  never_bought: 'not bought yet',
 
   have: 'We have it',
   not_have: 'All gone',
-  fix: 'Fix amount',
-  enter: 'Enter amount',
   freeze: 'Freeze',
   unfreeze: 'Defrost',
 

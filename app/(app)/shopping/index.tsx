@@ -1,94 +1,70 @@
 import { useRouter } from 'expo-router';
-import { ChevronDown, CookingPot } from 'lucide-react-native';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
 import { sortBy } from 'remeda';
+import { Page } from '@/components/native/page';
+import { Row } from '@/components/native/row';
+import { Section } from '@/components/native/section';
+import { Empty, Pending } from '@/components/native/states';
+import { BuyPage } from '@/components/shopping/buy-page';
 import { CheckRow } from '@/components/shopping/check-row';
-import { DayButton } from '@/components/shopping/day-button';
-import { Button } from '@/components/ui/button';
-import { Icon } from '@/components/ui/icon';
-import { Screen } from '@/components/ui/screen';
-import { Empty, Pending } from '@/components/ui/states';
-import { Text } from '@/components/ui/text';
-import { Touchable } from '@/components/ui/touchable';
-import { GUTTER } from '@/constants/layout';
+import { DayRow } from '@/components/shopping/day-row';
 import { useCatalog } from '@/data/products';
 import { useShopping, type CheckItem } from '@/data/shopping';
 import { useAisles } from '@/hooks/use-aisles';
-import { createStyles } from '@/hooks/use-styles';
 
 const keyOf = ({ product, frozen }: CheckItem) => `${product.id}-${frozen}`;
 
-/** The first step: a look at what Fenne is not sure about. "Dalej" also skips it. */
-export default function KitchenCheckScreen() {
+/** The first step: a look at what Fenne is not sure about. Without such things it is already the second one. */
+export default function ShoppingScreen() {
   const { t } = useTranslation(['shopping', 'common']);
-  const styles = useStyles();
   const router = useRouter();
   const catalog = useCatalog();
   const aisles = useAisles().map(({ id }) => id);
-  const { until, check, buy, query, count } = useShopping();
+  const shopping = useShopping();
+  const { until, check, buy, canSave, query, count } = shopping;
   const [isHaveOpen, setIsHaveOpen] = useState(false);
 
-  const isReady = check && aisles.length > 0;
-  const byAisle = (items: CheckItem[]) => sortBy(items, ({ product }) => aisles.indexOf(product.aisle));
+  // Decided once for the chosen days, so that the screen does not change under a finger when something is counted again.
+  const [step, setStep] = useState<{ until: string | null; isCheck: boolean }>();
+  if (check && canSave && step?.until !== until) setStep({ until, isCheck: check.review.length + check.spices.length > 0 });
+
+  const isReady = !!check && !!step && aisles.length > 0;
   const isNothingPlanned = isReady && !until && !buy?.length;
+  if (isReady && !isNothingPlanned && !step.isCheck) return <BuyPage shopping={shopping} isFirst />;
+
+  const byAisle = (items: CheckItem[]) => sortBy(items, ({ product }) => aisles.indexOf(product.aisle));
   const next = () => {
     void count();
     router.push('/shopping/buy');
   };
-
   return (
-    <Screen
-      leave="close"
-      title={t('check')}
-      titleStyle="plain"
-      right={until && <DayButton until={until} />}
-      dock={!isNothingPlanned && <Button title={t('next')} onPress={next} />}
+    <Page
+      hasLargeTitle
+      title={isNothingPlanned ? t('buy') : t('check')}
+      buttons={isReady && !isNothingPlanned ? [{ label: t('next'), isMain: true, onPress: next }] : []}
     >
       {!isReady && <Pending query={check ? catalog : query} />}
       {isNothingPlanned && (
-        <Empty icon={CookingPot} text={t('nothing_planned')} action={{ label: t('common:tabs.menu'), onPress: () => router.dismissTo('/') }} />
+        <Empty
+          symbol="calendar"
+          text={t('nothing_planned')}
+          action={{ label: t('common:tabs.menu'), onPress: () => router.dismissTo('/') }}
+        />
       )}
       {isReady && !isNothingPlanned && (
         <>
-          {Object.values(check).flat().length === 0 && <Empty icon={CookingPot} text={t('nothing_to_check')} />}
-          {byAisle(check.review).map((item) => <CheckRow key={keyOf(item)} item={item} />)}
-          {check.spices.length > 0 && (
-            <>
-              <Text variant="section" accessibilityRole="header" style={styles.section}>
-                {t('spices')}
-              </Text>
-              {check.spices.map((item) => <CheckRow key={keyOf(item)} item={item} isSpice />)}
-            </>
-          )}
+          {until && <DayRow until={until} />}
+          <Section>{byAisle(check.review).map((item) => <CheckRow key={keyOf(item)} item={item} />)}</Section>
+          <Section title={t('spices')}>{check.spices.map((item) => <CheckRow key={keyOf(item)} item={item} isSure />)}</Section>
           {check.have.length > 0 && (
-            <>
-              <Touchable
-                accessibilityState={{ expanded: isHaveOpen }}
-                onPress={() => setIsHaveOpen(!isHaveOpen)}
-                style={styles.fold}
-              >
-                <Text variant="section">{t('have')}</Text>
-                <Text variant="strong" color="textMuted" style={styles.count}>
-                  {t('things', { count: check.have.length })}
-                </Text>
-                <View style={isHaveOpen && styles.unfolded}>
-                  <Icon of={ChevronDown} color="textMuted" />
-                </View>
-              </Touchable>
-              {isHaveOpen && byAisle(check.have).map((item) => <CheckRow key={keyOf(item)} item={item} />)}
-            </>
+            <Section>
+              <Row name={t('have')} isExpanded={isHaveOpen} onPress={() => setIsHaveOpen(!isHaveOpen)} />
+              {isHaveOpen && byAisle(check.have).map((item) => <CheckRow key={keyOf(item)} item={item} isSure />)}
+            </Section>
           )}
         </>
       )}
-    </Screen>
+    </Page>
   );
 }
-
-const useStyles = createStyles(() => ({
-  section: { paddingTop: 28, paddingBottom: 6, paddingHorizontal: GUTTER },
-  fold: { minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 14, paddingHorizontal: GUTTER },
-  count: { flex: 1 },
-  unfolded: { transform: [{ rotate: '180deg' }] },
-}));
