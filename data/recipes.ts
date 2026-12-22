@@ -120,14 +120,16 @@ export const useSetRecipePhoto = () =>
 
 export const useDeleteRecipePhoto = () => useRecipeChange((id: number) => api.delete(`/recipes/${id}/photo`));
 
-/** The source for `Image` from expo-image. Photos are only for the household, so the request needs the token. */
-export const recipePhoto = ({ id, photo_id }: RecipeDTO, size: 'full' | 'thumbnail') =>
+/**
+ * The source for `RecipePhoto`. Photos are only for the household, so the request needs the token. A new photo has a new
+ * address, so the phone never shows the old one from its cache.
+ */
+export const recipePhoto = ({ id, photo_id }: Pick<RecipeDTO, 'id' | 'photo_id'>, size: 'full' | 'thumbnail') =>
   photo_id === null
     ? null
     : {
-        uri: `${getBaseUrl()}/api/recipes/${id}/photo${size === 'thumbnail' ? '/thumbnail' : ''}`,
+        uri: `${getBaseUrl()}/api/recipes/${id}/photo${size === 'thumbnail' ? '/thumbnail' : ''}?v=${photo_id}`,
         headers: { Authorization: `Bearer ${getSession().token}` },
-        cacheKey: `recipe-photo-${photo_id}-${size}`,
       };
 
 /** Reads a recipe from a link, a pasted text or a picture on the phone. See `draftFromImport` for what to do with it. */
