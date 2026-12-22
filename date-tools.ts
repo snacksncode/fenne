@@ -102,6 +102,16 @@ export const getMonthDays = (month: string) => {
   );
 };
 
+/** The first and the last day of a month. */
+export const getMonthRange = (day: string) => ({
+  from: formatDateToISO(startOfMonth(parseISO(day))),
+  to: formatDateToISO(endOfMonth(parseISO(day))),
+});
+
+/** Every day from so many months before `day` to so many months after it. */
+export const getDaysAround = (day: string, monthsBefore: number, monthsAfter: number) =>
+  eachDayOfInterval({ start: addMonths(parseISO(day), -monthsBefore), end: addMonths(parseISO(day), monthsAfter) }).map(formatDateToISO);
+
 /** The first day of the month that is so many months later. */
 export const shiftMonth = (month: string, by: number) => formatDateToISO(addMonths(startOfMonth(parseISO(month)), by));
 
@@ -111,9 +121,9 @@ export const shiftMonth = (month: string, by: number) => formatDateToISO(addMont
 export const formatDay = (day: string, language: string) =>
   language === 'pl' ? format(parseISO(day), 'EEEE, d MMMM', { locale: pl }) : format(parseISO(day), 'EEEE, MMMM d', { locale: enUS });
 
-/** "grudzień 2026" or "December 2026" */
-export const formatMonth = (day: string, language: string) =>
-  format(parseISO(day), 'LLLL yyyy', { locale: language === 'pl' ? pl : enUS });
+/** "grudzień 2026" or "December 2026". With `today`, the year is left out when it is the current one. */
+export const formatMonth = (day: string, language: string, today = '') =>
+  format(parseISO(day), day.slice(0, 4) === today.slice(0, 4) ? 'LLLL' : 'LLLL yyyy', { locale: language === 'pl' ? pl : enUS });
 
 /** "czas środkowoeuropejski" or "Central European Time" */
 export function formatTimezone(timezone: string, language: string) {

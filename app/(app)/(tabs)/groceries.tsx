@@ -9,6 +9,7 @@ import { NotificationQuestion } from '@/components/account/notification-question
 import { arrange } from '@/components/list/arrange';
 import { ItemRow } from '@/components/list/item-row';
 import { PackQuestion } from '@/components/list/pack-question';
+import { ShoppingButton } from '@/components/list/shopping-button';
 import { AccountButton } from '@/components/ui/account-button';
 import { AddBar } from '@/components/ui/add-bar';
 import { AisleHeader } from '@/components/ui/aisle';
@@ -77,7 +78,12 @@ export default function ListScreen() {
   return (
     <Screen
       title={t('tabs.list')}
-      right={<AccountButton />}
+      right={
+        <>
+          {rows.length > 0 && <ShoppingButton />}
+          <AccountButton />
+        </>
+      }
       dock={
         <>
           {asked?.checked_at && asked.ask_pack ? <PackQuestion row={asked} /> : <NotificationQuestion />}

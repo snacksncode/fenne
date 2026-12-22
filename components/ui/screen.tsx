@@ -25,7 +25,7 @@ import { useIsOnline } from '@/hooks/use-is-online';
 import { useLargeText } from '@/hooks/use-large-text';
 import { createStyles } from '@/hooks/use-styles';
 
-type ScrollProps = Pick<
+export type ScrollProps = Pick<
   ScrollViewProps,
   'onScroll' | 'scrollEventThrottle' | 'contentInsetAdjustmentBehavior' | 'keyboardShouldPersistTaps'
 > & {

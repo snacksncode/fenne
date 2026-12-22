@@ -59,7 +59,6 @@ function useScreen() {
     catalog: products.useCatalog().data,
     recipes: recipes.useRecipes().data,
     meals: meals.useMeals(from, to).data,
-    suggestion: meals.useMealSuggestion({ date: inDays(6), category: 'dinner' }).data,
     shopping: shopping.useShopping(),
     decide: shopping.useShoppingChanges(),
     saveShopping: shopping.useSaveShopping(),
@@ -151,7 +150,7 @@ const IMPORTED: Keys<recipes.ImportedRecipeDTO> = { name: true, photo_url: true,
 const IMPORTED_LINE: Keys<recipes.ImportedIngredientDTO> = {
   text: true, product_id: true, name: true, label: true, quantity: true, unit: true, uncertain: true,
 };
-const MEAL: Keys<meals.PlannedMealDTO> = { id: true, name: true, date: true, category: true, recipe_id: true, repeats: true };
+const MEAL: Keys<meals.MealDTO> = { id: true, name: true, date: true, category: true, recipe_id: true };
 const PLANNED = { product: true, needed: true, last_bought_on: true, meals_since: true, meals: true } as const;
 const CHECK: Keys<shopping.CheckItemDTO> = { ...PLANNED, frozen: true, amount: true, since: true, reminder: true };
 const BUY: Keys<shopping.BuyItemDTO> = {
@@ -195,14 +194,14 @@ onServer('a week with the server', () => {
     ]);
     await run(() => screen.addStock.mutateAsync({ product_id: productId('jajka'), amount: 6, unit: 'szt.' }));
 
-    const breakfast = await run(() => screen.createMeal.mutateAsync({ date: inDays(1), category: 'breakfast', recipe_id: scrambled.id }));
-    const dinner = await run(() => screen.createMeal.mutateAsync({ date: inDays(3), category: 'dinner', recipe_id: pancakes.id }));
-    const pizza = await run(() => screen.createMeal.mutateAsync({ date: inDays(4), category: 'dinner', title: 'Pizza u mamy' }));
-    await run(() => screen.swapMeals.mutateAsync([dinner.id, pizza.id]));
+    const breakfast = await run(() => screen.createMeal.mutateAsync({ name: scrambled.name, date: inDays(1), category: 'breakfast', recipe_id: scrambled.id }));
+    const dinner = await run(() => screen.createMeal.mutateAsync({ name: pancakes.name, date: inDays(3), category: 'dinner', recipe_id: pancakes.id }));
+    const pizza = await run(() => screen.createMeal.mutateAsync({ date: inDays(4), category: 'dinner', name: 'Pizza u mamy', recipe_id: null }));
+    await run(() => screen.swapMeals.mutateAsync([dinner, pizza]));
     expect(screen.meals!.find(({ id }) => id === pizza.id)!.date).toBe(inDays(3));
-    await run(() => screen.deleteMeal.mutateAsync(pizza.id));
-    await run(() => screen.restoreMeal.mutateAsync(pizza.id));
-    await run(() => screen.updateMeal.mutateAsync({ id: breakfast.id, category: 'lunch' }));
+    await run(() => screen.deleteMeal.mutateAsync(pizza));
+    await run(() => screen.restoreMeal.mutateAsync(pizza));
+    await run(() => screen.updateMeal.mutateAsync({ meal: breakfast, changes: { category: 'lunch' } }));
     expect(screen.meals!.map(({ name }) => name)).toEqual(['Jajecznica', 'Pizza u mamy', 'Naleśniki']);
 
     expect(screen.shopping).toMatchObject({ until: inDays(4), canSave: true });
@@ -344,18 +343,18 @@ onServer('a week with the server', () => {
     expect(butterItem()).toMatchObject({ fresh: 300, frozen: 0 });
   });
 
-  it('cooks a past meal and shows repeats and an idea', async () => {
+  it('cooks a past meal and suggests recipes', async () => {
     await run(() => screen.setStock(productId('jajka'), { amount: 10, unit: 'szt.' }));
     const scrambled = screen.recipes!.find(({ name }) => name === 'Jajecznica')!;
-    const past = await run(() => screen.createMeal.mutateAsync({ date: inDays(-1), category: 'breakfast', recipe_id: scrambled.id }));
+    const past = await run(() => screen.createMeal.mutateAsync({ name: scrambled.name, date: inDays(-1), category: 'breakfast', recipe_id: scrambled.id }));
     const history = await api.get<home.MovementDTO[]>(`/products/${productId('jajka')}/movements`);
     expect(history.find(({ kind }) => kind === 'cook')).toMatchObject({ amount: 4, meal: { id: past.id }, request_id: null });
     expect(history.find(({ kind }) => kind === 'set')?.request_id).toEqual(expect.any(String));
 
-    await run(() => screen.createMeal.mutateAsync({ date: inDays(1), category: 'dinner', recipe_id: scrambled.id }));
-    expect(screen.meals!.filter(({ date }) => date === inDays(1)).at(-1)!.repeats).toContainEqual({ kind: 'recipe', number: expect.any(Number) });
     await run(() => screen.createRecipe.mutateAsync({ name: 'Zupa z niczego' }));
-    expect(screen.suggestion).toEqual({ recipe: { id: expect.any(Number), name: 'Zupa z niczego' }, reason: 'never_planned', product: null });
+    expect(await api.get<meals.SuggestedRecipeDTO[]>(`/meal_suggestion?date=${inDays(6)}&category=dinner`)).toEqual([
+      { id: expect.any(Number), name: 'Zupa z niczego' },
+    ]);
   });
 
   it('imports a recipe and saves its draft', async () => {
