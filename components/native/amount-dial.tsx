@@ -54,6 +54,8 @@ export function AmountDial({
   }, [autoFocus, isPresented]);
   /** Only while it is being typed. */
   const [typed, setTyped] = useState<string | null>(null);
+  // Another unit was chosen, for which the number means nothing.
+  if (onType && typed !== null && !Object.is(readAmount(typed), value)) setTyped(null);
   /** Stepped to, but not yet in `value`. */
   const [ahead, setAhead] = useState<{ from: number | null; to: number } | null>(null);
   if (ahead && ahead.from !== value) setAhead(null);
@@ -65,6 +67,11 @@ export function AmountDial({
     latest.current = { shown, onChange };
   });
   const waiting = useRef<{ timer: ReturnType<typeof setTimeout>; to: number } | null>(null);
+  // "Nie ma" right after a plus: what was stepped to does not count any more.
+  useEffect(() => {
+    if (waiting.current) clearTimeout(waiting.current.timer);
+    waiting.current = null;
+  }, [value]);
   const settle = () => {
     if (!waiting.current) return;
     clearTimeout(waiting.current.timer);
@@ -92,7 +99,9 @@ export function AmountDial({
     change(to);
   };
   const finish = () => {
-    const amount = typed === null ? null : parseAmount(typed);
+    const amount = typed === null ? null : readAmount(typed);
+    // A wrong number stays, so that it can be corrected.
+    if (Number.isNaN(amount) && onType) return;
     setTyped(null);
     if (amount !== null && amount >= min && amount !== shown) onChange(amount);
   };
@@ -102,7 +111,14 @@ export function AmountDial({
   const isUnknown = shown === null && typed === null;
   return (
     <View style={styles.dial}>
-      {hasButtons && <StepButton symbol="less" label={`${label}: ${t('less')}`} isOff={(shown ?? 0) <= min} onStep={() => move(-1)} />}
+      {hasButtons && (
+        <StepButton
+          symbol="less"
+          label={`${label}: ${t('less')}`}
+          isOff={(shown ?? 0) <= min}
+          onStep={() => move(-1)}
+        />
+      )}
       <Pressable accessible={false} onPress={() => field.current?.focus()} style={styles.amount}>
         <TextInput
           ref={field}
@@ -110,7 +126,7 @@ export function AmountDial({
           value={text}
           onChangeText={(next) => {
             setTyped(next);
-            onType?.(next.trim() ? (parseAmount(next) ?? NaN) : null);
+            onType?.(readAmount(next));
           }}
           onEndEditing={finish}
           keyboardType="decimal-pad"
@@ -135,6 +151,9 @@ export function AmountDial({
     </View>
   );
 }
+
+/** Empty for no number, `NaN` for a wrong one. */
+const readAmount = (text: string) => (text.trim() ? (parseAmount(text) ?? NaN) : null);
 
 type StepProps = { symbol: 'less' | 'add'; label: string; isOff?: boolean; onStep: () => void };
 
