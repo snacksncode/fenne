@@ -1,7 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { openBrowserAsync } from 'expo-web-browser';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Button } from '@/components/native/button';
 import { Page } from '@/components/native/page';
 import { Row } from '@/components/native/row';
@@ -12,8 +12,10 @@ import { useAttempt } from '@/components/products/use-changes';
 import { isSpice } from '@/components/recipes/kitchen';
 import { RecipeScroll } from '@/components/recipes/recipe-scroll';
 import { Steps } from '@/components/recipes/steps';
+import { BAR_GAP } from '@/constants/design';
 import { useDayMeals } from '@/data/meals';
 import { useRecipe, useRecipes, useRestoreRecipe, type RecipeDTO } from '@/data/recipes';
+import { useLargeText } from '@/hooks/use-large-text';
 import { useToday } from '@/hooks/use-today';
 import { linkInNotes, recipeSteps } from '@/lib/recipe-steps';
 import { useSheets } from '@/lib/sheet-context';
@@ -49,6 +51,7 @@ function Recipe({ recipe, mealId, date }: { recipe: RecipeDTO; mealId: number; d
   const { t } = useTranslation('recipes');
   const router = useRouter();
   const { present } = useSheets();
+  const isLargeText = useLargeText();
   const today = useToday();
   const meal = useDayMeals(date ?? today).data?.find((other) => other.id === mealId);
   const { id, ingredients, notes } = recipe;
@@ -60,22 +63,22 @@ function Recipe({ recipe, mealId, date }: { recipe: RecipeDTO; mealId: number; d
       title=""
       buttons={[{ label: t('change'), symbol: 'edit', onPress: () => router.push({ pathname: '/edit-recipe/[id]', params: { id } }) }]}
       footer={
-        <>
+        <View style={[styles.footer, isLargeText && styles.stacked]}>
           <Button
             variant={canCook ? 'glass' : 'main'}
             title={t(meal ? 'change_in_menu' : 'to_menu')}
-            style={!canCook && styles.wide}
+            style={!canCook && !isLargeText && styles.wide}
             onPress={() => void (meal ? present('meal', { data: { meal } }) : present('recipe-plan', { data: { recipe } }))}
           />
           {canCook && (
             <Button
               variant="main"
               title={t('cook_start')}
-              style={styles.wide}
+              style={!isLargeText && styles.wide}
               onPress={() => router.push({ pathname: '/cook/[id]', params: { id } })}
             />
           )}
-        </>
+        </View>
       }
     >
       {(scroll) => (
@@ -111,4 +114,8 @@ function Ingredients({ title, of }: { title: string; of: RecipeDTO['ingredients'
   );
 }
 
-const styles = StyleSheet.create({ wide: { flex: 1 } });
+const styles = StyleSheet.create({
+  footer: { flex: 1, flexDirection: 'row', gap: BAR_GAP },
+  stacked: { flexDirection: 'column' },
+  wide: { flex: 1 },
+});

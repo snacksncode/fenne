@@ -18,6 +18,7 @@ import { Text } from '@/components/native/text';
 import { RecipePhoto } from '@/components/recipes/recipe-photo';
 import { MARGIN } from '@/constants/design';
 import type { RecipeDTO } from '@/data/recipes';
+import { useLargeText } from '@/hooks/use-large-text';
 import { createStyles } from '@/hooks/use-styles';
 
 /** The bar over the top of the content on iOS. */
@@ -31,6 +32,7 @@ export function RecipeScroll({ recipe, children, ...scroll }: PageScroll & { rec
   const styles = useStyles();
   const isFocused = useIsFocused();
   const insets = useSafeAreaInsets();
+  const isLargeText = useLargeText();
   const photoHeight = useWindowDimensions().height * 0.3;
   const list = useAnimatedRef<Animated.ScrollView>();
   const offset = useScrollOffset(list);
@@ -76,6 +78,8 @@ export function RecipeScroll({ recipe, children, ...scroll }: PageScroll & { rec
           {children}
           {/* The system makes this room only together with the one for the bar above. */}
           {hasPhoto && <View style={{ height: insets.bottom }} />}
+          {/* The buttons are then one above the other. */}
+          {isLargeText && <View style={styles.more} />}
         </View>
       </Animated.ScrollView>
       {hasPhoto && <Bar height={bar} offset={offset} end={above - bar} />}
@@ -127,6 +131,7 @@ const useStyles = createStyles((colors) => ({
     right: 0,
     experimental_backgroundImage: `linear-gradient(${colors.page} 80%, ${colors.page}00)`,
   },
+  more: { height: 120 },
   name: { paddingTop: 8, paddingHorizontal: MARGIN },
   underPhoto: { paddingTop: 24 },
 }));

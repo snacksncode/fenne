@@ -207,6 +207,7 @@ function Form({ recipe, original, opened, onChange, onSaved }: FormProps) {
           submitBehavior="blurAndSubmit"
           returnKeyType="done"
           selectionColor={colors.primary}
+          maxFontSizeMultiplier={1.5}
           style={[type.title, styles.name, { color: colors.label }]}
         />
         {hasPhoto ? (
