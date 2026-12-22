@@ -4,7 +4,7 @@ import { mealsAhead } from '@/components/list/arrange';
 import { MealSection } from '@/components/list/meal-section';
 import { packOf } from '@/components/list/quantity';
 import { useRowActions } from '@/components/list/use-row-actions';
-import { AmountRow } from '@/components/native/amount-row';
+import { AmountDial } from '@/components/native/amount-dial';
 import { Row } from '@/components/native/row';
 import { Section } from '@/components/native/section';
 import { Sheet } from '@/components/native/sheet';
@@ -116,20 +116,23 @@ function Amounts({ row }: { row: ListItemDTO }) {
   };
 
   return (
-    <Section>
-      <AmountRow
+    <>
+      <AmountDial
+        isPatient
         label={t('list:amount')}
         value={isInPacks ? (packs ?? 1) : amount}
-        unit={isPieces ? undefined : unit}
+        unit={isInPacks && pack ? `× ${format(pack.size, pack.unit)}` : isPieces ? t('list:pieces') : unit}
         step={isPieces ? 1 : 100}
         min={1}
         onChange={(next) => setQuantity(row.id, isInPacks ? { packs: Math.max(Math.round(next), 1) } : { amount: next, unit })}
       />
+      <Section>
       {hasPack ? (
         <Row name={t('list:pack')} value={pack ? format(pack.size, pack.unit) : undefined} isLink onPress={() => void choosePack()} />
       ) : (
         <Row name={t('list:unit')} value={isPieces ? t('list:pieces') : unit} isLink onPress={() => void writeOther(t('list:amount'))} />
       )}
-    </Section>
+      </Section>
+    </>
   );
 }

@@ -2,25 +2,28 @@ import { FlashList } from '@shopify/flash-list';
 import { useIsFocused, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { NotificationQuestion } from '@/components/account/notification-question';
 import { arrange } from '@/components/list/arrange';
 import { ItemRow } from '@/components/list/item-row';
 import { PackQuestion } from '@/components/list/pack-question';
+import { useAddSearch } from '@/components/list/use-add-search';
+import { Button } from '@/components/native/button';
 import { Page } from '@/components/native/page';
-import { Row } from '@/components/native/row';
-import { Placed, Section, SectionHeader } from '@/components/native/section';
+import { Placed, SectionHeader } from '@/components/native/section';
 import { Empty, Pending } from '@/components/native/states';
 import { useCheck, useClearBought, useList, useListSeen, useUncheck, type ListItemDTO } from '@/data/list';
 import { findRow, nameOf } from '@/data/list-rows';
 import { useCatalog } from '@/data/products';
 import { useAisles } from '@/hooks/use-aisles';
+import { createStyles } from '@/hooks/use-styles';
 import { useToday } from '@/hooks/use-today';
 import { showError } from '@/lib/message';
 import { useSheets } from '@/lib/sheet-context';
 
 export default function ListScreen() {
   const { t } = useTranslation(['common', 'list']);
+  const styles = useStyles();
   const router = useRouter();
   const { present } = useSheets();
   const list = useList();
@@ -48,14 +51,17 @@ export default function ListScreen() {
     const boughtId = await present('list-item', { data: { id: row.id, name: nameOf(row) } });
     if (boughtId) setAskedId(boughtId);
   };
-  const add = () => router.push('/add-to-list');
+  const search = useAddSearch();
+  const clearBought = { label: t('list:clear_bought'), onPress: () => clear.mutate(undefined, { onError: (error) => showError(error, t) }) };
+  const bought = rows.filter(({ checked_at }) => checked_at).length;
 
   return (
     <Page
       isTab
       title={t('tabs.list')}
       buttons={[{ label: t('list:shopping'), onPress: () => router.push('/shopping') }]}
-      add={{ label: t('list:add'), onPress: add }}
+      search={search}
+      add={{ label: t('list:add') }}
       question={asked?.checked_at && asked.ask_pack ? <PackQuestion row={asked} /> : <NotificationQuestion />}
     >
       {(scroll) =>
@@ -86,17 +92,15 @@ export default function ListScreen() {
                 </Placed>
               )
             }
-            ListEmptyComponent={<Empty symbol="list" text={t('list:empty')} action={{ label: t('list:add'), onPress: add }} />}
+            ListEmptyComponent={<Empty text={t('list:empty')} />}
             ListFooterComponent={
-              rows.some(({ checked_at }) => checked_at) ? (
-                <Section>
-                  <Row
-                    name={t('list:clear_bought')}
-                    tone="tint"
-                    onPress={() => clear.mutate(undefined, { onError: (error) => showError(error, t) })}
-                  />
-                </Section>
-              ) : null
+              !bought ? null : bought === rows.length ? (
+                <Empty text={t('list:done')} action={clearBought} />
+              ) : (
+                <View style={styles.clear}>
+                  <Button title={clearBought.label} onPress={clearBought.onPress} />
+                </View>
+              )
             }
           />
         )
@@ -104,3 +108,5 @@ export default function ListScreen() {
     </Page>
   );
 }
+
+const useStyles = createStyles(() => ({ clear: { alignItems: 'center', paddingTop: 28 } }));

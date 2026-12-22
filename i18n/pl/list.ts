@@ -1,5 +1,6 @@
 export default {
   empty: 'Pusta Lista',
+  done: 'Zakupy zrobione',
   shopping: 'Z Menu',
   add: 'Dodaj na Listę',
   add_example: 'Co kupić?',

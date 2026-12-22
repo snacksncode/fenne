@@ -16,6 +16,7 @@ type Props = {
 export function MealSection({ meals, onOpen, amountIn }: Props) {
   const { t } = useTranslation(['common', 'list']);
   const today = useToday();
+  if (!meals.length) return null;
   return (
     <Section title={t('list:for_meals')}>
       {meals.map(({ id, name, date, recipe_id }) => {

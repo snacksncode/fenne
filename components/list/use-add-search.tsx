@@ -1,24 +1,26 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { rowQuantity } from '@/components/list/quantity';
-import { FoundProducts } from '@/components/products/found-products';
-import { SearchPage } from '@/components/native/search-page';
+import type { BarProps } from '@/components/native/bottom-bar';
 import { useAmounts } from '@/components/products/amounts';
-import { useAddToList, useList } from '@/data/list';
+import { FoundProducts } from '@/components/products/found-products';
+import { useAddToList, useList, type ListItemDTO } from '@/data/list';
 import { findOpenRow } from '@/data/list-rows';
 import { useProductSearch, type ProductOption } from '@/data/products';
 
-/** Writing things on the list, one after another. A second touch takes back what has just been added. */
-export default function AddToListScreen() {
-  const { t } = useTranslation(['common', 'list']);
+type Added = { option: ProductOption; undo: () => void };
+
+/** The field of the List: writing things one after another. A second touch takes back what has just been added. */
+export function useAddSearch(): BarProps['search'] & object {
+  const { t } = useTranslation('list');
   const amounts = useAmounts();
   const [query, setQuery] = useState('');
   const { options, typed, isNew } = useProductSearch(query);
   const { data: rows = [] } = useList();
   const add = useAddToList();
   // Recently bought things that already wait on the list are of no use, but those added now stay in their places.
-  const [listedBefore] = useState(rows);
-  const [added, setAdded] = useState<{ option: ProductOption; undo: () => void }[]>([]);
+  const [listedBefore, setListedBefore] = useState<ListItemDTO[]>([]);
+  const [added, setAdded] = useState<Added[]>([]);
 
   const pick = (option: ProductOption) => {
     const earlier = added.find((other) => other.option.name === option.name);
@@ -37,23 +39,29 @@ export default function AddToListScreen() {
   );
   const toFound = (option: ProductOption) => {
     const row = findOpenRow(rows, option);
-    return { option, isPicked: !!row, value: row && rowQuantity(row, amounts, t('list:pieces')) };
+    return { option, isPicked: !!row, value: row && rowQuantity(row, amounts, t('pieces')) };
   };
-  return (
-    <SearchPage
-      title={t('list:add')}
-      placeholder={t('list:add_example')}
-      query={query}
-      onQueryChange={setQuery}
-      onSubmit={typed ? () => pick(typed) : undefined}
-    >
+  const found = (isQueried ? options : recent).map(toFound);
+  const isEmpty = !isQueried && !added.length && !found.length;
+  return {
+    placeholder: t('add_example'),
+    query,
+    onChange: setQuery,
+    onSubmit: () => typed && pick(typed),
+    onOpenChange: (isOpen) => {
+      if (!isOpen) return;
+      setListedBefore(rows);
+      setAdded([]);
+    },
+    // At the very beginning there is nothing to suggest, so the List stays.
+    results: !isEmpty && (
       <FoundProducts
         query={query}
         added={isQueried ? [] : added.map(({ option }) => toFound(option))}
-        found={(isQueried ? options : recent).map(toFound)}
+        found={found}
         typed={isNew ? typed : null}
         onPick={pick}
       />
-    </SearchPage>
-  );
+    ),
+  };
 }

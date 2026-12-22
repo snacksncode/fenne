@@ -13,7 +13,7 @@ export default function AppLayout() {
       {['product/[id]/index', 'product/[id]/settings', 'product/[id]/history', 'product/[id]/conversions', 'items', 'recipe/[id]', 'cook/[id]', 'shopping/index', 'shopping/buy', 'settings/index', 'settings/account', 'settings/household', 'aisles'].map((name) => (
         <Stack.Screen key={name} name={name} options={pageOptions(colors)} />
       ))}
-      {['add-meal', 'add-to-list', 'add-to-home', 'product/[id]/merge', 'new-recipe', 'import', 'edit-recipe/[id]', 'add-ingredients'].map((name) => (
+      {['add-meal', 'add-to-home', 'product/[id]/merge', 'new-recipe', 'import', 'edit-recipe/[id]', 'add-ingredients'].map((name) => (
         <Stack.Screen key={name} name={name} options={{ ...pageOptions(colors), presentation: 'modal' }} />
       ))}
       <Stack.Protected guard={__DEV__}>
