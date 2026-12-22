@@ -108,7 +108,7 @@ it('a timer rings after the shorter time, also outside the app', async () => {
   const endsAt = Date.now() + 600_000;
   await run(() => cooking.start(cooking.step!.timers[0]));
 
-  expect(cooking.timers).toEqual([{ id: expect.any(String), step: 1, text: '10–12 min', endsAt }]);
+  expect(cooking.timers).toEqual([{ id: expect.any(String), step: 1, start: expect.any(Number), text: '10–12 min', endsAt }]);
   expect(Notifications.scheduleNotificationAsync).toHaveBeenCalledWith({
     identifier: cooking.timers[0].id,
     content: { title: 'Leczo', body: '10–12 min', sound: true, data: { type: 'timer', recipe_id: 7 } },
@@ -125,15 +125,17 @@ it('a stopped timer does not ring', async () => {
   expect(Notifications.cancelScheduledNotificationAsync).toHaveBeenCalledWith(id);
 });
 
-it('a timer started again takes the place of the one that has ended', async () => {
+it('there is one timer for one place in the text', async () => {
   await run(() => cooking.goTo(1));
   const start = () => run(() => cooking.start(cooking.step!.timers[0]));
   await start();
+  const [{ id }] = cooking.timers;
   await start();
-  expect(cooking.timers).toHaveLength(2);
+  expect(cooking.timers.map((timer) => timer.id)).toEqual([id]);
   wait(HOUR);
   await start();
   expect(cooking.timers).toHaveLength(1);
+  expect(cooking.timers[0].id).not.toBe(id);
 });
 
 it('a timer stopped before the answer about notifications does not ring either', async () => {

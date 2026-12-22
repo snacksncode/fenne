@@ -1,6 +1,7 @@
 import { accountSheets } from '@/components/account/sheets';
 import { homeSheets } from '@/components/home/sheets';
 import { listSheets } from '@/components/list/sheets';
+import { cookSheets } from '@/components/cook/sheets';
 import { menuSheets } from '@/components/menu/sheets';
 import { nativeSheets } from '@/components/native/sheets';
 import { productsSheets } from '@/components/products/sheets';
@@ -15,6 +16,7 @@ export const Sheets = () => (
       ...accountSheets,
       ...homeSheets,
       ...listSheets,
+      ...cookSheets,
       ...menuSheets,
       ...nativeSheets,
       ...productsSheets,

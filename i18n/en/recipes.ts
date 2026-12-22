@@ -71,10 +71,8 @@ export default {
   suggest: 'Suggest in the Menu',
 
   cook_start: 'Cook',
-  step: 'Step {{number}} of {{count}}',
-  step_back: 'Back',
   step_next: 'Next',
-  timer_start: 'Start',
+  timer_start: 'Start the timer, {{time}}',
   timer_stop: 'Stop',
   timer_ended: 'Time is up',
 

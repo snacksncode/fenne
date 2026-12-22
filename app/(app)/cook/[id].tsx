@@ -1,22 +1,26 @@
 import { useKeepAwake } from 'expo-keep-awake';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { openBrowserAsync } from 'expo-web-browser';
+import { useEffect, useEffectEvent, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, StyleSheet, View } from 'react-native';
-import { TimerRow } from '@/components/cook/timer-row';
+import { Platform, ScrollView, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { CookIngredients } from '@/components/cook/ingredients';
+import { Step } from '@/components/cook/step';
+import { TimerPill } from '@/components/cook/timer-pill';
 import { Button } from '@/components/native/button';
-import { Check } from '@/components/native/check';
-import { Page } from '@/components/native/page';
+import { Page, type PageScroll } from '@/components/native/page';
 import { Row } from '@/components/native/row';
-import { INSET, Section, SectionHeader } from '@/components/native/section';
+import { Section } from '@/components/native/section';
 import { Empty, Pending } from '@/components/native/states';
-import { Text } from '@/components/native/text';
-import { useAmounts } from '@/components/products/amounts';
-import { isSpice } from '@/components/recipes/kitchen';
+import { BAR_GAP } from '@/constants/design';
 import { useCooking } from '@/data/cooking';
 import { useRecipe, useRecipes, type RecipeDTO } from '@/data/recipes';
 import { useLargeText } from '@/hooks/use-large-text';
+import { createStyles } from '@/hooks/use-styles';
 import { linkInNotes } from '@/lib/recipe-steps';
+import { useSheets } from '@/lib/sheet-context';
 
 export default function CookScreen() {
   const { t } = useTranslation('recipes');
@@ -24,110 +28,149 @@ export default function CookScreen() {
   const recipes = useRecipes();
   const { data: recipe } = useRecipe(Number(id));
   if (recipe) return <Cook key={recipe.id} recipe={recipe} />;
-  return <Page title={t('cook')}>{recipes.data ? <Empty symbol="recipe" text={t('gone')} /> : <Pending query={recipes} />}</Page>;
+  return (
+    <Page title={t('cook')}>
+      {recipes.data ? <Empty symbol="recipe" text={t('gone')} /> : <Pending query={recipes} />}
+    </Page>
+  );
 }
 
 function Cook({ recipe }: { recipe: RecipeDTO }) {
   useKeepAwake();
   const { t } = useTranslation('recipes');
+  const styles = useStyles();
   const router = useRouter();
+  const { present } = useSheets();
   const isLargeText = useLargeText();
   const cooking = useCooking(recipe);
-  const { isReady, steps, step, index, isLast, timers } = cooking;
+  const { isReady, steps, index, isLast, timers } = cooking;
   const link = recipe.source_url ?? linkInNotes(recipe.notes);
   const finish = () => {
     cooking.finish();
     router.back();
   };
-
-  const ingredients = (title: string, of: RecipeDTO['ingredients']) => (
-    <Ingredients title={title} of={of} checked={cooking.checked} onToggle={cooking.toggle} />
-  );
   return (
-    <Page title={recipe.name.trim()}>
-      {(scroll) => (
-        // Another step starts from the top.
-        <ScrollView key={index} {...scroll}>
-          {isReady && (
-            <>
-              <Section>
-                {timers.map((timer) => (
-                  <TimerRow key={timer.id} timer={timer} onStop={() => cooking.stop(timer.id)} />
-                ))}
-              </Section>
-              {step && (
-                <>
-                  <SectionHeader title={step.section ?? (steps.length > 1 ? t('step', { number: index + 1, count: steps.length }) : t('preparation'))} />
-                  <Text variant="title2" accessibilityLiveRegion="polite" style={styles.step}>
-                    {step.text}
-                  </Text>
-                  <Section>
-                    {step.timers.map((timer) => (
-                      <Row key={timer.start} name={timer.text} action={t('timer_start')} onPress={() => cooking.start(timer)} />
-                    ))}
-                  </Section>
-                  {steps.length > 1 && (
-                    <View style={[styles.buttons, isLargeText && styles.stacked]}>
-                      <Button title={t('step_back')} isDisabled={index === 0} onPress={() => cooking.goTo(index - 1)} style={styles.button} />
-                      {isLast ? (
-                        <Button title={t('done')} variant="main" onPress={finish} style={styles.button} />
-                      ) : (
-                        <Button title={t('step_next')} variant="main" onPress={() => cooking.goTo(index + 1)} style={styles.button} />
-                      )}
-                    </View>
-                  )}
-                </>
-              )}
-              {ingredients(t('ingredients'), recipe.ingredients.filter((ingredient) => !isSpice(ingredient)))}
-              {ingredients(t('spices'), recipe.ingredients.filter(isSpice))}
-              {!step && link && (
-                <Section>
-                  <Row name={t('source')} tone="tint" onPress={() => void openBrowserAsync(link)} />
-                </Section>
-              )}
-              {steps.length < 2 && <Button title={t('done')} variant="main" onPress={finish} style={styles.finish} />}
-            </>
+    <Page
+      title={recipe.name.trim()}
+      question={
+        timers.length > 0 && (
+          <View style={styles.timers}>
+            {timers.map((timer) => (
+              <TimerPill
+                key={timer.id}
+                timer={timer}
+                onPress={() => cooking.goTo(timer.step)}
+                onStop={() => cooking.stop(timer.id)}
+              />
+            ))}
+          </View>
+        )
+      }
+      footer={
+        <View style={[styles.buttons, isLargeText && styles.stacked]}>
+          {steps.length > 0 && recipe.ingredients.length > 0 && (
+            <Button
+              title={t('ingredients')}
+              variant="glass"
+              onPress={() => void present('cook-ingredients', { data: { recipe } })}
+              style={!isLargeText && styles.button}
+            />
           )}
-        </ScrollView>
-      )}
+          <Button
+            title={t(isLast ? 'done' : 'step_next')}
+            variant="main"
+            onPress={() => (isLast ? finish() : cooking.goTo(index + 1))}
+            style={!isLargeText && styles.button}
+          />
+        </View>
+      }
+    >
+      {(scroll) =>
+        isReady && steps.length ? (
+          <Steps scroll={scroll} cooking={cooking} />
+        ) : (
+          <ScrollView {...scroll}>
+            {isReady && <CookIngredients recipe={recipe} checked={cooking.checked} toggle={cooking.toggle} />}
+            {link && (
+              <Section>
+                <Row name={t('source')} tone="tint" onPress={() => void openBrowserAsync(link)} />
+              </Section>
+            )}
+          </ScrollView>
+        )
+      }
     </Page>
   );
 }
 
-type IngredientsProps = {
-  title: string;
-  of: RecipeDTO['ingredients'];
-  checked: number[];
-  onToggle: (id: number) => void;
-};
+/** The current step stands near the top, with the end of the previous one above it. */
+function Steps({ scroll, cooking }: { scroll: PageScroll; cooking: ReturnType<typeof useCooking> }) {
+  const { steps, index, goTo, start } = cooking;
+  const styles = useStyles();
+  const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
+  const isStill = useReducedMotion();
+  const list = useRef<ScrollViewInstance>(null);
+  const tops = useRef<number[]>([]);
+  // On iOS the content goes under the bar.
+  const covered = Platform.OS === 'ios' ? insets.top + BAR : 0;
+  const show = (step: number, animated: boolean) =>
+    list.current?.scrollTo({ y: Math.max((tops.current[step] ?? 0) - (step && PREVIOUS), 0) - covered, animated });
 
-function Ingredients({ title, of, checked, onToggle }: IngredientsProps) {
-  const { format } = useAmounts();
+  const isOpened = useRef(false);
+  const follow = useEffectEvent(() => {
+    if (isOpened.current) show(index, !isStill);
+  });
+  useEffect(() => follow(), [index]);
   return (
-    <Section title={title}>
-      {of.map(({ id, label, quantity, unit, product }) => {
-        const isChecked = checked.includes(id);
-        return (
-          <Row
-            key={id}
-            name={(label ?? product.name).trim()}
-            value={format(quantity, unit)}
-            leading={<Check isChecked={isChecked} />}
-            isChecked={isChecked}
-            isMuted={isChecked}
-            onPress={() => onToggle(id)}
+    <>
+      <ScrollView
+        {...scroll}
+        ref={list}
+        // The bar covers the beginning of the list, so its top is a place before it.
+        scrollToOverflowEnabled
+        // Also the last step can be at the top.
+        contentContainerStyle={{ paddingTop: 10, paddingBottom: height / 2 }}
+      >
+        {steps.map((step, place) => (
+          <Step
+            key={place}
+            step={step}
+            number={steps.length > 1 ? place + 1 : null}
+            title={step.section !== steps[place - 1]?.section ? step.section : null}
+            isCurrent={place === index}
+            onSelect={() => goTo(place)}
+            onTimer={start}
+            onLayout={({ nativeEvent: { layout } }) => {
+              tops.current[place] = layout.y;
+              if (isOpened.current || place !== index) return;
+              isOpened.current = true;
+              show(index, false);
+            }}
           />
-        );
-      })}
-    </Section>
+        ))}
+      </ScrollView>
+      {/* The blur of the system is too weak for such large words. */}
+      {Platform.OS === 'ios' && <View pointerEvents="none" style={[styles.top, { height: covered + 16 }]} />}
+    </>
   );
 }
 
-const styles = StyleSheet.create({
-  step: { paddingHorizontal: INSET },
-  buttons: { flexDirection: 'row', gap: 10, paddingTop: 20, paddingHorizontal: INSET },
-  // "Dalej" stays the first to reach.
-  stacked: { flexDirection: 'column-reverse' },
-  button: { flexGrow: 1, flexBasis: 'auto', minWidth: '40%' },
-  finish: { paddingTop: 20, paddingHorizontal: INSET },
-});
+/** The navigation bar. */
+const BAR = 44;
+/** How much of the previous step stays on the screen. */
+const PREVIOUS = 60;
+
+const useStyles = createStyles((colors) => ({
+  timers: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  buttons: { flex: 1, flexDirection: 'row', gap: BAR_GAP },
+  stacked: { flexDirection: 'column' },
+  button: { flex: 1 },
+  top: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: 0,
+    experimental_backgroundImage: `linear-gradient(to bottom, ${colors.page} 80%, ${colors.page}00)`,
+  },
+}));

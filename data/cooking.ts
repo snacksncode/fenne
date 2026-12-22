@@ -7,7 +7,14 @@ import { cancelTimer, scheduleTimer } from '@/lib/cooking-timers';
 import { recipeSteps, type Timer } from '@/lib/recipe-steps';
 
 /** A timer that was started. After its time it stays until somebody puts it away. */
-export type CookingTimer = { id: string; step: number; text: string; endsAt: number };
+export type CookingTimer = {
+  id: string;
+  /** The step and the place in its text where it was started. */
+  step: number;
+  start: number;
+  text: string;
+  endsAt: number;
+};
 
 /** Where somebody is in a recipe. It lives only on this phone. */
 type Cooking = {
@@ -64,12 +71,13 @@ export function useCooking({ id, name, notes }: Pick<RecipeDTO, 'id' | 'name' | 
       })),
 
     timers: cooking?.timers ?? [],
-    /** "10–12 min" ends after 10, because that is when to look. */
-    start: ({ text, seconds }: Timer) => {
-      const timer = { id: nanoid(), step: index, text, endsAt: Date.now() + seconds * 1000 };
-      // Again the same one, for the second side of a pancake, takes the place of the one that has ended.
-      const isDone = (other: CookingTimer) => !isRunning(other) && other.step === index && other.text === text;
-      change(({ timers }) => ({ timers: [...timers.filter((other) => !isDone(other)), timer] }));
+    /** "10–12 min" ends after 10, because that is when to look. A touch does nothing while the same one is running. */
+    start: ({ start, text, seconds }: Timer) => {
+      const isSame = (other: CookingTimer) => other.step === index && other.start === start;
+      const { timers = [] } = client.getQueryData<Cooking>(keys.cooking(id)) ?? {};
+      if (timers.some((other) => isSame(other) && isRunning(other))) return;
+      const timer = { id: nanoid(), step: index, start, text, endsAt: Date.now() + seconds * 1000 };
+      change(() => ({ timers: [...timers.filter((other) => !isSame(other)), timer] }));
       void scheduleTimer({ ...timer, recipe: { id, name } });
     },
     stop: (timerId: string) => {

@@ -71,10 +71,8 @@ export default {
   suggest: 'Podpowiadaj w Menu',
 
   cook_start: 'Gotuj',
-  step: 'Krok {{number}} z {{count}}',
-  step_back: 'Wstecz',
   step_next: 'Dalej',
-  timer_start: 'Włącz',
+  timer_start: 'Włącz minutnik, {{time}}',
   timer_stop: 'Zatrzymaj',
   timer_ended: 'Koniec',
 
