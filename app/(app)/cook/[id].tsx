@@ -59,6 +59,7 @@ function Cook({ recipe }: { recipe: RecipeDTO }) {
               <TimerPill
                 key={timer.id}
                 timer={timer}
+                number={timers.length > 1 && steps.length > 1 ? timer.step + 1 : null}
                 onPress={() => cooking.goTo(timer.step)}
                 onStop={() => cooking.stop(timer.id)}
               />
@@ -115,7 +116,7 @@ function Steps({ scroll, cooking }: { scroll: PageScroll; cooking: ReturnType<ty
   // On iOS the content goes under the bar.
   const covered = Platform.OS === 'ios' ? insets.top + BAR : 0;
   const show = (step: number, animated: boolean) =>
-    list.current?.scrollTo({ y: Math.max((tops.current[step] ?? 0) - (step && PREVIOUS), 0) - covered, animated });
+    list.current?.scrollTo({ y: Math.max((tops.current[step] ?? 0) - covered - PREVIOUS, 0), animated });
 
   const isOpened = useRef(false);
   const follow = useEffectEvent(() => {
@@ -127,10 +128,16 @@ function Steps({ scroll, cooking }: { scroll: PageScroll; cooking: ReturnType<ty
       <ScrollView
         {...scroll}
         ref={list}
-        // The bar covers the beginning of the list, so its top is a place before it.
-        scrollToOverflowEnabled
+        // The system would make room for the bar only after the first step is shown, and move it.
+        contentInsetAdjustmentBehavior="never"
+        onContentSizeChange={() => {
+          if (isOpened.current) return;
+          isOpened.current = true;
+          // The places of the steps come right after it.
+          requestAnimationFrame(() => show(index, false));
+        }}
         // Also the last step can be at the top.
-        contentContainerStyle={{ paddingTop: 10, paddingBottom: height / 2 }}
+        contentContainerStyle={{ paddingTop: covered + 10, paddingBottom: height - covered - PREVIOUS - SHORTEST }}
       >
         {steps.map((step, place) => (
           <Step
@@ -143,9 +150,6 @@ function Steps({ scroll, cooking }: { scroll: PageScroll; cooking: ReturnType<ty
             onTimer={start}
             onLayout={({ nativeEvent: { layout } }) => {
               tops.current[place] = layout.y;
-              if (isOpened.current || place !== index) return;
-              isOpened.current = true;
-              show(index, false);
             }}
           />
         ))}
@@ -158,6 +162,8 @@ function Steps({ scroll, cooking }: { scroll: PageScroll; cooking: ReturnType<ty
 
 /** The navigation bar. */
 const BAR = 44;
+/** The height of a step of two lines. */
+const SHORTEST = 92;
 /** How much of the previous step stays on the screen. */
 const PREVIOUS = 60;
 

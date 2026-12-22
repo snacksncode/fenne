@@ -68,13 +68,7 @@ export default function ImportRecipeScreen() {
             {refused}
           </Text>
         )}
-        <Button
-          title={t('import_read')}
-          variant="main"
-          isLoading={isPending}
-          isDisabled={!text.trim()}
-          onPress={start}
-        />
+        {!!text.trim() && <Button title={t('import_read')} variant="main" isLoading={isPending} onPress={start} />}
         {/* The link stays in the recipe also when there is nothing to read behind it. */}
         {data?.problem && data.source_url && <Button title={t('import_by_hand')} onPress={() => open(data)} />}
       </View>

@@ -1,16 +1,19 @@
 import { useEffect, useEffectEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
+import { Mark } from '@/components/native/mark';
 import { SystemIcon } from '@/components/native/system-icon';
 import { Text } from '@/components/native/text';
 import { Glass } from '@/components/ui/glass';
 import type { CookingTimer } from '@/data/cooking';
 import { formatCountdown } from '@/date-tools';
-import { createStyles } from '@/hooks/use-styles';
+import { createStyles, useColors } from '@/hooks/use-styles';
 import { haptics } from '@/lib/haptics';
 
 type Props = {
   timer: CookingTimer;
+  /** Of its step, to tell apart a few timers. */
+  number: number | null;
   /** Leads to the step where it was started. */
   onPress: () => void;
   /** Stops it, or puts away one that has ended. */
@@ -18,9 +21,10 @@ type Props = {
 };
 
 /** A started timer, above the buttons. One that has ended turns dark. */
-export function TimerPill({ timer, onPress, onStop }: Props) {
+export function TimerPill({ timer, number, onPress, onStop }: Props) {
   const { t } = useTranslation('recipes');
   const styles = useStyles();
+  const colors = useColors();
   const left = useSecondsLeft(timer.endsAt);
   const content = (
     <>
@@ -30,7 +34,15 @@ export function TimerPill({ timer, onPress, onStop }: Props) {
         onPress={onPress}
         style={styles.time}
       >
-        <SystemIcon of="time" size={18} color={left ? 'labelMuted' : 'onText'} />
+        {number === null ? (
+          <SystemIcon of="time" size={18} color={left ? 'labelMuted' : 'onText'} />
+        ) : (
+          <Mark size={24} background={left ? colors.control : colors.onText}>
+            <Text variant="section" maxFontSizeMultiplier={1.2}>
+              {number}
+            </Text>
+          </Mark>
+        )}
         <Text variant="headline" color={left ? 'label' : 'onText'} maxFontSizeMultiplier={1.6}>
           {left ? formatCountdown(left) : timer.text}
         </Text>
