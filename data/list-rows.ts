@@ -67,12 +67,6 @@ export function takeBack(rows: ListItemDTO[], { id, previous }: TakeBack) {
   return row.id === id ? deleteRow(rows, { id }) : rows;
 }
 
-/** `row` is the deleted one, because the phone may no longer have it. */
-export function restoreRow(rows: ListItemDTO[], { id, row }: { id: string; row: ListItemDTO }) {
-  if (findRow(rows, id)) return rows;
-  return row.checked_at ? insert(rows, row) : open(rows, row);
-}
-
 export type SetPack = { id: string } & ({ pack_size: number } | { ask_pack: false });
 
 export function setPack(rows: ListItemDTO[], { id, ...answer }: SetPack) {

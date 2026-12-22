@@ -117,39 +117,15 @@ const stockChange = defineChange<HomeItemDTO[], StockChange>({
   apply: applyStockChange,
 });
 
-type StockUndo = { product_id: number; request_id: string; previous: HomeItemDTO | null };
-
-export function applyStockUndo(items: HomeItemDTO[], { product_id, previous }: StockUndo) {
-  const others = items.filter(({ product }) => product.id !== product_id);
-  return previous ? [...others, previous] : others;
-}
-
-const stockUndo = defineChange<HomeItemDTO[], StockUndo>({
-  name: 'home.undo',
-  queryKey: keys.home,
-  changes: ['home'],
-  // Changes go in order, so the entry is already there, unless the server refused it.
-  send: async ({ product_id, request_id }, householdId) => {
-    const api = apiFor(householdId);
-    const movements = await api.get<MovementDTO[]>(`/products/${product_id}/movements`);
-    const entry = movements.find((movement) => movement.request_id === request_id);
-    if (entry) await api.put(`/movements/${entry.id}/undone`, { undone: true });
-  },
-  apply: applyStockUndo,
-});
-
-/** Works without a connection. Gives a function that undoes the change, also without one. */
+/** Works without a connection. */
 function useStockChange() {
   const client = useQueryClient();
   const { data: items = [] } = useHome();
   const change = useChange(stockChange);
-  const undo = useChange(stockUndo);
   return (product_id: number, kind: ({ kind: 'set' } & Correction) | { kind: 'have'; since?: string }) => {
-    const previous = items.find(({ product }) => product.id === product_id) ?? null;
-    const product = previous?.product ?? client.getQueryData<ProductDTO[]>(keys.products)?.find(({ id }) => id === product_id);
-    const action = newAction();
-    change({ product_id, product: product && pick(product, ['id', 'name', 'aisle', 'unit', 'remind', 'pack_size']), ...kind, ...action });
-    return () => undo({ product_id, request_id: action.request_id, previous });
+    const known = items.find((item) => item.product.id === product_id)?.product;
+    const product = known ?? client.getQueryData<ProductDTO[]>(keys.products)?.find(({ id }) => id === product_id);
+    change({ product_id, product: product && pick(product, ['id', 'name', 'aisle', 'unit', 'remind', 'pack_size']), ...kind, ...newAction() });
   };
 }
 

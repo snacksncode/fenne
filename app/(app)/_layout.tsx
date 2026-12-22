@@ -10,7 +10,12 @@ export default function AppLayout() {
   const colors = useColors();
   return (
     <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Screen name="add-to-list" options={{ ...pageOptions(colors), presentation: 'modal' }} />
+      {['product/[id]/index', 'product/[id]/settings', 'product/[id]/history', 'product/[id]/conversions', 'items'].map((name) => (
+        <Stack.Screen key={name} name={name} options={pageOptions(colors)} />
+      ))}
+      {['add-to-list', 'add-to-home', 'product/[id]/merge'].map((name) => (
+        <Stack.Screen key={name} name={name} options={{ ...pageOptions(colors), presentation: 'modal' }} />
+      ))}
       <Stack.Protected guard={__DEV__}>
         <Stack.Screen name="elements" options={pageOptions(colors)} />
       </Stack.Protected>

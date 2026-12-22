@@ -1,6 +1,6 @@
 /// <reference types="jest" />
 import type { ListItemDTO } from './list';
-import { addRow, checkRow, deleteRow, findRow, restoreRow, setPack, setQuantity, takeBack, withAnswer } from './list-rows';
+import { addRow, checkRow, deleteRow, findRow, setPack, setQuantity, takeBack, withAnswer } from './list-rows';
 
 const milk = { id: 1, name: 'Mleko', aisle: 'nabial-i-jajka', unit: 'ml', pack_size: 1000 } as const;
 const eggs = { id: 2, name: 'Jajka', aisle: 'nabial-i-jajka', unit: 'szt.', pack_size: null } as const;
@@ -101,13 +101,10 @@ describe('ticking', () => {
   });
 });
 
-it('deletes a row and brings it back to its place', () => {
+it('deletes a row', () => {
   const rows = [row('a', milk), row('b', eggs, { added_at: at })];
   const left = twice(deleteRow, rows, { id: 'a' });
   expect(left).toEqual([rows[1]]);
-  expect(twice(restoreRow, left, { id: 'a', row: rows[0] })).toEqual(rows);
-  const added = addRow(left, { id: 'c', product: milk, at });
-  expect(restoreRow(added, { id: 'a', row: rows[0] })).toMatchObject([{ id: 'b' }, { id: 'c', packs: 2, joined_ids: ['a'] }]);
 });
 
 it('fills the row up to full packs after the answer about their size', () => {

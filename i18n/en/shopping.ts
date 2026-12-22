@@ -35,7 +35,4 @@ export default {
   finish: 'Done',
   finish_first: 'We are not sure your shopping was saved. Press “Add to the List” again.',
   nothing_to_buy: 'There is nothing more to buy.',
-  added_one: '{{count}} thing added',
-  added_other: '{{count}} things added',
-  nothing_added: 'The List has not changed',
 };

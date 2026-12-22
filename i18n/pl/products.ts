@@ -8,23 +8,21 @@ export default {
   gone: 'Tego produktu już nie ma.',
   bring_back: 'Przywróć produkt',
 
-  settings: 'Ustawienia produktu',
-  saved: 'Zmienione',
+  settings: 'Ustawienia',
   save: 'Zapisz',
   name: 'Nazwa',
   aisle: 'Dział',
   pack: 'Jedno opakowanie',
   unknown: 'nie wiem',
   ask_pack: 'Pytaj o opakowanie po zakupie',
-  units: { g: 'gramy', ml: 'mililitry', pieces: 'sztuki' },
+  units: { g: 'Gramy', ml: 'Mililitry', pieces: 'Sztuki' },
 
   pieces: 'sztuk',
 
   conversions: 'Przeliczniki',
   conversion: 'Przelicznik',
   conversion_new: 'Dodaj przelicznik',
-  equation: '{{left}} = {{right}}',
-  equation_about: '{{left}} = ok. {{right}}',
+  measure: 'Miara',
   conversion_reset: 'Usuń naszą poprawkę',
 
   shelf: 'Znika z domu',
@@ -44,17 +42,13 @@ export default {
   always_have: 'Zawsze jest w domu',
 
   names: 'Inne nazwy',
-  names_none: 'brak',
   split: 'Rozdziel',
   split_done: '{{name}} to znowu osobny produkt',
   merge: 'Połącz z innym produktem',
-  merge_into: 'Dołącz do: {{name}}',
   merge_done: 'Połączone z: {{name}}',
   delete: 'Usuń produkt',
   deleted: 'Usunięte: {{name}}',
 
-  in_recipes: 'W przepisach',
-  all_recipes: 'Wszystkie ({{total}})',
 
   about: 'ok. {{amount}}',
   piece_bit: 'mniej niż pół sztuki',

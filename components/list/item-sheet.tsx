@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { mealsAhead } from '@/components/list/arrange';
+import { MealSection } from '@/components/list/meal-section';
 import { packOf } from '@/components/list/quantity';
 import { useRowActions } from '@/components/list/use-row-actions';
 import { AmountRow } from '@/components/native/amount-row';
@@ -10,7 +11,6 @@ import { Sheet } from '@/components/native/sheet';
 import { useAmounts } from '@/components/products/amounts';
 import { useList, useSetListQuantity, type ListItemDTO, type ListUnit } from '@/data/list';
 import { findRow, nameOf } from '@/data/list-rows';
-import { formatRelativeDay } from '@/date-tools';
 import { useToday } from '@/hooks/use-today';
 import { useSheets, type SheetProps } from '@/lib/sheet-context';
 
@@ -49,18 +49,7 @@ function Details({ row }: { row: ListItemDTO }) {
   return (
     <>
       <Amounts row={row} />
-      <Section title={t('list:for_meals')}>
-        {mealsAhead(row, today).map(({ id: mealId, name, date, recipe_id }) => (
-          <Row
-            key={mealId}
-            name={name.trim()}
-            value={formatRelativeDay(date, today, t)}
-            // The name of a deleted recipe stays, but there is nothing to open.
-            isLink={recipe_id !== null}
-            onPress={recipe_id === null ? undefined : () => void go(`/recipe/${recipe_id}`)}
-          />
-        ))}
-      </Section>
+      <MealSection meals={mealsAhead(row, today)} onOpen={(recipeId) => void go(`/recipe/${recipeId}`)} />
       <Section>
         {/* Always here, so that the sheet does not grow under the finger that adds a second piece. */}
         <Row name={t('list:part')} isLink isMuted={!parts.length} onPress={parts.length ? () => void takePart() : undefined} />
@@ -132,7 +121,7 @@ function Amounts({ row }: { row: ListItemDTO }) {
       <AmountRow
         label={t('list:amount')}
         value={isInPacks ? (packs ?? 1) : amount}
-        unit={isPieces ? t('list:pieces') : unit}
+        unit={isPieces ? undefined : unit}
         step={isPieces ? 1 : 100}
         min={1}
         onChange={(next) => setQuantity(row.id, isInPacks ? { packs: Math.max(Math.round(next), 1) } : { amount: next, unit })}

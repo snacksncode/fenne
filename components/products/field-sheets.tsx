@@ -1,20 +1,12 @@
-import { Check } from 'lucide-react-native';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
-import { amountText, parseAmount, useAmounts } from '@/components/products/amounts';
+import { Field } from '@/components/native/field';
+import { Row } from '@/components/native/row';
+import { Section } from '@/components/native/section';
+import { Sheet } from '@/components/native/sheet';
+import { SystemIcon } from '@/components/native/system-icon';
+import { amountText, parseAmount } from '@/components/products/amounts';
 import { useSaveAndClose, useSaveProduct } from '@/components/products/use-changes';
-import { aisleIcon } from '@/components/ui/aisle';
-import { Button } from '@/components/ui/button';
-import { Chips } from '@/components/ui/chips';
-import { Icon } from '@/components/ui/icon';
-import { ListRow } from '@/components/ui/list-row';
-import { Segmented } from '@/components/ui/segmented';
-import { Sheet } from '@/components/ui/sheet';
-import { Text } from '@/components/ui/text';
-import { TextField } from '@/components/ui/text-field';
-import { useAisles } from '@/hooks/use-aisles';
-import { createStyles } from '@/hooks/use-styles';
 import type { SheetProps } from '@/lib/sheet-context';
 
 export function NameSheet({ data: { product } }: SheetProps<'product-name'>) {
@@ -27,37 +19,19 @@ export function NameSheet({ data: { product } }: SheetProps<'product-name'>) {
     else setError(t('errors:required'));
   };
   return (
-    <Sheet title={t('name')} footer={<Button title={t('save')} isLoading={isSaving} onPress={submit} />}>
-      <TextField
-        accessibilityLabel={t('name')}
-        value={name}
-        onChangeText={setName}
-        onSubmitEditing={submit}
-        returnKeyType="done"
-        autoFocus
-        error={error}
-      />
-    </Sheet>
-  );
-}
-
-export function AisleSheet({ data: { product } }: SheetProps<'product-aisle'>) {
-  const { t } = useTranslation('products');
-  const { save } = useSaveProduct(product);
-  const { run, error } = useSaveAndClose();
-  return (
-    <Sheet title={t('aisle')} isTall>
-      {error && <Text color="danger">{error}</Text>}
-      {useAisles().map(({ id, name }) => (
-        <ListRow
-          key={id}
-          isInSheet
-          name={name}
-          leading={<Icon of={aisleIcon(id)} color="textMuted" />}
-          trailing={id === product.aisle && <Icon of={Check} strokeWidth={3} />}
-          onPress={() => void run(() => save({ aisle: id }))}
+    <Sheet title={t('name')} save={{ label: t('save'), onPress: submit, isSaving }}>
+      <Section>
+        <Field
+          accessibilityLabel={t('name')}
+          value={name}
+          onChangeText={setName}
+          onSubmitEditing={submit}
+          returnKeyType="done"
+          clearButtonMode="while-editing"
+          autoFocus
+          error={error}
         />
-      ))}
+      </Section>
     </Sheet>
   );
 }
@@ -65,11 +39,11 @@ export function AisleSheet({ data: { product } }: SheetProps<'product-aisle'>) {
 /** The unit and the size of a pack, because the size means nothing without its unit. */
 export function PackSheet({ data: { product } }: SheetProps<'product-pack'>) {
   const { t, i18n } = useTranslation(['products', 'home']);
-  const styles = useStyles();
   const { save } = useSaveProduct(product);
   const { run, error, setError, isSaving } = useSaveAndClose();
   const [unit, setUnit] = useState(product.unit);
   const [text, setText] = useState(amountText(product.pack_size, i18n.language));
+  const units = [['g', 'g'], ['ml', 'ml'], ['szt.', 'pieces']] as const;
 
   const submit = () => {
     const pack_size = parseAmount(text);
@@ -77,9 +51,9 @@ export function PackSheet({ data: { product } }: SheetProps<'product-pack'>) {
     void run(() => save({ pack_size, ...(unit !== product.unit && { unit }) }));
   };
   return (
-    <Sheet title={t('pack')} footer={<Button title={t('save')} isLoading={isSaving} onPress={submit} />}>
-      <View style={styles.form}>
-        <TextField
+    <Sheet title={t('pack')} save={{ label: t('save'), onPress: submit, isSaving }}>
+      <Section>
+        <Field
           accessibilityLabel={t('pack')}
           value={text}
           onChangeText={setText}
@@ -90,35 +64,31 @@ export function PackSheet({ data: { product } }: SheetProps<'product-pack'>) {
           selectTextOnFocus
           error={error}
         />
-        <Segmented
-          value={unit}
-          onChange={(next) => {
-            setUnit(next);
-            // 200 g are not 200 pieces.
-            setText(next === product.unit ? amountText(product.pack_size, i18n.language) : '');
-          }}
-          options={[
-            { value: 'g', label: t('units.g') },
-            { value: 'ml', label: t('units.ml') },
-            { value: 'szt.', label: t('units.pieces') },
-          ]}
-        />
-      </View>
+      </Section>
+      <Section>
+        {units.map(([value, name]) => (
+          <Row
+            key={value}
+            name={t(`units.${name}`)}
+            trailing={value === unit && <SystemIcon of="check" size={17} color="tint" weight="semibold" />}
+            onPress={() => {
+              setUnit(value);
+              // 200 g are not 200 pieces.
+              setText(value === product.unit ? amountText(product.pack_size, i18n.language) : '');
+            }}
+          />
+        ))}
+      </Section>
     </Sheet>
   );
 }
 
-const SHELF_DAYS = [7, 14, 30, 60, 0];
-
+/** A number of days that the choices do not offer. */
 export function ShelfSheet({ data: { product } }: SheetProps<'product-shelf'>) {
   const { t } = useTranslation(['products', 'home']);
-  const styles = useStyles();
-  const { shelfTime } = useAmounts();
   const { save } = useSaveProduct(product);
   const { run, error, setError, isSaving } = useSaveAndClose();
-  const { keep_days } = product;
-  const isTyped = keep_days !== null && !SHELF_DAYS.includes(keep_days);
-  const [text, setText] = useState(isTyped ? String(keep_days) : '');
+  const [text, setText] = useState('');
 
   const submit = () => {
     const days = Number(text);
@@ -126,30 +96,18 @@ export function ShelfSheet({ data: { product } }: SheetProps<'product-shelf'>) {
     void run(() => save({ keep_days: days }));
   };
   return (
-    <Sheet title={t('shelf')}>
-      <View style={styles.form}>
-        <Chips
-          isWrapped
-          value={isTyped ? 'typed' : String(keep_days)}
-          onChange={(value) => void run(() => save({ keep_days: value === 'null' ? null : Number(value) }))}
-          options={[
-            { value: 'null', label: t('shelf_as_aisle') },
-            ...SHELF_DAYS.map((days) => ({ value: String(days), label: shelfTime(days) })),
-          ]}
-        />
-        <TextField
-          label={t('shelf_other')}
+    <Sheet title={t('shelf_other')} save={{ label: t('save'), onPress: submit, isSaving }}>
+      <Section>
+        <Field
+          accessibilityLabel={t('shelf_other')}
           value={text}
           onChangeText={setText}
           keyboardType="number-pad"
+          placeholder="0"
+          autoFocus
           error={error}
         />
-        {!!text && <Button title={t('save')} isLoading={isSaving} onPress={submit} />}
-      </View>
+      </Section>
     </Sheet>
   );
 }
-
-const useStyles = createStyles(() => ({
-  form: { gap: 16 },
-}));

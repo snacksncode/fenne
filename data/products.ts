@@ -138,14 +138,6 @@ export function useConversions({ conversions, catalog_id }: Pick<ProductDTO, 'co
   ];
 }
 
-/** The recipes that use a product. */
-export const useProductUsages = (id: number) =>
-  useQuery({
-    queryKey: keys.productUsages(id),
-    queryFn: () => api.get<{ id: number; name: string }[]>(`/products/${id}/usages`),
-    staleTime: Infinity,
-  });
-
 const useProductChange = <Variables, Result>(send: (variables: Variables) => Promise<Result>) => {
   const client = useQueryClient();
   return useMutation({ mutationFn: send, onSuccess: () => refresh(client, 'products') });

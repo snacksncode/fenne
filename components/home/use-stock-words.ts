@@ -11,7 +11,7 @@ export type StockPart = 'fresh' | 'frozen';
 export function useStockWords() {
   const { t } = useTranslation(['home', 'common']);
   const { t: tCommon } = useTranslation();
-  const { describe, estimate } = useAmounts();
+  const { describe } = useAmounts();
   const today = useToday();
   /** "za 3 dni"; the number stays in one line with its word. */
   const relative = (day: string) => formatRelativeDay(day, today, tCommon).replace(/(\d) /g, '$1\u00a0');
@@ -28,11 +28,5 @@ export function useStockWords() {
     return value === null ? '' : describe(value, item.product);
   };
 
-  /** "wolne 180 g"; empty when no meal needs it, because then everything is free. */
-  function free({ free: left, needed, product }: HomeItemDTO) {
-    if (!needed || left === null) return '';
-    return left > 0 ? t('free', { amount: estimate(left, product) }) : t('all_taken');
-  }
-
-  return { relative, age, amount, free };
+  return { relative, age, amount };
 }

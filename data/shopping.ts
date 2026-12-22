@@ -270,7 +270,7 @@ const chosenIn = (draft: Draft, { buy }: ShoppingPreviewDTO): Run => ({
 
 type RunDTO = { id: string; undone: boolean };
 
-/** "Dodaj na Listę". The answer has the id for `useUndoShopping` and how many things were chosen. */
+/** "Dodaj na Listę". */
 export const useSaveShopping = () => {
   const client = useQueryClient();
   return useMutation({
@@ -278,7 +278,7 @@ export const useSaveShopping = () => {
       const draft = client.getQueryData<Draft>(keys.shoppingDraft)!;
       const sent = draft.sent ?? chosenIn(draft, client.getQueryData<ShoppingPreviewDTO>(keys.shoppingPreview(draft.until))!);
       client.setQueryData<Draft>(keys.shoppingDraft, { ...draft, sent });
-      return { ...(await api.put<RunDTO>(`/shopping/runs/${draft.id}`, sent)), count: sent.items.length };
+      return api.put<RunDTO>(`/shopping/runs/${draft.id}`, sent);
     },
     onError: (error) => {
       if (isFinalError(error)) client.setQueryData<Draft>(keys.shoppingDraft, (draft) => draft && { ...draft, sent: undefined });
@@ -287,14 +287,5 @@ export const useSaveShopping = () => {
       client.setQueryData(keys.shoppingDraft, newDraft());
       return refresh(client, 'list', 'home');
     },
-  });
-};
-
-/** Takes back one "Dodaj na Listę" with its answers. */
-export const useUndoShopping = () => {
-  const client = useQueryClient();
-  return useMutation({
-    mutationFn: (id: string) => api.delete<RunDTO>(`/shopping/runs/${id}`),
-    onSuccess: () => refresh(client, 'list', 'home'),
   });
 };

@@ -5,7 +5,7 @@ import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { api } from '@/lib/api';
 import { useFailedChange } from '@/lib/changes';
 import { queryClient } from '@/query-client';
-import { useAddToList, useAnswerPackSize, useCheck, useList, useListSeen, useRemoveFromList, useRestoreToList, type ListItemDTO } from './list';
+import { useAddToList, useAnswerPackSize, useCheck, useList, useListSeen, useRemoveFromList, type ListItemDTO } from './list';
 
 jest.mock('@/lib/api', () => {
   const api = { get: jest.fn(), post: jest.fn(), patch: jest.fn(), put: jest.fn(), delete: jest.fn() };
@@ -27,7 +27,7 @@ let app: ReactTestRenderer;
 function useScreen() {
   useListSeen(true);
   return {
-    rows: useList().data ?? [], add: useAddToList(), check: useCheck(), remove: useRemoveFromList(), restore: useRestoreToList(),
+    rows: useList().data ?? [], add: useAddToList(), check: useCheck(), remove: useRemoveFromList(),
     answerPack: useAnswerPackSize(), failed: useFailedChange(),
   };
 }
@@ -135,7 +135,7 @@ it('shows what was added while the list was still loading for the first time', a
   expect(screen.rows).toMatchObject([{ id: 'shared' }]);
 });
 
-it('sends a part with the id of the rest, the pack and what was removed by mistake', async () => {
+it('sends a part with the id of the rest, the pack and what was removed', async () => {
   jest.mocked(api.get).mockResolvedValue([{ ...row, packs: 3 }]);
   await run(() => queryClient.invalidateQueries());
   await run(() => onlineManager.setOnline(false));
@@ -143,11 +143,9 @@ it('sends a part with the id of the rest, the pack and what was removed by mista
   const rest = screen.rows[1];
   await run(() => screen.answerPack('shared', 500));
   await run(() => screen.remove(rest.id));
-  await run(() => screen.restore(rest));
-  expect(screen.rows).toMatchObject([{ id: 'shared', packs: 2 }, { id: rest.id, packs: 1, checked_at: null }]);
+  expect(screen.rows).toMatchObject([{ id: 'shared', packs: 2 }]);
 
   jest.mocked(api.put).mockResolvedValue({ ...row, packs: 2 });
-  jest.mocked(api.post).mockResolvedValue({ ...row, id: rest.id });
   await run(() => onlineManager.setOnline(true));
   await settle(1000);
   expect(calls('put')).toEqual([
@@ -155,7 +153,6 @@ it('sends a part with the id of the rest, the pack and what was removed by mista
     ['/list_items/shared/pack', { pack_size: 500 }],
   ]);
   expect(calls('delete')).toEqual([[`/list_items/${rest.id}`]]);
-  expect(calls('post')).toEqual([[`/list_items/${rest.id}/restore`]]);
 });
 
 it('tells the server about seeing the list only when something changes', async () => {

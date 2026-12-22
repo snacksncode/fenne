@@ -6,7 +6,7 @@ import { api } from '@/lib/api';
 import { ApiError } from '@/lib/errors';
 import { useMessage } from '@/lib/message';
 import { keys } from './keys';
-import { useSaveShopping, useShopping, useShoppingChanges, useUndoShopping, type CheckItemDTO } from './shopping';
+import { useSaveShopping, useShopping, useShoppingChanges, type CheckItemDTO } from './shopping';
 
 jest.mock('@/lib/api', () => ({ api: { post: jest.fn(), put: jest.fn(), delete: jest.fn() } }));
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
@@ -30,7 +30,6 @@ type Screen = {
   shopping: ReturnType<typeof useShopping>;
   change: ReturnType<typeof useShoppingChanges>;
   save: ReturnType<typeof useSaveShopping>;
-  undo: ReturnType<typeof useUndoShopping>;
   message: string | undefined;
 };
 let screen: Screen;
@@ -38,7 +37,7 @@ let client: QueryClient;
 let app: ReactTestRenderer | undefined;
 
 function ShoppingScreen() {
-  const current = { shopping: useShopping(), change: useShoppingChanges(), save: useSaveShopping(), undo: useUndoShopping(), message: useMessage()?.text };
+  const current = { shopping: useShopping(), change: useShoppingChanges(), save: useSaveShopping(), message: useMessage()?.text };
   useEffect(() => {
     screen = current;
   });
@@ -158,9 +157,6 @@ it('saves the answers and what is still chosen, with the changed quantities', as
     until: null, answers: [{ product_id: 2, answer: 'enough', at: expect.any(String) }], items: [{ product_id: 3, packs: 5 }],
   });
   expect(screen.shopping.buy?.map(({ isChosen, isEnough }) => isChosen && !isEnough)).toEqual([true, true, true]);
-
-  await run(() => screen.undo.mutate(screen.save.data!.id));
-  expect(api.delete).toHaveBeenCalledWith(path);
 });
 
 it('keeps the id until the server answers', async () => {
@@ -188,7 +184,6 @@ it('finishes exactly what was sent before anything can be changed', async () => 
   await run(() => screen.save.mutate());
   const [lost, again] = jest.mocked(api.put).mock.calls;
   expect(again).toEqual(lost);
-  expect(screen.save.data?.count).toBe(3);
   await run(() => screen.change.setUntil('2026-12-06'));
   expect(screen.shopping.until).toBe('2026-12-06');
 });

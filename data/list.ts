@@ -3,7 +3,7 @@ import { nanoid } from 'nanoid/non-secure';
 import { useEffect, useSyncExternalStore } from 'react';
 import { keys, refresh, type Resource } from '@/data/keys';
 import {
-  addRow, checkRow, deleteRow, findOpenRow, findRow, restoreRow, setPack, setQuantity, takeBack, withAnswer,
+  addRow, checkRow, deleteRow, findOpenRow, findRow, setPack, setQuantity, takeBack, withAnswer,
   type AddRow, type Bought, type CheckRow, type SetPack, type TakeBack,
 } from '@/data/list-rows';
 import type { MealDTO } from '@/data/meals';
@@ -113,13 +113,6 @@ const checkChange = defineRowChange<CheckRow>({
   apply: checkRow,
 });
 
-const restoreChange = defineRowChange<{ id: string; row: ListItemDTO }>({
-  name: 'list.restore',
-  changes: ['list'],
-  request: ({ id }, api) => api.post(`/list_items/${id}/restore`),
-  apply: restoreRow,
-});
-
 const packChange = defineRowChange<SetPack>({
   name: 'list.pack',
   changes: ['products'],
@@ -187,12 +180,6 @@ export const useRemoveFromList = () => {
   return (id: string) => change({ id });
 };
 
-/** Takes back removing. It needs the whole row, to show it without a connection. */
-export const useRestoreToList = () => {
-  const change = useChange(restoreChange);
-  return (row: ListItemDTO) => change({ id: row.id, row });
-};
-
 /** The answer to "how big is the pack?", in the product's unit. */
 export const useAnswerPackSize = () => {
   const change = useChange(packChange);
@@ -205,16 +192,11 @@ export const useStopAskingForPack = () => {
   return (id: string) => change({ id, ask_pack: false });
 };
 
-const useListMutation = <Variables, Result>(mutationFn: (variables: Variables) => Promise<Result>) => {
+/** Hides what was bought. */
+export function useClearBought() {
   const client = useQueryClient();
-  return useMutation({ mutationFn, onSuccess: () => refresh(client, 'list') });
-};
-
-/** Hides what was bought. Gives the ids for `useUndoClearBought`. */
-export const useClearBought = () => useListMutation<void, string[]>(() => api.post('/list_items/clear'));
-
-export const useUndoClearBought = () =>
-  useListMutation((ids: string[]) => Promise.all(ids.map((id) => api.post(`/list_items/${id}/restore`))));
+  return useMutation({ mutationFn: () => api.post('/list_items/clear'), onSuccess: () => refresh(client, 'list') });
+}
 
 /** Tells the server that this person sees the list, so that they get no notification about it. For the list's screen. */
 export function useListSeen(isOpen: boolean) {

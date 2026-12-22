@@ -62,7 +62,6 @@ function useScreen() {
     shopping: shopping.useShopping(),
     decide: shopping.useShoppingChanges(),
     saveShopping: shopping.useSaveShopping(),
-    undoShopping: shopping.useUndoShopping(),
     joinFamily: account.useJoinFamily(),
     createProduct: products.useCreateProduct(),
     updateProduct: products.useUpdateProduct(),
@@ -83,11 +82,9 @@ function useScreen() {
     check: list.useCheck(),
     uncheck: list.useUncheck(),
     remove: list.useRemoveFromList(),
-    restore: list.useRestoreToList(),
     answerPack: list.useAnswerPackSize(),
     stopAsking: list.useStopAskingForPack(),
     clear: list.useClearBought(),
-    undoClear: list.useUndoClearBought(),
     waiting: useWaitingChanges().length,
     failed: useFailedChange(),
   };
@@ -224,7 +221,8 @@ onServer('a week with the server', () => {
     expect(rowOf('mleko')).toMatchObject({ packs: 2, from_menu: true, meals: [{ name: 'Naleśniki', date: inDays(4) }] });
     expect(atHome('masło')).toBe(20);
 
-    await run(() => screen.undoShopping.mutateAsync(saved.id));
+    await api.delete(`/shopping/runs/${saved.id}`);
+    await run(() => queryClient.invalidateQueries());
     expect([screen.list, atHome('jajka')]).toEqual([[], 6]);
     await run(() => screen.saveShopping.mutateAsync());
     expect(screen.list!.length).toBeGreaterThan(0);
@@ -258,7 +256,7 @@ onServer('a week with the server', () => {
     expect([screen.list!.find(({ id }) => id === flour.id)!.packs, atHome('mąka')]).toEqual([3, 300]);
 
     const milk = rowOf('mleko');
-    await offline(() => screen.remove(milk.id), () => screen.add(option('mleko')), () => screen.restore(milk));
+    await offline(() => screen.remove(milk.id), () => screen.add(option('mleko')));
     const eggs = rowOf('jajka');
     await offline(() => screen.check(eggs.id, { amount: 5 }), () => screen.stopAsking(rowOf('liście z działki').id));
     await offline(() => screen.check(rowOf('liście z działki').id), () => screen.check(rowOf('jajka').id), () => screen.check(rowOf('mleko').id));
@@ -283,23 +281,20 @@ onServer('a week with the server', () => {
     expect(screen.list!.find(({ id }) => id === candles.id)).toMatchObject({ amount: 2, product: { id: productId('Świeczki') } });
   });
 
-  it('undoes an addition, clearing and a purchase', async () => {
+  it('undoes an addition and a purchase and clears what was bought', async () => {
     const before = rowOf('masło');
     const { undo } = await run(() => screen.add(option('masło')));
     expect(rowOf('masło').packs).toBe(5);
     await run(undo);
     expect(rowOf('masło')).toMatchObject({ id: before.id, packs: 4 });
 
-    const bought = screen.list!.filter(({ checked_at }) => checked_at).length;
-    const ids = await run(() => screen.clear.mutateAsync());
-    expect(screen.list!.some(({ checked_at }) => checked_at)).toBe(false);
-    await run(() => screen.undoClear.mutateAsync(ids));
-    expect(screen.list!.filter(({ checked_at }) => checked_at)).toHaveLength(bought);
-
     const [purchase] = await api.get<home.MovementDTO[]>(`/products/${productId('kawa')}/movements`);
     await run(() => screen.undoMovement.mutateAsync({ id: purchase.id, undone: true }));
     expect(rowOf('kawa')).toBeTruthy();
     expect(screen.products!.find(({ id }) => id === productId('kawa'))!.last_bought_at).toBeNull();
+
+    await run(() => screen.clear.mutateAsync());
+    expect(screen.list!.some(({ checked_at }) => checked_at)).toBe(false);
     await api.put('/list_seen');
   });
 
@@ -317,23 +312,18 @@ onServer('a week with the server', () => {
     await run(() => screen.remove('gaba-tea'));
   });
 
-  it('undoes corrections at home, also those made without a connection', async () => {
+  it('corrects what is at home, also without a connection, and undoes a move', async () => {
     const butter = productId('masło');
-    const before = atHome('masło');
-    const undo = await run(() => screen.setStock(butter, { amount: 0, unit: 'g' }));
+    await run(() => screen.setStock(butter, { amount: 0, unit: 'g' }));
     expect(atHome('masło')).toBeUndefined();
-    await run(undo);
-    expect(atHome('masło')).toBe(before);
 
     onlineManager.setOnline(false);
     const coffee = productId('kawa');
     await run(() => screen.setStock(coffee, { amount: 0, unit: 'g' }));
-    const undoHave = await run(() => screen.confirmStock(coffee));
+    await run(() => screen.confirmStock(coffee));
     expect(atHome('kawa')).toBeNull();
-    await run(undoHave);
-    expect(atHome('kawa')).toBeUndefined();
     await run(() => onlineManager.setOnline(true));
-    expect([screen.waiting, atHome('kawa')]).toEqual([0, undefined]);
+    expect([screen.waiting, atHome('kawa')]).toEqual([0, null]);
 
     await run(() => screen.setStock(butter, { amount: 300, unit: 'g' }));
     const { id } = await run(() => screen.moveStock.mutateAsync({ product_id: butter, frozen: true, amount: 100, unit: 'g' }));

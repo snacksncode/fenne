@@ -1,5 +1,5 @@
 /// <reference types="jest" />
-import { applyStockChange, applyStockUndo, type HomeItemDTO } from './home';
+import { applyStockChange, type HomeItemDTO } from './home';
 
 const product = { id: 1, name: 'Mąka', aisle: 'do-pieczenia', unit: 'g', remind: false, pack_size: 1000 } as const;
 const item: HomeItemDTO = {
@@ -43,10 +43,4 @@ it('shows something that was not at home, also twice', () => {
   expect(once).toMatchObject([other, { product, fresh: null, free: null, since: '2026-12-04' }]);
   expect(applyStockChange(once, have)).toEqual(once);
   expect(applyStockChange([], { ...have, kind: 'set', amount: 0, unit: 'g' })).toEqual([]);
-});
-
-it('undoes a change of something that was and that was not at home', () => {
-  const undo = { product_id: 1, request_id: 'a' };
-  expect(applyStockUndo([other], { ...undo, previous: item })).toEqual([other, item]);
-  expect(applyStockUndo([item, other], { ...undo, previous: null })).toEqual([other]);
 });

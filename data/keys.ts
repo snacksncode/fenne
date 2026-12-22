@@ -15,7 +15,6 @@ export const keys = {
   catalog: [...all, 'catalog'] as const,
   products: [...all, 'products'] as const,
   recipes: [...all, 'recipes'] as const,
-  productUsages: (productId: number) => [...all, 'recipes', 'using', productId] as const,
   home: [...all, 'home'] as const,
   movements: (productId: number) => [...all, 'home', productId, 'movements'] as const,
   list: [...all, 'list'] as const,

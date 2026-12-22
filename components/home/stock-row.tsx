@@ -1,42 +1,22 @@
 import { useRouter } from 'expo-router';
-import { View } from 'react-native';
+import { useStockActions } from '@/components/home/use-stock-actions';
 import { useStockWords, type StockPart } from '@/components/home/use-stock-words';
-import { mealsAhead } from '@/components/list/arrange';
-import { NearestMeals } from '@/components/list/nearest-meals';
-import { ListRow } from '@/components/ui/list-row';
+import { Row } from '@/components/native/row';
 import type { HomeItemDTO } from '@/data/home';
-import { useToday } from '@/hooks/use-today';
 
-type Props = { item: HomeItemDTO; part: StockPart; isInSheet?: boolean; onPress?: () => void };
-
-/** How much there is, what it waits for and how much of it is free. */
-export function StockRow({ item, part, isInSheet, onPress }: Props) {
+/** What there is and how much of it. Everything else is on the product's screen. */
+export function StockRow({ item, part, query }: { item: HomeItemDTO; part: StockPart; query?: string }) {
   const router = useRouter();
-  const today = useToday();
-  const { age, amount, free } = useStockWords();
+  const { amount } = useStockWords();
+  const { menu } = useStockActions(item.product, item, part);
   const { id, name } = item.product;
-  // Meals take the fresh part first, so they are written there. The frozen part has no date of its own.
-  const isMain = part === 'fresh' || item.fresh === 0;
-  const isUnknown = item[part] === null;
-  const meals = isMain ? mealsAhead(item, today) : [];
-  const bought = part === 'fresh' && age(item);
   return (
-    <ListRow
-      isInSheet={isInSheet}
-      name={name}
-      detail={
-        meals.length ? (
-          <View style={{ marginTop: 2 }}>
-            <NearestMeals meals={meals} most={1} />
-          </View>
-        ) : (
-          bought || undefined
-        )
-      }
-      amount={isUnknown ? undefined : amount(item, part)}
-      // The date stands in for an unknown amount, unless it is already under the name.
-      amountDetail={(isUnknown ? meals.length > 0 && bought : isMain && free(item)) || undefined}
-      onPress={onPress ?? (() => router.push({ pathname: '/product/[id]', params: { id } }))}
+    <Row
+      name={name.trim()}
+      query={query}
+      value={amount(item, part)}
+      actions={menu}
+      onPress={() => router.push({ pathname: '/product/[id]', params: { id } })}
     />
   );
 }

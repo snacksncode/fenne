@@ -37,8 +37,4 @@ export default {
   finish: 'Gotowe',
   finish_first: 'Nie wiadomo, czy zakupy się zapisały. Naciśnij jeszcze raz „Dodaj na Listę”.',
   nothing_to_buy: 'Nie trzeba nic dokupić.',
-  added_one: 'Dodano {{count}} rzecz',
-  added_few: 'Dodano {{count}} rzeczy',
-  added_many: 'Dodano {{count}} rzeczy',
-  nothing_added: 'Lista bez zmian',
 };

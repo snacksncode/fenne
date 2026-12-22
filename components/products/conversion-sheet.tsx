@@ -1,16 +1,13 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { Field } from '@/components/native/field';
+import { Row } from '@/components/native/row';
+import { Section } from '@/components/native/section';
+import { Sheet } from '@/components/native/sheet';
 import { amountText, parseAmount, useMeasureName } from '@/components/products/amounts';
 import { useSaveAndClose, useSaveProduct } from '@/components/products/use-changes';
-import { Button } from '@/components/ui/button';
-import { Chips } from '@/components/ui/chips';
-import { Sheet } from '@/components/ui/sheet';
-import { Text } from '@/components/ui/text';
-import { TextField } from '@/components/ui/text-field';
 import { useCatalog, type ConversionDTO } from '@/data/products';
-import { createStyles } from '@/hooks/use-styles';
-import type { SheetProps } from '@/lib/sheet-context';
+import { useSheets, type SheetProps } from '@/lib/sheet-context';
 
 /** Always the same number of g or ml. */
 const FIXED = ['dag', 'kg', 'oz', 'lb', 'l', 'fl oz'];
@@ -20,7 +17,7 @@ const isSame = (one: ConversionDTO, other: ConversionDTO) =>
 
 export function ConversionSheet({ data: { product, conversion } }: SheetProps<'product-conversion'>) {
   const { t, i18n } = useTranslation(['products', 'home']);
-  const styles = useStyles();
+  const { present } = useSheets();
   const measureName = useMeasureName();
   const { data: catalog } = useCatalog();
   const { save } = useSaveProduct(product);
@@ -41,51 +38,46 @@ export function ConversionSheet({ data: { product, conversion } }: SheetProps<'p
     const corrected = { ile, miara: measure, na, baza };
     void run(() => save({ conversions: [corrected, ...others.filter((other) => !isSame(other, corrected))] }));
   };
-  const field = (value: string, onChangeText: (text: string) => void, unit: string) => (
-    <TextField
-      accessibilityLabel={measureName(unit)}
-      value={value}
-      onChangeText={onChangeText}
-      keyboardType="decimal-pad"
-      suffix={measureName(unit)}
-      selectTextOnFocus
-      style={styles.field}
-    />
-  );
+  const chooseMeasure = async () => {
+    const options = measures.map((id) => ({ value: id, label: measureName(id) }));
+    const chosen = await present('choice', { data: { title: t('measure'), options, value: measure } });
+    if (chosen) setMeasure(chosen);
+  };
   return (
     <Sheet
       title={conversion ? t('conversion') : t('conversion_new')}
-      footer={<Button title={t('save')} isLoading={isSaving} onPress={submit} />}
+      save={{ label: t('save'), onPress: submit, isSaving }}
     >
-      <View style={styles.form}>
-        <View style={styles.equation}>
-          {field(left, setLeft, measure)}
-          <Text variant="title">=</Text>
-          {field(right, setRight, baza)}
-        </View>
-        {error && <Text color="danger">{error}</Text>}
-        {!conversion && (
-          <Chips
-            isWrapped
-            value={measure}
-            onChange={setMeasure}
-            options={measures.map((id) => ({ value: id, label: measureName(id) }))}
-          />
-        )}
+      <Section>
+        {!conversion && <Row name={t('measure')} value={measureName(measure)} isLink onPress={() => void chooseMeasure()} />}
+        <Field
+          label={measureName(measure)}
+          accessibilityLabel={measureName(measure)}
+          value={left}
+          onChangeText={setLeft}
+          keyboardType="decimal-pad"
+          selectTextOnFocus
+        />
+        <Field
+          label={measureName(baza)}
+          accessibilityLabel={measureName(baza)}
+          value={right}
+          onChangeText={setRight}
+          keyboardType="decimal-pad"
+          placeholder="0"
+          selectTextOnFocus
+          error={error}
+        />
+      </Section>
+      <Section>
         {conversion?.isOwn && (
-          <Button
-            variant="secondary"
-            title={t('conversion_reset')}
+          <Row
+            name={t('conversion_reset')}
+            tone="destructive"
             onPress={() => void run(() => save({ conversions: others }))}
           />
         )}
-      </View>
+      </Section>
     </Sheet>
   );
 }
-
-const useStyles = createStyles(() => ({
-  form: { gap: 16 },
-  equation: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10 },
-  field: { flexGrow: 1, flexBasis: 130 },
-}));

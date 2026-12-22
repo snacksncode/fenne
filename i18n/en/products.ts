@@ -8,23 +8,21 @@ export default {
   gone: 'This product is gone.',
   bring_back: 'Bring it back',
 
-  settings: 'Product settings',
-  saved: 'Changed',
+  settings: 'Settings',
   save: 'Save',
   name: 'Name',
   aisle: 'Aisle',
   pack: 'One pack',
   unknown: 'not sure',
   ask_pack: 'Ask about the pack after buying',
-  units: { g: 'grams', ml: 'millilitres', pieces: 'pieces' },
+  units: { g: 'Grams', ml: 'Millilitres', pieces: 'Pieces' },
 
   pieces: 'pieces',
 
   conversions: 'Conversions',
   conversion: 'Conversion',
   conversion_new: 'Add a conversion',
-  equation: '{{left}} = {{right}}',
-  equation_about: '{{left}} = about {{right}}',
+  measure: 'Measure',
   conversion_reset: 'Remove our correction',
 
   shelf: 'Disappears',
@@ -41,17 +39,13 @@ export default {
   always_have: 'Always at home',
 
   names: 'Other names',
-  names_none: 'none',
   split: 'Separate',
   split_done: '{{name}} is a separate product again',
   merge: 'Combine with another product',
-  merge_into: 'Combine into: {{name}}',
   merge_done: 'Combined with: {{name}}',
   delete: 'Delete product',
   deleted: 'Deleted: {{name}}',
 
-  in_recipes: 'In recipes',
-  all_recipes: 'All ({{total}})',
 
   about: 'about {{amount}}',
   piece_bit: 'less than half a piece',
