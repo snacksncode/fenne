@@ -2,15 +2,16 @@ import { FlashList } from '@shopify/flash-list';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView } from 'react-native';
+import { ScrollView, StyleSheet } from 'react-native';
 import { sortBy } from 'remeda';
 import { arrange } from '@/components/list/arrange';
+import { Button } from '@/components/native/button';
 import { Page } from '@/components/native/page';
 import { Placed, SectionHeader } from '@/components/native/section';
 import { Empty, Pending } from '@/components/native/states';
 import { BuyRow } from '@/components/shopping/buy-row';
-import { DayRow } from '@/components/shopping/day-row';
 import { asListRow } from '@/components/shopping/as-list-row';
+import { useDayButton } from '@/components/shopping/use-day-button';
 import { useCatalog } from '@/data/products';
 import { useSaveShopping, type useShopping } from '@/data/shopping';
 import { useAisles } from '@/hooks/use-aisles';
@@ -36,6 +37,8 @@ export function BuyPage({ shopping, isFirst = false }: Props) {
   const [saved, setSaved] = useState<typeof shopping | null>(null);
   const { until, buy, canSave, isUnfinished, query } = saved ?? shopping;
 
+  const days = useDayButton(isFirst ? until : null);
+
   const addToList = async () => {
     setSaved(shopping);
     hideMessage();
@@ -55,15 +58,18 @@ export function BuyPage({ shopping, isFirst = false }: Props) {
     <Page
       hasLargeTitle
       title={t('buy')}
-      buttons={
-        isReady
-          ? [{
-              label: buy.length || isUnfinished ? t('add') : t('finish'),
-              isMain: true,
-              isDisabled: !!saved || !canSave,
-              onPress: () => void addToList(),
-            }]
-          : []
+      buttons={days}
+      footer={
+        isReady && (
+          <Button
+            variant="main"
+            title={buy.length || isUnfinished ? t('add') : t('finish')}
+            isLoading={!!saved}
+            isDisabled={!canSave}
+            onPress={() => void addToList()}
+            style={styles.main}
+          />
+        )
       }
     >
       {(scroll) =>
@@ -73,7 +79,6 @@ export function BuyPage({ shopping, isFirst = false }: Props) {
             data={entries}
             keyExtractor={(entry) => (entry.type === 'aisle' ? entry.aisle.id : entry.row.id)}
             getItemType={({ type }) => type}
-            ListHeaderComponent={isFirst && until ? <DayRow until={until} /> : null}
             renderItem={({ item: entry, index }) =>
               entry.type === 'aisle' ? (
                 <SectionHeader aisle={entry.aisle.id} title={entry.aisle.name} />
@@ -83,7 +88,7 @@ export function BuyPage({ shopping, isFirst = false }: Props) {
                 </Placed>
               )
             }
-            ListEmptyComponent={<Empty symbol="checked" text={t('nothing_to_buy')} />}
+            ListEmptyComponent={<Empty text={t('nothing_to_buy')} />}
           />
         ) : (
           <ScrollView {...scroll}>
@@ -94,3 +99,5 @@ export function BuyPage({ shopping, isFirst = false }: Props) {
     </Page>
   );
 }
+
+const styles = StyleSheet.create({ main: { flex: 1 } });

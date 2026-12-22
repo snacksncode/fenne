@@ -6,6 +6,7 @@ import { Page } from '@/components/native/page';
 import { Row } from '@/components/native/row';
 import { Placed, SectionHeader } from '@/components/native/section';
 import { Empty, Pending } from '@/components/native/states';
+import { SystemIcon } from '@/components/native/system-icon';
 import { useAmounts } from '@/components/products/amounts';
 import { useProductId } from '@/components/products/product-page';
 import { useAttempt } from '@/components/products/use-changes';
@@ -39,6 +40,10 @@ export default function HistoryScreen() {
   );
 }
 
+const ICONS = {
+  purchase: 'list', added: 'home', set: 'edit', have: 'check', move: 'freeze', cook: 'recipe', expire: 'time',
+} as const;
+
 function Entry({ movement }: { movement: MovementDTO }) {
   const { t } = useTranslation(['common', 'home']);
   const { formatWhole } = useAmounts();
@@ -60,6 +65,7 @@ function Entry({ movement }: { movement: MovementDTO }) {
     <Row
       name={name}
       value={change}
+      leading={<SystemIcon of={isGone ? 'gone' : kind === 'move' && !frozen ? 'unfreeze' : ICONS[kind]} color="labelFaint" />}
       actions={[
         {
           label: t('undo'),

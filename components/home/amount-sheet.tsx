@@ -5,12 +5,9 @@ import { BoughtOn } from '@/components/home/bought-on';
 import { AmountDial } from '@/components/native/amount-dial';
 import { Section } from '@/components/native/section';
 import { Sheet } from '@/components/native/sheet';
-import { Text } from '@/components/native/text';
 import { useAmounts } from '@/components/products/amounts';
 import { useSaveAndClose } from '@/components/products/use-changes';
 import { useConfirmStock, useMoveStock, useSetStock } from '@/data/home';
-import { MARGIN } from '@/constants/design';
-import { createStyles } from '@/hooks/use-styles';
 import type { SheetProps } from '@/lib/sheet-context';
 
 const TITLES = { fresh: 'how_much', frozen: 'how_much_frozen', freeze: 'how_much_freeze' } as const;
@@ -18,7 +15,6 @@ const TITLES = { fresh: 'how_much', frozen: 'how_much_frozen', freeze: 'how_much
 /** Corrects the fresh or the frozen part, or says how much goes to the freezer. */
 export function AmountSheet({ data: { product, item, purpose } }: SheetProps<'stock-amount'>) {
   const { t } = useTranslation(['home', 'products', 'list']);
-  const styles = useStyles();
   const { format } = useAmounts();
   const setStock = useSetStock();
   const confirm = useConfirmStock();
@@ -60,15 +56,9 @@ export function AmountSheet({ data: { product, item, purpose } }: SheetProps<'st
         step={stepOf(product)}
         onChange={change}
         onType={change}
+        error={error}
       />
       <Section>{purpose === 'fresh' && <BoughtOn since={since} onChange={setSince} />}</Section>
-      {error && (
-        <Text variant="footnote" color="destructive" accessibilityLiveRegion="assertive" style={styles.error}>
-          {error}
-        </Text>
-      )}
     </Sheet>
   );
 }
-
-const useStyles = createStyles(() => ({ error: { paddingTop: 10, paddingHorizontal: MARGIN, textAlign: 'center' } }));

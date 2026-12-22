@@ -1,5 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
+import type { ReactNode } from 'react';
 import { mealsAhead } from '@/components/list/arrange';
 import { MealSection } from '@/components/list/meal-section';
 import { packOf } from '@/components/list/quantity';
@@ -48,15 +49,14 @@ function Details({ row }: { row: ListItemDTO }) {
   const { id } = row.product;
   return (
     <>
-      <Amounts row={row} />
+      <Amounts row={row}>
+        {parts.length > 0 && <Row name={t('list:part')} isLink onPress={() => void takePart()} />}
+      </Amounts>
       <MealSection meals={mealsAhead(row, today)} onOpen={(recipeId) => void go(`/recipe/${recipeId}`)} />
       <Section>
-        {parts.length > 0 && <Row name={t('list:part')} isLink onPress={() => void takePart()} />}
         {/* Something new written without a connection becomes a product once the server hears about it. */}
         {id !== null && <Row name={t('list:product')} isLink onPress={() => void go(`/product/${id}`)} />}
-      </Section>
-      {!row.checked_at && (
-        <Section>
+        {!row.checked_at && (
           <Row
             name={t('list:remove_from_list')}
             tone="destructive"
@@ -65,8 +65,8 @@ function Details({ row }: { row: ListItemDTO }) {
               void dismiss('list-item', undefined);
             }}
           />
-        </Section>
-      )}
+        )}
+      </Section>
     </>
   );
 }
@@ -80,7 +80,7 @@ const UNITS: Record<ListItemDTO['unit'], ListUnit[]> = {
 const OTHER = 'other';
 
 /** How many to take and, for something in packs, of what size. */
-function Amounts({ row }: { row: ListItemDTO }) {
+function Amounts({ row, children }: { row: ListItemDTO; children: ReactNode }) {
   const { t } = useTranslation(['common', 'list']);
   const { format } = useAmounts();
   const { present } = useSheets();
@@ -132,6 +132,7 @@ function Amounts({ row }: { row: ListItemDTO }) {
       ) : (
         <Row name={t('list:unit')} value={isPieces ? t('list:pieces') : unit} isLink onPress={() => void writeOther(t('list:amount'))} />
       )}
+      {children}
       </Section>
     </>
   );

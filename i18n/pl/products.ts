@@ -15,7 +15,6 @@ export default {
   pack: 'Jedno opakowanie',
   unknown: 'nie wiem',
   ask_pack: 'Pytaj o opakowanie po zakupie',
-  units: { g: 'Gramy', ml: 'Mililitry', pieces: 'Sztuki' },
 
   pieces: 'sztuk',
 
@@ -28,6 +27,7 @@ export default {
   shelf: 'Znika z domu',
   shelf_never: 'gdy się zużyje',
   shelf_as_aisle: 'Jak cały dział',
+  days: 'dni',
   shelf_other: 'Inna liczba dni',
   after_days_one: 'po {{count}} dniu',
   after_days_few: 'po {{count}} dniach',

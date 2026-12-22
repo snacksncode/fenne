@@ -15,7 +15,6 @@ export default {
   pack: 'One pack',
   unknown: 'not sure',
   ask_pack: 'Ask about the pack after buying',
-  units: { g: 'Grams', ml: 'Millilitres', pieces: 'Pieces' },
 
   pieces: 'pieces',
 
@@ -28,6 +27,7 @@ export default {
   shelf: 'Disappears',
   shelf_never: 'when used up',
   shelf_as_aisle: 'Like its aisle',
+  days: 'days',
   shelf_other: 'Another number of days',
   after_days_one: 'after {{count}} day',
   after_days_other: 'after {{count}} days',

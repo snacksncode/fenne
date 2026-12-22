@@ -1,14 +1,16 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { StyleSheet } from 'react-native';
 import { sortBy } from 'remeda';
+import { Button } from '@/components/native/button';
 import { Page } from '@/components/native/page';
 import { Row } from '@/components/native/row';
 import { Section } from '@/components/native/section';
 import { Empty, Pending } from '@/components/native/states';
 import { BuyPage } from '@/components/shopping/buy-page';
 import { CheckRow } from '@/components/shopping/check-row';
-import { DayRow } from '@/components/shopping/day-row';
+import { useDayButton } from '@/components/shopping/use-day-button';
 import { useCatalog } from '@/data/products';
 import { useShopping, type CheckItem } from '@/data/shopping';
 import { useAisles } from '@/hooks/use-aisles';
@@ -23,11 +25,13 @@ export default function ShoppingScreen() {
   const aisles = useAisles().map(({ id }) => id);
   const shopping = useShopping();
   const { until, check, buy, canSave, query, count } = shopping;
+  const days = useDayButton(until);
   const [isHaveOpen, setIsHaveOpen] = useState(false);
 
   // Decided once for the chosen days, so that the screen does not change under a finger when something is counted again.
   const [step, setStep] = useState<{ until: string | null; isCheck: boolean }>();
-  if (check && canSave && step?.until !== until) setStep({ until, isCheck: check.review.length + check.spices.length > 0 });
+  if (check && canSave && step?.until !== until)
+    setStep({ until, isCheck: check.review.length + check.spices.length > 0 });
 
   const isReady = !!check && !!step && aisles.length > 0;
   const isNothingPlanned = isReady && !until && !buy?.length;
@@ -42,21 +46,30 @@ export default function ShoppingScreen() {
     <Page
       hasLargeTitle
       title={isNothingPlanned ? t('buy') : t('check')}
-      buttons={isReady && !isNothingPlanned ? [{ label: t('next'), isMain: true, onPress: next }] : []}
+      buttons={isReady ? days : []}
+      footer={
+        isReady && !isNothingPlanned && <Button variant="main" title={t('next')} onPress={next} style={styles.main} />
+      }
     >
       {!isReady && <Pending query={check ? catalog : query} />}
       {isNothingPlanned && (
         <Empty
-          symbol="calendar"
           text={t('nothing_planned')}
           action={{ label: t('common:tabs.menu'), onPress: () => router.dismissTo('/') }}
         />
       )}
       {isReady && !isNothingPlanned && (
         <>
-          {until && <DayRow until={until} />}
-          <Section>{byAisle(check.review).map((item) => <CheckRow key={keyOf(item)} item={item} />)}</Section>
-          <Section title={t('spices')}>{check.spices.map((item) => <CheckRow key={keyOf(item)} item={item} isSure />)}</Section>
+          <Section>
+            {byAisle(check.review).map((item) => (
+              <CheckRow key={keyOf(item)} item={item} />
+            ))}
+          </Section>
+          <Section title={t('spices')}>
+            {check.spices.map((item) => (
+              <CheckRow key={keyOf(item)} item={item} isSure />
+            ))}
+          </Section>
           {check.have.length > 0 && (
             <Section>
               <Row name={t('have')} isExpanded={isHaveOpen} onPress={() => setIsHaveOpen(!isHaveOpen)} />
@@ -68,3 +81,5 @@ export default function ShoppingScreen() {
     </Page>
   );
 }
+
+const styles = StyleSheet.create({ main: { flex: 1 } });

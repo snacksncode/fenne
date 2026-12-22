@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { useStockWords } from '@/components/home/use-stock-words';
 import { MealSection } from '@/components/list/meal-section';
 import { packOf } from '@/components/list/quantity';
-import { AmountRow } from '@/components/native/amount-row';
+import { stepOf } from '@/components/home/amounts';
+import { AmountDial } from '@/components/native/amount-dial';
 import { Row } from '@/components/native/row';
 import { Section } from '@/components/native/section';
 import { Sheet } from '@/components/native/sheet';
@@ -18,7 +19,9 @@ import { useSheets, type SheetProps } from '@/lib/sheet-context';
 /** Something to look at in the kitchen. An amount corrected here counts only in this shopping until it is saved. */
 export function CheckSheet({ data: { id, frozen, name } }: SheetProps<'shopping-check'>) {
   const { check } = useShopping({ isSheet: true });
-  const item = Object.values(check ?? {}).flat().find((other) => other.product.id === id && other.frozen === frozen);
+  const item = Object.values(check ?? {})
+    .flat()
+    .find((other) => other.product.id === id && other.frozen === frozen);
   return (
     <Sheet title={name}>
       {item && <AtHome item={item} />}
@@ -28,19 +31,18 @@ export function CheckSheet({ data: { id, frozen, name } }: SheetProps<'shopping-
 }
 
 function AtHome({ item }: { item: CheckItem }) {
-  const { t } = useTranslation('home');
+  const { t } = useTranslation(['home', 'list']);
   const { answer: give, setAmount } = useShoppingChanges();
-  const { product: { unit, pack_size }, amount, answer } = item;
+  const { product, amount, answer } = item;
   return (
-    <Section>
-      <AmountRow
-        label={t('amount')}
-        value={answer?.answer === 'gone' ? 0 : amount}
-        unit={unit === 'szt.' ? undefined : unit}
-        step={unit === 'szt.' ? 1 : pack_size ? Math.max(Math.round(pack_size / 10), 1) : 50}
-        onChange={(next) => (next > 0 ? setAmount(item, next) : give(item, 'gone'))}
-      />
-    </Section>
+    <AmountDial
+      isPatient
+      label={t('amount')}
+      value={answer?.answer === 'gone' ? 0 : amount}
+      unit={product.unit === 'szt.' ? t('list:pieces') : product.unit}
+      step={stepOf(product)}
+      onChange={(next) => (next > 0 ? setAmount(item, next) : give(item, 'gone'))}
+    />
   );
 }
 
@@ -66,15 +68,23 @@ function ToBuy({ item }: { item: BuyItem }) {
   const { t } = useTranslation(['shopping', 'list']);
   const { format } = useAmounts();
   const { setBuyQuantity, setChosen, setEnough } = useShoppingChanges();
-  const { product: { id }, amount, packs, unit, isChosen, isEnough } = item;
+  const {
+    product: { id },
+    amount,
+    packs,
+    unit,
+    isChosen,
+    isEnough,
+  } = item;
   const pack = amount === null ? packOf(asListRow(item)) : null;
   const isPieces = amount === null || unit === 'szt.';
   return (
-    <Section>
-      <AmountRow
+    <>
+      <AmountDial
+        isPatient
         label={t('list:amount')}
         value={amount ?? packs ?? 1}
-        unit={pack ? `× ${format(pack.size, pack.unit)}` : isPieces ? undefined : unit}
+        unit={pack ? `× ${format(pack.size, pack.unit)}` : isPieces ? t('list:pieces') : unit}
         step={isPieces ? 1 : 100}
         min={1}
         onChange={(next) => {
@@ -82,8 +92,10 @@ function ToBuy({ item }: { item: BuyItem }) {
           setBuyQuantity(id, amount === null ? { packs: Math.max(Math.round(next), 1) } : { amount: next });
         }}
       />
-      <SwitchRow name={t('have_at_home')} value={isEnough} onChange={(value) => setEnough(id, value)} />
-    </Section>
+      <Section>
+        <SwitchRow name={t('have_at_home')} value={isEnough} onChange={(value) => setEnough(id, value)} />
+      </Section>
+    </>
   );
 }
 
@@ -112,7 +124,9 @@ function Facts({ item, children }: { item: BuyItem | CheckItem; children?: React
     <>
       <MealSection meals={meals} amountIn={amountIn} onOpen={(id) => void go(`/recipe/${id}`)} />
       <Section>
-        {needed > 0 && meals.length > 1 && <Row name={t('list:needed_for_meals')} value={formatWhole(needed, product.unit)} />}
+        {needed > 0 && meals.length > 1 && (
+          <Row name={t('list:needed_for_meals')} value={formatWhole(needed, product.unit)} />
+        )}
         {children}
         {last_bought_on && <Row name={t('last_bought')} value={relative(last_bought_on)} />}
         {!!meals_since && <Row name={t('meals_since')} value={t('common:meals', { count: meals_since })} />}

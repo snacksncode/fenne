@@ -27,5 +27,5 @@ export function Question({ children, answers }: Props) {
 const useStyles = createStyles(() => ({
   card: { gap: 12, padding: 16, borderRadius: 25, borderCurve: 'continuous' },
   answers: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  answer: { flexGrow: 1 },
+  answer: { flexGrow: 1, minWidth: '30%' },
 }));

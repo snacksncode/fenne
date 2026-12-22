@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { use, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, TextInput, View, type TextInputInstance } from 'react-native';
 import { SystemIcon } from '@/components/native/system-icon';
@@ -8,6 +8,7 @@ import { amountText, parseAmount } from '@/components/products/amounts';
 import { MARGIN, type } from '@/constants/design';
 import { createStyles, useColors } from '@/hooks/use-styles';
 import { haptics } from '@/lib/haptics';
+import { SheetPresentedContext } from '@/lib/sheet-context';
 
 type Props = {
   /** For the screen reader. */
@@ -16,7 +17,11 @@ type Props = {
   value: number | null;
   /** Under the number, e.g. "g". */
   unit: string;
-  step: number;
+  /** What one touch adds. Without it the number can only be typed. */
+  step?: number;
+  /** Instead of the unit. */
+  error?: string | null;
+  autoFocus?: boolean;
   min?: number;
   /** After typing, and after the last of a few quick steps when `isPatient`. */
   onChange: (value: number) => void;
@@ -27,11 +32,26 @@ type Props = {
 };
 
 /** A large number that can be typed, between a minus and a plus. Holding one of them keeps going. */
-export function AmountDial({ label, value, unit, step, min = 0, onChange, isPatient, onType }: Props) {
+export function AmountDial({
+  label,
+  value,
+  unit,
+  step,
+  min = 0,
+  onChange,
+  isPatient,
+  onType,
+  error,
+  autoFocus,
+}: Props) {
   const { t, i18n } = useTranslation();
   const styles = useStyles();
   const colors = useColors();
   const field = useRef<TextInputInstance>(null);
+  const isPresented = use(SheetPresentedContext);
+  useEffect(() => {
+    if (autoFocus && isPresented) field.current?.focus();
+  }, [autoFocus, isPresented]);
   /** Only while it is being typed. */
   const [typed, setTyped] = useState<string | null>(null);
   /** Stepped to, but not yet in `value`. */
@@ -52,14 +72,7 @@ export function AmountDial({ label, value, unit, step, min = 0, onChange, isPati
     waiting.current = null;
     latest.current.onChange(to);
   };
-  const holding = useRef<ReturnType<typeof setInterval>>(undefined);
-  useEffect(
-    () => () => {
-      clearInterval(holding.current);
-      settle();
-    },
-    []
-  );
+  useEffect(() => () => settle(), []);
 
   const change = (to: number) => {
     latest.current.shown = to;
@@ -69,10 +82,11 @@ export function AmountDial({ label, value, unit, step, min = 0, onChange, isPati
     waiting.current = { to, timer: setTimeout(settle, PATIENCE) };
   };
   const move = (direction: -1 | 1) => {
+    if (!step) return;
     const steps = (latest.current.shown ?? 0) / step;
     const next = direction > 0 ? Math.floor(steps + 0.001) + 1 : Math.ceil(steps - 0.001) - 1;
     const to = Math.max(next * step, min);
-    if (to === latest.current.shown) return clearInterval(holding.current);
+    if (to === latest.current.shown) return;
     haptics.select();
     setTyped(null);
     change(to);
@@ -83,30 +97,12 @@ export function AmountDial({ label, value, unit, step, min = 0, onChange, isPati
     if (amount !== null && amount >= min && amount !== shown) onChange(amount);
   };
 
-  const button = (symbol: 'less' | 'add', name: string, direction: -1 | 1, isOff: boolean) => (
-    <Touch
-      accessibilityLabel={name}
-      accessibilityState={{ disabled: isOff }}
-      disabled={isOff}
-      hitSlop={8}
-      onPress={() => move(direction)}
-      onLongPress={() => {
-        clearInterval(holding.current);
-        holding.current = setInterval(() => move(direction), 110);
-      }}
-      onPressOut={() => clearInterval(holding.current)}
-      style={styles.button}
-    >
-      <View style={isOff && styles.off}>
-        <SystemIcon of={symbol} size={26} />
-      </View>
-    </Touch>
-  );
+  const hasButtons = step !== undefined;
   const text = typed ?? amountText(shown, i18n.language);
   const isUnknown = shown === null && typed === null;
   return (
     <View style={styles.dial}>
-      {button('less', t('less'), -1, (shown ?? 0) <= min)}
+      {hasButtons && <StepButton symbol="less" label={t('less')} isOff={(shown ?? 0) <= min} onStep={() => move(-1)} />}
       <Pressable accessible={false} onPress={() => field.current?.focus()} style={styles.amount}>
         <TextInput
           ref={field}
@@ -118,19 +114,56 @@ export function AmountDial({ label, value, unit, step, min = 0, onChange, isPati
           }}
           onEndEditing={finish}
           keyboardType="decimal-pad"
-          placeholder="–"
+          placeholder="?"
           placeholderTextColor={colors.labelFaint}
           selectTextOnFocus
           selectionColor={colors.primary}
           maxFontSizeMultiplier={1.2}
           style={[styles.number, text.length > 4 && styles.long]}
         />
-        <Text variant="body" color={isUnknown ? 'tint' : 'labelMuted'} maxFontSizeMultiplier={1.6} style={styles.unit}>
-          {isUnknown ? t('write_amount') : unit}
+        <Text
+          variant={error ? 'subheadline' : 'body'}
+          color={error ? 'destructive' : isUnknown ? 'tint' : 'labelMuted'}
+          accessibilityLiveRegion={error ? 'assertive' : 'none'}
+          maxFontSizeMultiplier={1.6}
+          style={styles.unit}
+        >
+          {error || (isUnknown ? t('write_amount') : unit)}
         </Text>
       </Pressable>
-      {button('add', t('more'), 1, false)}
+      {hasButtons && <StepButton symbol="add" label={t('more')} onStep={() => move(1)} />}
     </View>
+  );
+}
+
+type StepProps = { symbol: 'less' | 'add'; label: string; isOff?: boolean; onStep: () => void };
+
+function StepButton({ symbol, label, isOff, onStep }: StepProps) {
+  const styles = useStyles();
+  const holding = useRef<ReturnType<typeof setInterval>>(undefined);
+  // A button that has just been turned off does not hear the finger go up.
+  useEffect(() => {
+    if (isOff) clearInterval(holding.current);
+    return () => clearInterval(holding.current);
+  }, [isOff]);
+  return (
+    <Touch
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: isOff }}
+      disabled={isOff}
+      hitSlop={8}
+      onPress={onStep}
+      onLongPress={() => {
+        clearInterval(holding.current);
+        holding.current = setInterval(onStep, 110);
+      }}
+      onPressOut={() => clearInterval(holding.current)}
+      style={styles.button}
+    >
+      <View style={isOff && styles.off}>
+        <SystemIcon of={symbol} size={26} />
+      </View>
+    </Touch>
   );
 }
 

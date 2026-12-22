@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { AmountRow } from '@/components/native/amount-row';
+import { AmountDial } from '@/components/native/amount-dial';
 import { Button } from '@/components/native/button';
 import { Check } from '@/components/native/check';
 import { Page } from '@/components/native/page';
@@ -52,6 +52,7 @@ export default function ElementsScreen() {
         },
       ]}
     >
+      <AmountDial label="Ilość" value={amount} unit="szt." step={1} min={1} onChange={setAmount} />
       <SectionHeader title="Warzywa i owoce" aisle="warzywa-i-owoce" />
       <Placed isFirst isLast={false}>
         <Row
@@ -76,7 +77,6 @@ export default function ElementsScreen() {
         />
       </Placed>
       <Section title="Wiersze">
-        <AmountRow label="Ilość" value={amount} unit="szt." step={1} min={1} onChange={setAmount} />
         <Row name="Opakowanie" value={pack} isLink onPress={() => void choosePack()} />
         <SwitchRow name="Przypominaj" value={isOn} onChange={setIsOn} />
         <Row name="Dodaj przelicznik" tone="tint" onPress={() => {}} />
