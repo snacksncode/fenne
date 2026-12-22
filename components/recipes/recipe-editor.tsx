@@ -12,7 +12,7 @@ import { useAttempt } from '@/components/products/use-changes';
 import { IngredientsEditor, type EditedIngredient } from '@/components/recipes/ingredients-editor';
 import { NotesEditor, NotesToolbar, type NotesFormat } from '@/components/recipes/notes-editor';
 import { RecipePhoto } from '@/components/recipes/recipe-photo';
-import { savedPhoto, useChoosePhoto, useSavePhoto } from '@/components/recipes/use-photo';
+import { useChoosePhoto, useSavePhoto } from '@/components/recipes/use-photo';
 import { Button } from '@/components/ui/button';
 import { ListRow } from '@/components/ui/list-row';
 import { Screen } from '@/components/ui/screen';
@@ -163,7 +163,6 @@ function Editor({ recipe, original, opened, onChange, onSaved }: EditorProps) {
         reminder_text: draft.reminder_text?.trim() || null,
       });
       const { photo } = draft;
-      const previousPhoto = recipe && photo !== undefined ? await savedPhoto(recipe) : null;
       const { id } = recipe ? await update({ id: recipe.id, ...input }) : await create(input);
       onSaved();
 
@@ -171,16 +170,6 @@ function Editor({ recipe, original, opened, onChange, onSaved }: EditorProps) {
       if (photo !== undefined) await savePhoto(id, photo).catch(() => (isPhotoSaved = false));
       const path = `/recipe/${id}`;
       if (!isPhotoSaved) showMessage({ text: t('photo_failed'), path });
-      else if (recipe) {
-        showMessage({
-          text: t('changed'),
-          path,
-          undo: async () => {
-            await update({ id, ...recipeInput(draftOf(recipe)) });
-            if (photo !== undefined) await savePhoto(id, previousPhoto);
-          },
-        });
-      }
       router.dismissTo({ pathname: '/recipe/[id]', params: { id } });
     });
     setIsSaving(false);

@@ -79,7 +79,6 @@ function NameSheet() {
         send={async ({ name }) => {
           await update({ name });
           void dismiss('name');
-          showMessage({ text: t('name_saved'), undo: () => update({ name: me!.name }) });
         }}
       />
     </Sheet>
@@ -96,7 +95,6 @@ function EmailSheet() {
         verify={async (answer) => {
           await add.mutateAsync(answer);
           void dismiss('email');
-          showMessage({ text: t('email_added') });
         }}
       />
     </Sheet>

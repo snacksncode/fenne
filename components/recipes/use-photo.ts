@@ -33,7 +33,7 @@ export function useChoosePhoto() {
 }
 
 /** The current photo as a file on the phone, so that it can come back. */
-export async function savedPhoto(recipe: Photographed) {
+async function savedPhoto(recipe: Photographed) {
   const source = recipePhoto(recipe, 'full');
   if (!source) return null;
   await Image.prefetch(source.uri, { headers: source.headers, cachePolicy: 'disk' });
@@ -69,9 +69,9 @@ export function useChangePhoto() {
     const picture = await choose(recipe.photo_id !== null);
     if (picture === undefined) return;
     await attempt(async () => {
-      const previous = await savedPhoto(recipe);
+      const previous = picture ? null : await savedPhoto(recipe);
       await save(recipe.id, picture);
-      showMessage({ text: t(picture ? 'photo_changed' : 'photo_deleted'), undo: () => save(recipe.id, previous) });
+      if (!picture) showMessage({ text: t('photo_deleted'), undo: () => save(recipe.id, previous) });
     });
   };
   return { local, change };

@@ -34,7 +34,6 @@ export default {
   photo_take: 'Take a photo',
   photo_choose: 'Choose from the phone',
   photo_delete: 'Delete the photo',
-  photo_changed: 'Photo changed',
   photo_deleted: 'Photo deleted',
   photo_failed: 'The recipe is saved, but the photo was not sent. Add it once more.',
   photo_unreadable: 'This photo cannot be read.',
@@ -42,7 +41,6 @@ export default {
 
   name: 'Name of the recipe',
   save: 'Save',
-  changed: 'Recipe changed',
   draft: 'Unsaved changes',
   start_over: 'Start over',
   discard: 'Discard',

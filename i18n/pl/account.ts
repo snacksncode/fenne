@@ -35,18 +35,14 @@ export default {
   left: 'Jesteś teraz w pustym domu',
   timezone: 'Strefa czasowa',
   use_phone_timezone: 'Ustaw taką jak w telefonie',
-  timezone_changed: 'Zmieniono strefę czasową',
 
   aisle_order: 'Kolejność działów',
-  aisles_moved: 'Zmieniono kolejność działów',
 
   about_you: 'Twoje konto',
   your_name: 'Imię',
   your_email: 'E-mail',
   no_email: 'Dodaj',
   add_email: 'Dodaj e-mail',
-  email_added: 'Zapisano e-mail',
-  name_saved: 'Zmieniono imię',
   change_password: 'Zmień hasło',
   current_password: 'Obecne hasło',
   new_password: 'Nowe hasło, co najmniej 8 znaków',
@@ -69,7 +65,6 @@ export default {
   reminders: 'Przypomnienia o daniach',
   day_before: 'dzień wcześniej o {{time}}',
   reminder_time: 'O której przypominać?',
-  reminders_changed: 'Zmieniono godzinę przypomnień',
 
   log_out: 'Wyloguj',
   log_out_question: 'Stracisz dostęp do konta',

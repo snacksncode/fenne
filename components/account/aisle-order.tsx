@@ -11,35 +11,24 @@ import { LargeTitle } from '@/components/ui/screen';
 import { Pending } from '@/components/ui/states';
 import { Text } from '@/components/ui/text';
 import { GUTTER } from '@/constants/layout';
-import { useFamily, useUpdateFamily } from '@/data/account';
+import { useUpdateFamily } from '@/data/account';
 import { useCatalog } from '@/data/products';
 import { useAisles } from '@/hooks/use-aisles';
 import { createStyles } from '@/hooks/use-styles';
 import { haptics } from '@/lib/haptics';
-import { showError, showMessage } from '@/lib/message';
+import { showError } from '@/lib/message';
 
 export function AisleOrder({ scroll }: { scroll: ComponentProps<typeof Animated.ScrollView> }) {
   const { t } = useTranslation('account');
   const styles = useStyles();
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
   const catalog = useCatalog();
-  const { data: household } = useFamily();
   const update = useUpdateFamily();
   const saved = useAisles();
   const saving = update.isPending ? update.variables.aisle_order : undefined;
   const aisles = saving ? sortBy(saved, ({ id }) => saving.indexOf(id)) : saved;
 
-  const save = (order: string[]) => {
-    const previous = household?.aisle_order ?? [];
-    update.mutate(
-      { aisle_order: order },
-      {
-        onSuccess: () =>
-          showMessage({ text: t('aisles_moved'), undo: () => update.mutateAsync({ aisle_order: previous }) }),
-        onError: (error) => showError(error, t),
-      }
-    );
-  };
+  const save = (order: string[]) => update.mutate({ aisle_order: order }, { onError: (error) => showError(error, t) });
   /** For the screen reader, which cannot drag. */
   const move = (index: number, by: number) => {
     const order = aisles.map(({ id }) => id);

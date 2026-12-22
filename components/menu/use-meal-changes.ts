@@ -10,18 +10,15 @@ import {
   type MealDTO,
 } from '@/data/meals';
 import type { MealCategory } from '@/data/recipes';
-import { daysUntil, parseISO } from '@/date-tools';
-import { useToday } from '@/hooks/use-today';
 import { haptics } from '@/lib/haptics';
 import { showError, showMessage } from '@/lib/message';
 
 /** Where a changed meal is now. The Menu shows that day and the row draws attention for a moment. */
 export const landedAtom = atom<Pick<MealDTO, 'id' | 'date'> | null>(null);
 
-/** Every change of the Menu. It is seen at once, can be undone and tells whether it was saved. */
+/** Every change of the Menu. It is seen at once and tells whether it was saved. Only a removal can be undone from the bar. */
 export function useMealChanges() {
   const { t } = useTranslation('meals');
-  const today = useToday();
   const setLanded = useSetAtom(landedAtom);
   const { mutateAsync: create } = useCreateMeal();
   const { mutateAsync: update } = useUpdateMeal();
@@ -33,18 +30,9 @@ export function useMealChanges() {
     setLanded(meal);
     setTimeout(() => setLanded((landed) => (landed === meal ? null : landed)), 1500);
   };
-  /** After "na": "dziś", "piątek", "30 grudnia" */
-  const dayName = (day: string) => {
-    const days = daysUntil(day, today);
-    const date = parseISO(day);
-    if (days === 0) return t('today');
-    return days > 0 && days < 7 ? t('weekdays').split(' ')[date.getDay()] : t('date', { date });
-  };
-  /** `change` returns what takes it back. */
-  const make = async (text: string, change: () => Promise<() => Promise<unknown>>) => {
+  const make = async (change: () => Promise<unknown>) => {
     try {
-      const undo = await change();
-      showMessage({ text, undo });
+      await change();
       return true;
     } catch (error) {
       haptics.refuse();
@@ -53,50 +41,33 @@ export function useMealChanges() {
     }
   };
 
-  const change = (text: string, meal: MealDTO, changes: Parameters<typeof update>[0]['changes']) =>
-    make(text, async () => {
-      const changed = { ...meal, ...changes };
-      land(changed);
+  const change = (meal: MealDTO, changes: Parameters<typeof update>[0]['changes']) =>
+    make(async () => {
+      land({ ...meal, ...changes });
       await update({ meal, changes });
-      return () => {
-        land(meal);
-        const { date, category, name, recipe_id } = meal;
-        return update({
-          meal: changed,
-          changes: 'date' in changes ? { date } : 'category' in changes ? { category } : { name, recipe_id },
-        });
-      };
     });
 
   return {
     add: (name: string, { recipe_id = null, ...place }: { date: string; category: MealCategory; recipe_id?: number | null }) =>
-      make(t('added', { name }), async () => {
-        const meal = await create({ name, recipe_id, ...place });
-        land(meal);
-        return () => remove(meal);
-      }),
-    move: (meal: MealDTO, date: string) => change(t('moved', { day: dayName(date) }), meal, { date }),
-    changeCategory: (meal: MealDTO, category: MealCategory) =>
-      change(t('changed', { name: t(`categories.${category}`) }), meal, { category }),
-    changeDish: (meal: MealDTO, name: string, recipe_id: number | null) =>
-      change(t('changed', { name }), meal, { name, recipe_id }),
+      make(async () => land(await create({ name, recipe_id, ...place }))),
+    move: (meal: MealDTO, date: string) => change(meal, { date }),
+    changeCategory: (meal: MealDTO, category: MealCategory) => change(meal, { category }),
+    changeDish: (meal: MealDTO, name: string, recipe_id: number | null) => change(meal, { name, recipe_id }),
     swap: (one: MealDTO, other: MealDTO) =>
-      make(t('swapped'), async () => {
-        const swapped = swapPlaces([one, other]);
-        land(swapped[0]);
+      make(async () => {
+        land(swapPlaces([one, other])[0]);
         await swap([one, other]);
-        return () => {
-          land(one);
-          return swap(swapped);
-        };
       }),
     remove: (meal: MealDTO) =>
-      make(t('removed', { name: meal.name }), async () => {
+      make(async () => {
         await remove(meal);
-        return () => {
-          land(meal);
-          return restore(meal);
-        };
+        showMessage({
+          text: t('removed', { name: meal.name }),
+          undo: () => {
+            land(meal);
+            return restore(meal);
+          },
+        });
       }),
   };
 }

@@ -30,7 +30,7 @@ export const formatJoinCode = (code: string) => `${code.slice(0, 4)}-${code.slic
 /** "Cofnij" goes back with the code of the household that was left. */
 export function useSayMoved() {
   const { mutateAsync: join } = useJoinFamily();
-  return (text: string, oldCode: string) => showMessage({ text, undo: () => join(oldCode), path: '/settings' });
+  return (text: string, oldCode: string) => showMessage({ text, undo: () => join(oldCode), path: '/settings', stays: true });
 }
 
 export function HouseholdSettings({ household, me }: { household: HouseholdDTO; me: MeDTO }) {
@@ -72,13 +72,7 @@ export function HouseholdSettings({ household, me }: { household: HouseholdDTO; 
   const timezone = household.timezone ?? deviceTimezone();
   const isElsewhere = timezone !== deviceTimezone();
   const useThisTimezone = () =>
-    update.mutate(
-      { timezone: deviceTimezone() },
-      {
-        onSuccess: () => showMessage({ text: t('timezone_changed'), undo: () => update.mutateAsync({ timezone }) }),
-        onError: sayWhy,
-      }
-    );
+    update.mutate({ timezone: deviceTimezone() }, { onError: sayWhy });
 
   return (
     <View>

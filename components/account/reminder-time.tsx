@@ -6,7 +6,6 @@ import { SettingRow } from '@/components/ui/setting-row';
 import { Sheet } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
 import { useMe, useUpdateMe, type MeDTO } from '@/data/account';
-import { showMessage } from '@/lib/message';
 import { useSheets } from '@/lib/sheet-context';
 
 /** From 06:00 to 23:00. */
@@ -35,17 +34,13 @@ export function ReminderTimeSheet() {
   const { mutateAsync: update, isPending, variables } = useUpdateMe();
   const { run, error } = useSaveAndClose();
   if (!me) return null;
-  const save = async (reminder_time: string) => {
-    await update({ reminder_time });
-    showMessage({ text: t('reminders_changed'), undo: () => update({ reminder_time: me.reminder_time }) });
-  };
   return (
     <Sheet title={t('reminder_time')}>
       <Chips
         isWrapped
         options={HOURS.map((hour) => ({ value: hour, label: hour }))}
         value={(isPending && variables.reminder_time) || me.reminder_time}
-        onChange={(hour) => void run(() => save(hour))}
+        onChange={(hour) => void run(() => update({ reminder_time: hour }))}
       />
       {error && (
         <Text variant="detail" color="danger" accessibilityLiveRegion="assertive" style={{ paddingTop: 12 }}>

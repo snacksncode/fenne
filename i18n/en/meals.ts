@@ -14,11 +14,5 @@ export default {
   swap: 'Swap',
   nothing_to_swap: 'There are no other meals yet.',
 
-  weekdays: 'Sunday Monday Tuesday Wednesday Thursday Friday Saturday',
-  date: '{{date, datetime(day: numeric; month: long)}}',
-  added: 'Added “{{name}}”',
-  moved: 'Moved to {{day}}',
-  swapped: 'Meals swapped',
-  changed: 'Changed to “{{name}}”',
   removed: 'Removed “{{name}}”',
 };

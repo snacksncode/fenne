@@ -35,18 +35,14 @@ export default {
   left: 'You are now in an empty household',
   timezone: 'Time zone',
   use_phone_timezone: 'Use the one on this phone',
-  timezone_changed: 'Time zone changed',
 
   aisle_order: 'Order of aisles',
-  aisles_moved: 'Order of aisles changed',
 
   about_you: 'Your account',
   your_name: 'Name',
   your_email: 'E-mail',
   no_email: 'Add',
   add_email: 'Add e-mail',
-  email_added: 'E-mail saved',
-  name_saved: 'Name changed',
   change_password: 'Change password',
   current_password: 'Current password',
   new_password: 'New password, at least 8 characters',
@@ -69,7 +65,6 @@ export default {
   reminders: 'Meal reminders',
   day_before: 'the day before at {{time}}',
   reminder_time: 'When to remind you?',
-  reminders_changed: 'Reminder time changed',
 
   log_out: 'Log out',
   log_out_question: 'You will lose this account',

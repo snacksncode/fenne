@@ -35,7 +35,6 @@ export default {
   photo_take: 'Zrób zdjęcie',
   photo_choose: 'Wybierz z telefonu',
   photo_delete: 'Usuń zdjęcie',
-  photo_changed: 'Zdjęcie zmienione',
   photo_deleted: 'Zdjęcie usunięte',
   photo_failed: 'Przepis jest zapisany, ale zdjęcie się nie wysłało. Dodaj je jeszcze raz.',
   photo_unreadable: 'Tego zdjęcia nie da się odczytać.',
@@ -43,7 +42,6 @@ export default {
 
   name: 'Nazwa przepisu',
   save: 'Zapisz',
-  changed: 'Przepis zmieniony',
   draft: 'Niezapisane zmiany',
   start_over: 'Zacznij od nowa',
   discard: 'Odrzuć',
