@@ -1,13 +1,18 @@
 import { Stack, useIsFocused, useRouter } from 'expo-router';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Platform, Pressable, ScrollView, View, type ScrollViewProps } from 'react-native';
+import { KeyboardStickyView } from 'react-native-keyboard-controller';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { initialWindowMetrics, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { INSET } from '@/components/native/section';
+import { BottomBar, type BarProps } from '@/components/native/bottom-bar';
+import { RoundButton } from '@/components/native/round-button';
 import { SystemIcon, icons, type IconName } from '@/components/native/system-icon';
 import { Text } from '@/components/native/text';
 import { MessageBar, RefusedChangeBar } from '@/components/ui/message-bar';
 import type { Colors } from '@/constants/colors';
+import { BAR_GAP, BAR_HEIGHT, FLOATING_MARGIN, type } from '@/constants/design';
+import { useKeyboardOpen } from '@/hooks/use-keyboard-open';
 import { useIsOnline } from '@/hooks/use-is-online';
 import { createStyles, useColors } from '@/hooks/use-styles';
 import { showMessage } from '@/lib/message';
@@ -19,6 +24,8 @@ export const pageOptions = (colors: Colors) =>
     headerShown: true,
     headerTintColor: colors.label,
     headerShadowVisible: false,
+    headerTitleStyle: { fontFamily: type.headline.fontFamily, fontSize: type.headline.fontSize, color: colors.label },
+    headerLargeTitleStyle: { fontFamily: type.title.fontFamily, fontSize: type.title.fontSize, color: colors.label },
     scrollEdgeEffects: { top: 'soft', bottom: 'automatic', left: 'automatic', right: 'automatic' },
     headerBackButtonDisplayMode: 'minimal',
     contentStyle: { backgroundColor: colors.page },
@@ -41,81 +48,153 @@ export type PageButton = {
 /** For the list of a page that scrolls by itself. The system makes room for the bars. */
 export type PageScroll = Pick<
   ScrollViewProps,
-  'contentInsetAdjustmentBehavior' | 'keyboardShouldPersistTaps' | 'keyboardDismissMode' | 'contentContainerStyle'
+  | 'contentInsetAdjustmentBehavior'
+  | 'keyboardShouldPersistTaps'
+  | 'keyboardDismissMode'
+  | 'contentContainerStyle'
+  | 'onScroll'
+  | 'scrollEventThrottle'
 >;
 
-type Props = {
+type Props = BarProps & {
   title: string;
-  /** One of the tabs: a large title and the way to the account. Other screens have a small title and the way back. */
+  /** One of the tabs: a large title that shrinks while scrolling, and the way to the account. */
   isTab?: boolean;
   /** Also on a screen with the way back, when it is a list of its own. */
   hasLargeTitle?: boolean;
   /** The content already shows the title, larger. */
   isTitleInside?: boolean;
-  /** On the right of the navigation bar, the main one last. */
+  /** At the top on the right, the main one last. */
   buttons?: PageButton[];
-  /** `isPinned` keeps the field in sight. Otherwise it shows up after pulling the list down. */
-  search?: { placeholder: string; isPinned?: boolean; onChange: (query: string) => void };
-  /** Floats above the tabs, only for a question that waits for an answer. */
+  /** Above the bar, only for a question that waits for an answer. */
   question?: ReactNode;
+  /** One or two buttons at the bottom, next to each other, the main one last. */
+  footer?: ReactNode;
   /** Sections, or a function with a long list. */
   children: ReactNode | ((scroll: PageScroll) => ReactNode);
 };
 
-/** Every screen, with the navigation bar of the system. */
-export function Page({ title, isTab = false, hasLargeTitle = isTab, isTitleInside = false, buttons = [], search, question, children }: Props) {
+/** Every screen. */
+export function Page({
+  title,
+  isTab = false,
+  hasLargeTitle = false,
+  isTitleInside = false,
+  buttons = [],
+  search,
+  add,
+  question,
+  footer,
+  children,
+}: Props) {
   const { t } = useTranslation();
   const router = useRouter();
   const styles = useStyles();
   const insets = useSafeAreaInsets();
   const isFocused = useIsFocused();
   const isOnline = useIsOnline();
+  const { isKeyboardOpen } = useKeyboardOpen();
+  const [isScrolled, setIsScrolled] = useState(false);
 
-  const left: PageButton[] = [
+  const right: PageButton[] = [
+    ...(isOnline
+      ? []
+      : [{ label: t('offline'), symbol: 'offline' as const, onPress: () => showMessage({ text: t('offline_long') }) }]),
+    ...buttons,
     ...(isTab ? [{ label: t('account'), symbol: 'account' as const, onPress: () => router.push('/settings') }] : []),
-    ...(isOnline ? [] : [{ label: t('offline'), symbol: 'offline' as const, onPress: () => showMessage({ text: t('offline_long') }) }]),
   ];
+  const hasBar = !!search || !!add || !!footer;
+  // On iOS the content starts under the bar, so its offset is negative at the top.
+  const top = Platform.OS === 'ios' ? -(insets.top + BAR_HEIGHT) : 0;
   const scroll: PageScroll = {
     contentInsetAdjustmentBehavior: 'automatic',
     keyboardShouldPersistTaps: 'handled',
     keyboardDismissMode: 'on-drag',
-    contentContainerStyle: { paddingBottom: 32 },
+    // The last row can always be moved above the glass.
+    contentContainerStyle: {
+      paddingBottom: 32 + (hasBar ? BAR_HEIGHT + BAR_GAP : 0) + (search && isKeyboardOpen ? KEYBOARD : 0),
+    },
+    ...(isTab && {
+      onScroll: ({ nativeEvent }) => setIsScrolled(nativeEvent.contentOffset.y > top + 20),
+      scrollEventThrottle: 16,
+    }),
   };
   // On iOS the tabs are a part of the inset.
   const isAboveTabs = insets.bottom > (initialWindowMetrics?.insets.bottom ?? 0);
+  const below = isAboveTabs || Platform.OS === 'android' ? insets.bottom + BAR_GAP : Math.max(insets.bottom, 16);
 
   return (
     <>
-      <Stack.Screen options={{ title: isTitleInside ? '' : title, headerLargeTitleEnabled: hasLargeTitle, headerBackVisible: true }} />
-      <PageButtons left={left} right={buttons} />
-      {search && (
-        <Stack.SearchBar
-          placeholder={search.placeholder}
-          autoCapitalize="none"
-          obscureBackground={false}
-          hideWhenScrolling={!search.isPinned}
-          onChangeText={({ nativeEvent }) => search.onChange(nativeEvent.text)}
-          onCancelButtonPress={() => search.onChange('')}
-          onClose={() => search.onChange('')}
-        />
-      )}
+      <Stack.Screen
+        options={{
+          title: isTitleInside || isTab ? '' : title,
+          headerLargeTitleEnabled: hasLargeTitle,
+          headerBackVisible: true,
+        }}
+      />
+      {isTab && <TabTitle title={title} isSmall={isScrolled} />}
+      <PageButtons right={right} />
       {/* The list has to stay the first one here, so that the system finds it and folds the large title. */}
       {typeof children === 'function' ? children(scroll) : <ScrollView {...scroll}>{children}</ScrollView>}
-      <View
+      <KeyboardStickyView
+        enabled={!!search}
+        offset={{ closed: 0, opened: below - BAR_GAP }}
         pointerEvents="box-none"
-        style={[styles.floating, { paddingBottom: Math.max(insets.bottom + (isAboveTabs ? 8 : 0), 16) }]}
+        style={[styles.floating, { paddingBottom: below }]}
       >
         {isFocused && <RefusedChangeBar />}
         {isFocused && <MessageBar />}
         {question}
-      </View>
+        {footer && <View style={styles.footer}>{footer}</View>}
+        {(search || add) && <BottomBar search={search} add={add} />}
+      </KeyboardStickyView>
     </>
+  );
+}
+
+/** In the line of the buttons. It gets smaller, but stays where it is. */
+function TabTitle({ title, isSmall }: { title: string; isSmall: boolean }) {
+  const isStill = useReducedMotion();
+  const text = (
+    <Animated.View
+      style={{
+        height: 44,
+        justifyContent: 'center',
+        transformOrigin: 'left',
+        transform: [{ scale: isSmall ? SMALL_TITLE : 1 }],
+        transitionProperty: 'transform',
+        transitionDuration: isStill ? 0 : 200,
+        transitionTimingFunction: 'ease-out',
+      }}
+    >
+      <Text
+        variant="title"
+        accessibilityRole="header"
+        numberOfLines={1}
+        maxFontSizeMultiplier={1.2}
+        style={{ maxWidth: 230 }}
+      >
+        {title}
+      </Text>
+    </Animated.View>
+  );
+  return Platform.OS === 'ios' ? (
+    <Stack.Toolbar placement="left">
+      <Stack.Toolbar.View hidesSharedBackground>{text}</Stack.Toolbar.View>
+    </Stack.Toolbar>
+  ) : (
+    <Stack.Toolbar asChild placement="left">
+      {text}
+    </Stack.Toolbar>
   );
 }
 
 /** Buttons in the navigation bar. */
 export function PageButtons({ left = [], right = [] }: { left?: PageButton[]; right?: PageButton[] }) {
-  const sides = [{ placement: 'left', buttons: left }, { placement: 'right', buttons: right }] as const;
+  const sides = [
+    { placement: 'left', buttons: left },
+    { placement: 'right', buttons: right },
+  ] as const;
   const colors = useColors();
   return sides.map(({ placement, buttons }) =>
     buttons.length === 0 ? null : Platform.OS === 'ios' ? (
@@ -131,21 +210,43 @@ export function PageButtons({ left = [], right = [] }: { left?: PageButton[]; ri
 }
 
 function systemButton({ label, symbol, isMain, isDisabled, onPress, items }: PageButton, colors: Colors) {
-  const icon = symbol && icons[symbol].ios;
+  const icon = symbol && icons[symbol].image;
   if (items) {
     return (
-      <Stack.Toolbar.Menu key={label} icon={icon} accessibilityLabel={label}>
+      <Stack.Toolbar.Menu
+        key={label}
+        separateBackground
+        tintColor={colors.label}
+        icon={icon}
+        accessibilityLabel={label}
+      >
         {items.map((item) => (
-          <Stack.Toolbar.MenuAction key={item.label} icon={item.symbol && icons[item.symbol].ios} isOn={item.isOn} onPress={item.onPress}>
+          <Stack.Toolbar.MenuAction
+            key={item.label}
+            icon={item.symbol && icons[item.symbol].image}
+            isOn={item.isOn}
+            onPress={item.onPress}
+          >
             {item.label}
           </Stack.Toolbar.MenuAction>
         ))}
       </Stack.Toolbar.Menu>
     );
   }
+  if (isMain && symbol && onPress) {
+    return (
+      // The system would draw the symbol white.
+      <Stack.Toolbar.View key={label} hidesSharedBackground>
+        <RoundButton symbol={symbol} label={label} isMain isDisabled={isDisabled} onPress={onPress} />
+      </Stack.Toolbar.View>
+    );
+  }
   return (
     <Stack.Toolbar.Button
       key={label}
+      // Each is a glass circle of its own.
+      separateBackground
+      style={BAR_LABEL}
       icon={icon}
       accessibilityLabel={label}
       variant={isMain ? 'prominent' : 'plain'}
@@ -165,7 +266,9 @@ function DrawnButtons({ buttons }: { buttons: PageButton[] }) {
   const { present } = useSheets();
   const choose = async (label: string, items: MenuItem[]) => {
     const options = items.map((item) => ({ value: item.label, label: item.label }));
-    const chosen = await present('choice', { data: { title: label, options, value: items.find(({ isOn }) => isOn)?.label } });
+    const chosen = await present('choice', {
+      data: { title: label, options, value: items.find(({ isOn }) => isOn)?.label },
+    });
     items.find((item) => item.label === chosen)?.onPress();
   };
   return (
@@ -188,8 +291,13 @@ function DrawnButtons({ buttons }: { buttons: PageButton[] }) {
   );
 }
 
+/** More than any of them. Only so that the last row can be moved above it. */
+const KEYBOARD = 300;
+const BAR_LABEL = { fontFamily: type.section.fontFamily, fontSize: type.section.fontSize };
+const SMALL_TITLE = type.headline.fontSize / type.title.fontSize;
 const useStyles = createStyles(() => ({
-  floating: { position: 'absolute', left: 0, right: 0, bottom: 0, gap: 8, paddingHorizontal: INSET },
+  floating: { position: 'absolute', left: 0, right: 0, bottom: 0, gap: BAR_GAP, paddingHorizontal: FLOATING_MARGIN },
+  footer: { flexDirection: 'row', gap: BAR_GAP },
   drawn: { flexDirection: 'row', alignItems: 'center' },
   off: { opacity: 0.4 },
   drawnButton: { minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },

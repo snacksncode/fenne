@@ -45,6 +45,7 @@ export default function HomeScreen() {
       isTab
       title={filter === 'all' ? t('common:tabs.home') : t(`filter_${filter}`)}
       search={{ placeholder: t('search'), onChange: setQuery }}
+      add={{ label: t('add'), onPress: add }}
       buttons={[
         {
           label: t('common:more'),
@@ -56,7 +57,6 @@ export default function HomeScreen() {
             { label: t('products:all'), symbol: 'product', onPress: () => router.push('/items') },
           ],
         },
-        { label: t('add'), symbol: 'add', isMain: true, onPress: add },
       ]}
     >
       {(scroll) => (

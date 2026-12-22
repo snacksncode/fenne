@@ -19,7 +19,7 @@ export function Empty({ symbol, text, action }: EmptyProps) {
   const styles = useStyles();
   return (
     <View style={styles.container}>
-      <SystemIcon of={symbol} size={48} color="labelFaint" />
+      <SystemIcon of={symbol} size={40} color="labelFaint" />
       <Text variant="title2" style={styles.text}>
         {text}
       </Text>

@@ -1,25 +1,42 @@
-import { useEffect } from 'react';
-import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
-import { SystemIcon } from '@/components/native/system-icon';
-import { spring } from '@/constants/motion';
+import Animated, { useAnimatedProps, type SharedValue } from 'react-native-reanimated';
+import Svg, { Circle, Path } from 'react-native-svg';
+import { MARK } from '@/constants/design';
+import { useCheckProgress } from '@/hooks/use-check-progress';
+import { useColors } from '@/hooks/use-styles';
 
-/** Only a picture, as in Reminders. The row with `isChecked` is the checkbox. */
+const AnimatedCircle = Animated.createAnimatedComponent(Circle);
+const AnimatedPath = Animated.createAnimatedComponent(Path);
+
+const TICK_LENGTH = 18;
+
+/** Only a picture. The row with `isChecked` is the checkbox. */
 export function Check({ isChecked }: { isChecked: boolean }) {
-  const filled = useSharedValue(isChecked ? 1 : 0);
-  useEffect(() => {
-    filled.set(withSpring(isChecked ? 1 : 0, spring));
-  }, [isChecked, filled]);
-  const style = useAnimatedStyle(() => ({
-    position: 'absolute',
-    opacity: Math.min(filled.get() * 2, 1),
-    transform: [{ scale: 0.6 + 0.4 * filled.get() }],
-  }));
+  return <Drawing progress={useCheckProgress(isChecked)} />;
+}
+
+/** The circle fills in the first half, while the tick is drawn. */
+function Drawing({ progress }: { progress: SharedValue<number> }) {
+  const colors = useColors();
+  const disc = useAnimatedProps(() => ({ r: 12 * Math.min(progress.get() * 2, 1) }));
+  const tick = useAnimatedProps(() => {
+    const drawn = Math.max(progress.get() - 0.3, 0) / 0.7;
+    // A round line cap would leave a dot.
+    return { strokeDashoffset: TICK_LENGTH * (1 - drawn), opacity: drawn > 0.05 ? 1 : 0 };
+  });
   return (
-    <>
-      <SystemIcon of="unchecked" size={25} color="labelFaint" />
-      <Animated.View style={style}>
-        <SystemIcon of="checked" size={25} color="primary" />
-      </Animated.View>
-    </>
+    <Svg width={MARK} height={MARK} viewBox="0 0 28 28">
+      <Circle cx={14} cy={14} r={11} fill="none" stroke={colors.labelFaint} strokeWidth={1.8} />
+      <AnimatedCircle cx={14} cy={14} fill={colors.primary} animatedProps={disc} />
+      <AnimatedPath
+        d="m9 14.4 3.4 3.4 6.6-7"
+        fill="none"
+        stroke={colors.onPrimary}
+        strokeWidth={2.6}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeDasharray={TICK_LENGTH}
+        animatedProps={tick}
+      />
+    </Svg>
   );
 }

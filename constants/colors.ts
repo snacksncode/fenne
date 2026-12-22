@@ -3,8 +3,8 @@ const light = {
   background: '#fef7ea',
   /** Buttons, fields and a pressed row. */
   fill: '#f6e8cf',
-  text: '#493d34',
-  textMuted: '#735c4b',
+  text: '#4a3e36',
+  textMuted: '#7a6452',
   /** On `text` used as a background, e.g. a selected chip. */
   onText: '#fef7ea',
   line: '#eedbb9',
@@ -12,8 +12,8 @@ const light = {
   outline: '#a08a76',
   track: '#ecd7b2',
   /** Only the main action. Its text is never white. */
-  primary: '#f9954d',
-  onPrimary: '#3b2a1e',
+  primary: '#f48c42',
+  onPrimary: '#3b2618',
   /** Links and words that need attention. */
   accent: '#9a430a',
   /** Small marks, e.g. dots in the calendar. */
@@ -27,32 +27,34 @@ const light = {
   sheet: '#fff9ef',
   /** Something set apart inside a sheet. */
   card: '#fffdf8',
-  message: '#493d34',
+  message: '#4a3e36',
   onMessage: '#fef7ea',
   messageAction: '#ffb27a',
   /** A quiet round button on any background. */
   overlay: '#493d3414',
 
   // Below: `components/native`. Above, what is left of the older screens, except for `primary`.
-  /** Behind the cards. */
-  page: '#f6ecdc',
-  /** A group of rows. Always clearly lighter than the page. */
-  cell: '#fffdfa',
-  cellPressed: '#ece2d3',
-  separator: '#e8ddce',
-  label: '#1f1813',
+  /** Every screen. */
+  page: '#fef7ea',
+  /** A row. The same as the page, apart from a card in a sheet. */
+  cell: '#fef7ea',
+  cellPressed: '#f5e8d0',
+  separator: '#e6d6ba',
+  label: '#4a3e36',
   /** Values, headers of sections and other words of less weight. */
-  labelMuted: '#73675d',
+  labelMuted: '#7a6452',
   /** Arrows and empty circles. */
-  labelFaint: '#b8aa9c',
+  labelFaint: '#a08a76',
   /** Words and symbols that do something. */
-  tint: '#ad4a08',
+  tint: '#9a430a',
   /** The main button of the navigation bar. The system draws its symbol white, so it is darker than `primary`. */
   barMain: '#dd6f20',
   /** A quiet button inside a card. */
-  control: '#f1e6d6',
-  good: '#2f6233',
-  destructive: '#bf2a1f',
+  control: '#f5e8d0',
+  good: '#2e6b34',
+  destructive: '#a32a2a',
+  /** What tints the glass above the content. */
+  glass: '#fef7ea8c',
   /** Under white words, e.g. the button that removes after a swipe. */
   destructiveFill: '#d13a2e',
   neutralFill: '#8a7c70',
@@ -61,16 +63,16 @@ const light = {
 export type Colors = typeof light;
 
 const dark: Colors = {
-  background: '#1e1713',
+  background: '#1b1410',
   fill: '#33281f',
-  text: '#f8ecd9',
-  textMuted: '#c9b39d',
+  text: '#f7ecd9',
+  textMuted: '#bfa994',
   onText: '#1e1713',
   line: '#3d3027',
   outline: '#8f7a69',
   track: '#4a3a2e',
-  primary: '#f9954d',
-  onPrimary: '#3b2a1e',
+  primary: '#f48c42',
+  onPrimary: '#2a1a10',
   accent: '#ffab6e',
   mark: '#d9713a',
   success: '#b9dba7',
@@ -85,24 +87,37 @@ const dark: Colors = {
   messageAction: '#9a430a',
   overlay: '#ffffff17',
 
-  page: '#14100d',
-  cell: '#2a221d',
-  cellPressed: '#3f352e',
-  separator: '#42372f',
-  label: '#fbf6f0',
-  labelMuted: '#ada196',
-  labelFaint: '#75695f',
-  tint: '#ffa564',
+  page: '#1b1410',
+  cell: '#1b1410',
+  cellPressed: '#2b2019',
+  separator: '#3a2d24',
+  label: '#f7ecd9',
+  labelMuted: '#bfa994',
+  labelFaint: '#8a7564',
+  tint: '#ffab6e',
   barMain: '#dd6f20',
-  control: '#3d322b',
-  good: '#b9dba7',
-  destructive: '#ff7a6b',
+  control: '#33281f',
+  good: '#9fd496',
+  destructive: '#ffb0a3',
+  glass: '#30251e8c',
   destructiveFill: '#d13a2e',
   neutralFill: '#75695f',
 };
 
 export const palettes = {
-  light: { screen: light, sheet: { ...light, fill: '#f3e2c4', line: '#e6d2ae', track: '#e6cfa6' } },
+  light: {
+    screen: light,
+    sheet: {
+      ...light,
+      fill: '#f3e2c4',
+      line: '#e6d2ae',
+      track: '#e6cfa6',
+      cell: '#f9eed9',
+      cellPressed: '#f1e0c2',
+      separator: '#efdfc4',
+      control: '#f1e0c2',
+    },
+  },
   dark: {
     screen: dark,
     sheet: {
@@ -110,11 +125,11 @@ export const palettes = {
       fill: '#40332a',
       line: '#463930',
       track: '#524134',
-      page: '#211a15',
-      cell: '#382d26',
-      cellPressed: '#4b3e35',
-      separator: '#4e4138',
-      control: '#4a3d34',
+      page: '#241b15',
+      cell: '#31261f',
+      cellPressed: '#43352b',
+      separator: '#42342a',
+      control: '#43352b',
     },
   },
 };

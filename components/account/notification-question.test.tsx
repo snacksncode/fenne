@@ -22,7 +22,7 @@ jest.mock('@/hooks/use-notifications', () => ({
 }));
 jest.mock('@/components/ui/glass', () => ({ Glass: 'Glass' }));
 jest.mock('@/components/ui/text', () => ({ Text: 'Text' }));
-jest.mock('@/components/ui/button', () => ({ Button: 'Button' }));
+jest.mock('@/components/native/button', () => ({ Button: 'Button' }));
 
 beforeEach(() => {
   mockSession = { revision: 0 };

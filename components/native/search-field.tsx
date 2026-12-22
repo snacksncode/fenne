@@ -1,29 +1,41 @@
-import type { Ref } from 'react';
+import type { ComponentProps, Ref } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, TextInput, type TextInputInstance } from 'react-native';
-import { INSET } from '@/components/native/section';
-import { SystemIcon } from '@/components/native/system-icon';
+import { Pressable, TextInput, type StyleProp, type TextInputInstance, type ViewStyle } from 'react-native';
+import { SystemIcon, type IconName } from '@/components/native/system-icon';
 import { Glass } from '@/components/ui/glass';
+import { BAR_HEIGHT, type } from '@/constants/design';
 import { createStyles, useColors } from '@/hooks/use-styles';
 
-type Props = {
+type Props = Pick<ComponentProps<typeof TextInput>, 'placeholder' | 'value' | 'onFocus' | 'onBlur'> & {
   ref?: Ref<TextInputInstance>;
   placeholder: string;
   value: string;
+  symbol?: IconName;
   onChange: (value: string) => void;
   /** The key on the keyboard. The keyboard stays open. */
   onSubmit?: () => void;
+  style?: StyleProp<ViewStyle>;
 };
 
-/** Searching in a window. The system's field would add its own cross next to the one that closes the window. */
-export function SearchField({ ref, placeholder, value, onChange, onSubmit }: Props) {
+/** A glass field for searching or for writing what to add. */
+export function SearchField({
+  ref,
+  placeholder,
+  value,
+  symbol = 'search',
+  onChange,
+  onSubmit,
+  style,
+  ...props
+}: Props) {
   const { t } = useTranslation('common');
   const styles = useStyles();
   const colors = useColors();
   return (
-    <Glass style={styles.field}>
-      <SystemIcon of="search" size={18} color="labelMuted" />
+    <Glass style={[styles.field, style]}>
+      <SystemIcon of={symbol} size={20} color="labelMuted" />
       <TextInput
+        {...props}
         ref={ref}
         accessibilityRole="search"
         accessibilityLabel={placeholder}
@@ -33,9 +45,10 @@ export function SearchField({ ref, placeholder, value, onChange, onSubmit }: Pro
         value={value}
         onChangeText={onChange}
         autoCapitalize="none"
-        returnKeyType="search"
-        submitBehavior="submit"
+        returnKeyType={onSubmit ? 'done' : 'search'}
+        submitBehavior={onSubmit ? 'submit' : 'blurAndSubmit'}
         onSubmitEditing={onSubmit}
+        maxFontSizeMultiplier={1.6}
         style={styles.input}
       />
       {!!value && (
@@ -45,25 +58,23 @@ export function SearchField({ ref, placeholder, value, onChange, onSubmit }: Pro
           onPress={() => onChange('')}
           style={styles.clear}
         >
-          <SystemIcon of="clear" size={18} color="labelMuted" />
+          <SystemIcon of="clear" size={20} color="labelMuted" />
         </Pressable>
       )}
     </Glass>
   );
 }
 
+const { lineHeight: _, ...font } = type.body;
 const useStyles = createStyles((colors) => ({
   field: {
-    minHeight: 44,
+    minHeight: BAR_HEIGHT,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    marginHorizontal: INSET,
-    marginTop: 4,
-    marginBottom: 8,
-    paddingLeft: 14,
-    borderRadius: 22,
+    gap: 10,
+    paddingLeft: 16,
+    borderRadius: BAR_HEIGHT / 2,
   },
-  input: { flex: 1, paddingVertical: 10, paddingRight: 14, fontSize: 17, color: colors.label },
-  clear: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  input: { ...font, flex: 1, minHeight: BAR_HEIGHT, paddingVertical: 0, paddingRight: 16, color: colors.label },
+  clear: { width: 44, height: 44, marginLeft: -16, alignItems: 'center', justifyContent: 'center' },
 }));

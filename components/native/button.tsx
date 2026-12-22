@@ -1,29 +1,31 @@
-import { ActivityIndicator, Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
+import { ActivityIndicator, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { SystemIcon, type IconName } from '@/components/native/system-icon';
 import { Text } from '@/components/native/text';
+import { Touch } from '@/components/native/touch';
+import { Glass } from '@/components/ui/glass';
+import { BAR_HEIGHT } from '@/constants/design';
 import { createStyles, useColors } from '@/hooks/use-styles';
 import { haptics } from '@/lib/haptics';
 
 type Props = {
   title: string;
   symbol?: IconName;
-  /** `main` once on a screen, `quiet` for the rest, `chosen` for the one that is true now, `soft` on a card or glass. */
-  variant?: 'main' | 'quiet' | 'chosen' | 'soft';
+  /** `main` once on a screen, `quiet` for the rest, `chosen` for the one that is true now, `glass` above the content. */
+  variant?: 'main' | 'quiet' | 'chosen' | 'glass';
   isLoading?: boolean;
   isDisabled?: boolean;
   onPress: () => void;
   style?: StyleProp<ViewStyle>;
 };
 
-/** A button in the content. The main button of a screen belongs to its navigation bar, and removing is a red row. */
+/** Removing is a red row instead. */
 export function Button({ title, symbol, variant = 'quiet', isLoading, isDisabled, onPress, style }: Props) {
   const styles = useStyles();
   const colors = useColors();
-  const color = variant === 'main' ? 'onPrimary' : variant === 'chosen' ? 'cell' : 'label';
+  const color = variant === 'main' ? 'onPrimary' : variant === 'chosen' ? 'onText' : 'label';
   const isOff = isLoading || isDisabled;
   return (
-    <Pressable
-      accessibilityRole="button"
+    <Touch
       accessibilityLabel={title}
       accessibilityState={{ disabled: isOff, busy: isLoading, selected: variant === 'chosen' || undefined }}
       disabled={isOff}
@@ -31,26 +33,37 @@ export function Button({ title, symbol, variant = 'quiet', isLoading, isDisabled
         haptics.tap();
         onPress();
       }}
-      style={({ pressed }) => [styles.button, styles[variant], (pressed || isDisabled) && styles.pressed, style]}
+      containerStyle={style}
+      style={[styles.button, styles[variant]]}
     >
-      <View style={[styles.content, isLoading && styles.hidden]}>
-        {symbol && <SystemIcon of={symbol} size={18} color={color} weight="semibold" />}
+      {variant === 'glass' && <Glass style={[StyleSheet.absoluteFill, styles.round]} />}
+      {/* Not the button itself: glass inside something half transparent is not drawn. */}
+      <View style={[styles.content, isDisabled && styles.off, isLoading && styles.hidden]}>
+        {symbol && <SystemIcon of={symbol} size={20} color={color} />}
         <Text variant="headline" color={color} style={styles.title}>
           {title}
         </Text>
       </View>
       {isLoading && <ActivityIndicator color={colors[color]} style={styles.spinner} />}
-    </Pressable>
+    </Touch>
   );
 }
 
 const useStyles = createStyles((colors) => ({
-  button: { minHeight: 50, borderRadius: 25, borderCurve: 'continuous', justifyContent: 'center', paddingHorizontal: 18, paddingVertical: 8 },
+  button: {
+    minHeight: BAR_HEIGHT,
+    borderRadius: BAR_HEIGHT / 2,
+    borderCurve: 'continuous',
+    justifyContent: 'center',
+    paddingHorizontal: 20,
+    paddingVertical: 8,
+  },
+  round: { borderRadius: BAR_HEIGHT / 2 },
   main: { backgroundColor: colors.primary },
-  quiet: { backgroundColor: colors.cell },
-  soft: { backgroundColor: colors.control },
-  chosen: { backgroundColor: colors.label },
-  pressed: { opacity: 0.5 },
+  quiet: { backgroundColor: colors.control },
+  glass: {},
+  chosen: { backgroundColor: colors.text },
+  off: { opacity: 0.45 },
   content: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   title: { flexShrink: 1, textAlign: 'center' },
   hidden: { opacity: 0 },

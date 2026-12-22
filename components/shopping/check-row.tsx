@@ -57,7 +57,7 @@ export function CheckRow({ item, isSure = false }: Props) {
         }}
         style={({ pressed }) => [styles.option, isLargeText && styles.wideOption, isChosen && styles.chosen, pressed && styles.pressed]}
       >
-        <Text variant="subheadline" color={isChosen ? 'cell' : 'label'} style={styles.optionText}>
+        <Text variant="subheadline" color={isChosen ? 'onText' : 'label'} style={styles.optionText}>
           {label}
         </Text>
       </Pressable>

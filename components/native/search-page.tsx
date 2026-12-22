@@ -7,6 +7,7 @@ import { KeyboardStickyView } from 'react-native-keyboard-controller';
 import { PageButtons } from '@/components/native/page';
 import { SearchField } from '@/components/native/search-field';
 import { MessageBar } from '@/components/ui/message-bar';
+import { BAR_HEIGHT, FLOATING_MARGIN } from '@/constants/design';
 import { useKeyboardOpen } from '@/hooks/use-keyboard-open';
 
 type Props = {
@@ -52,7 +53,14 @@ export function SearchPage({ title, placeholder, query, onQueryChange, onSubmit,
         {children}
       </ScrollView>
       <View pointerEvents="box-none" style={[styles.field, { top }]}>
-        <SearchField ref={field} placeholder={placeholder} value={query} onChange={onQueryChange} onSubmit={onSubmit} />
+        <SearchField
+          ref={field}
+          placeholder={placeholder}
+          value={query}
+          onChange={onQueryChange}
+          onSubmit={onSubmit}
+          style={styles.input}
+        />
       </View>
       <KeyboardStickyView offset={{ closed: -32, opened: -12 }} pointerEvents="box-none" style={styles.message}>
         <MessageBar />
@@ -61,8 +69,9 @@ export function SearchPage({ title, placeholder, query, onQueryChange, onSubmit,
   );
 }
 
-const FIELD_SPACE = 48;
+const FIELD_SPACE = BAR_HEIGHT;
 const styles = StyleSheet.create({
   field: { position: 'absolute', left: 0, right: 0 },
+  input: { marginTop: 4, marginHorizontal: FLOATING_MARGIN },
   message: { position: 'absolute', left: 20, right: 20, bottom: 0 },
 });

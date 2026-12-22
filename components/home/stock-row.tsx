@@ -12,6 +12,8 @@ export function StockRow({ item, part, query }: { item: HomeItemDTO; part: Stock
   const { id, name } = item.product;
   return (
     <Row
+      start="list"
+      height="home"
       name={name.trim()}
       query={query}
       value={amount(item, part)}

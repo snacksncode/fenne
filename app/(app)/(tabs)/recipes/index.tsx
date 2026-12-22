@@ -46,7 +46,8 @@ export default function RecipesScreen() {
     <Page
       isTab
       title={filter.value === 'all' ? t('common:tabs.recipes') : filter.label}
-      search={{ placeholder: t('search'), isPinned: true, onChange: find }}
+      search={{ placeholder: t('search'), onChange: find }}
+      add={{ label: t('new'), onPress: () => create() }}
       buttons={[
         ...(filters.length > 1
           ? [
@@ -61,7 +62,6 @@ export default function RecipesScreen() {
               },
             ]
           : []),
-        { label: t('new'), symbol: 'add', isMain: true, onPress: () => create() },
       ]}
     >
       {(scroll) =>

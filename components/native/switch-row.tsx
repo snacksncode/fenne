@@ -12,9 +12,7 @@ export function SwitchRow({ name, value, onChange }: Props) {
       name={name}
       role="switch"
       isChecked={value}
-      trailing={
-        <Switch value={value} onValueChange={onChange} trackColor={{ true: colors.good }} accessible={false} />
-      }
+      trailing={<Switch value={value} onValueChange={onChange} trackColor={{ true: colors.good }} accessible={false} />}
       onPress={() => onChange(!value)}
     />
   );

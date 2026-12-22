@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Directions, GestureDetector, useCompetingGestures, useFlingGesture } from 'react-native-gesture-handler';
 import { capitalize } from 'remeda';
-import { CELL_RADIUS, INSET } from '@/components/native/section';
+import { INSET } from '@/components/native/section';
 import { SystemIcon, type IconName } from '@/components/native/system-icon';
 import { Text } from '@/components/native/text';
 import { formatDay, formatMonth, getMonthDays, shiftMonth } from '@/date-tools';
@@ -27,7 +27,7 @@ type Props = {
 
 const MOST_CELLS = 6 * 7;
 
-/** A month on a card. A finger or the arrows turn it, a day or a range can be chosen. */
+/** A month. A finger or the arrows turn it, a day or a range can be chosen. */
 export function Calendar({ month, onMonthChange, selected, from = selected, marks = {}, min, max, onSelect }: Props) {
   const { t, i18n } = useTranslation();
   const styles = useStyles();
@@ -57,7 +57,7 @@ export function Calendar({ month, onMonthChange, selected, from = selected, mark
       onPress={() => turn(by)}
       style={({ pressed }) => [styles.arrow, (pressed || isOff) && styles.off]}
     >
-      <SystemIcon of={symbol} size={19} color="tint" weight="semibold" />
+      <SystemIcon of={symbol} size={22} />
     </Pressable>
   );
   return (
@@ -112,7 +112,7 @@ export function Calendar({ month, onMonthChange, selected, from = selected, mark
                 <View style={[styles.day, day === today && styles.today, isEnd && styles.end]}>
                   <Text
                     variant={isEnd || day === today ? 'headline' : 'body'}
-                    color={isEnd ? 'cell' : isOff ? 'labelFaint' : 'label'}
+                    color={isEnd ? 'onText' : isOff ? 'labelFaint' : 'label'}
                     maxFontSizeMultiplier={1.4}
                   >
                     {Number(day.slice(-2))}
@@ -131,15 +131,10 @@ export function Calendar({ month, onMonthChange, selected, from = selected, mark
 const DAY = 42;
 const useStyles = createStyles((colors) => ({
   card: {
-    marginTop: 20,
-    marginHorizontal: INSET,
-    paddingVertical: 10,
-    paddingHorizontal: 10,
-    borderRadius: CELL_RADIUS,
-    borderCurve: 'continuous',
-    backgroundColor: colors.cell,
+    marginTop: 8,
+    marginHorizontal: INSET - 8,
   },
-  header: { flexDirection: 'row', alignItems: 'center', paddingLeft: 10 },
+  header: { flexDirection: 'row', alignItems: 'center', paddingLeft: 8 },
   month: { flex: 1 },
   arrow: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   off: { opacity: 0.3 },
@@ -149,9 +144,9 @@ const useStyles = createStyles((colors) => ({
   range: { ...StyleSheet.absoluteFill, top: 2, bottom: 2, backgroundColor: colors.control },
   rangeStart: { left: '50%' },
   rangeEnd: { right: '50%' },
-  day: { width: DAY, height: DAY, borderRadius: DAY / 2, alignItems: 'center', justifyContent: 'center' },
+  day: { width: DAY, height: DAY, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   today: { backgroundColor: colors.control },
-  end: { backgroundColor: colors.label },
+  end: { backgroundColor: colors.text },
   dot: { position: 'absolute', bottom: 4, width: 4, height: 4, borderRadius: 2, backgroundColor: colors.labelMuted },
-  dotOnEnd: { backgroundColor: colors.cell },
+  dotOnEnd: { backgroundColor: colors.onText },
 }));

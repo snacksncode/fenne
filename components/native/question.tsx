@@ -17,7 +17,7 @@ export function Question({ children, answers }: Props) {
       </Text>
       <View style={styles.answers}>
         {answers.map(({ label, onPress }) => (
-          <Button key={label} variant="soft" title={label} onPress={onPress} style={styles.answer} />
+          <Button key={label} variant="quiet" title={label} onPress={onPress} style={styles.answer} />
         ))}
       </View>
     </Glass>
@@ -25,7 +25,7 @@ export function Question({ children, answers }: Props) {
 }
 
 const useStyles = createStyles(() => ({
-  card: { gap: 12, padding: 16, borderRadius: 26, borderCurve: 'continuous' },
+  card: { gap: 12, padding: 16, borderRadius: 25, borderCurve: 'continuous' },
   answers: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  answer: { minHeight: 44, flexGrow: 1, paddingHorizontal: 14 },
+  answer: { flexGrow: 1 },
 }));

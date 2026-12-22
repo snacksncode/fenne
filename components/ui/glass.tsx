@@ -1,7 +1,7 @@
 import { GlassView } from 'expo-glass-effect';
 import { View, type ViewProps } from 'react-native';
 import { useGlass } from '@/hooks/use-glass';
-import { createStyles } from '@/hooks/use-styles';
+import { createStyles, useColors } from '@/hooks/use-styles';
 
 type Props = ViewProps & {
   /** The system's own reaction to a touch, for glass that is a button. */
@@ -14,7 +14,8 @@ type Props = ViewProps & {
  */
 export function Glass({ isInteractive, style, ...props }: Props) {
   const styles = useStyles();
-  if (useGlass()) return <GlassView {...props} isInteractive={isInteractive} style={style} />;
+  const colors = useColors();
+  if (useGlass()) return <GlassView {...props} tintColor={colors.glass} isInteractive={isInteractive} style={style} />;
   return <View {...props} style={[styles.solid, style]} />;
 }
 

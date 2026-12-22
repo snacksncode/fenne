@@ -54,10 +54,8 @@ export default function ListScreen() {
     <Page
       isTab
       title={t('tabs.list')}
-      buttons={[
-        { label: t('list:shopping'), onPress: () => router.push('/shopping') },
-        { label: t('list:add'), symbol: 'add', isMain: true, onPress: add },
-      ]}
+      buttons={[{ label: t('list:shopping'), onPress: () => router.push('/shopping') }]}
+      add={{ label: t('list:add'), onPress: add }}
       question={asked?.checked_at && asked.ask_pack ? <PackQuestion row={asked} /> : <NotificationQuestion />}
     >
       {(scroll) =>

@@ -1,13 +1,16 @@
 import { Link } from 'expo-router';
-import { useContext, useRef, useState, type ReactElement, type ReactNode } from 'react';
+import { useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { Platform, Pressable, StyleSheet, View, type GestureResponderEvent } from 'react-native';
 import ReanimatedSwipeable, { type SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
 import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
-import { CELL_RADIUS, INSET, PlaceContext } from '@/components/native/section';
+import { INSET, RowFrame } from '@/components/native/section';
+import { Strike } from '@/components/native/strike';
 import { SystemIcon, icons, type IconName } from '@/components/native/system-icon';
 import { Text } from '@/components/native/text';
 import { matchingParts } from '@/components/recipes/search';
 import type { Colors } from '@/constants/colors';
+import { axis, rowHeight } from '@/constants/design';
+import { useCheckProgress } from '@/hooks/use-check-progress';
 import { useLargeText } from '@/hooks/use-large-text';
 import { createStyles } from '@/hooks/use-styles';
 import { haptics } from '@/lib/haptics';
@@ -35,8 +38,9 @@ type Props = {
   detail?: string;
   /** Before the name: a check, a tile or a symbol. */
   leading?: ReactNode;
-  /** The width of `leading`, so that the line starts under the name. */
-  leadingWidth?: number;
+  /** Where the texts start, for a row without `leading` that stands under a mark, or in the Menu. */
+  start?: keyof typeof axis;
+  height?: keyof typeof rowHeight;
   /** At the end: a photo, a switch or a check. */
   trailing?: ReactNode;
   /** What a touch does, when the name does not say it. */
@@ -56,19 +60,38 @@ type Props = {
   onPress?: () => void;
 };
 
-/** A row of a card: a name and at most one value. */
+/** A name and at most one value. */
 export function Row({ actions = [], ...props }: Props) {
-  const styles = useStyles();
-  const { isFirst, isLast } = useContext(PlaceContext);
-  const corners = [styles.card, isFirst && styles.first, isLast && styles.last];
   const swiped = actions.filter(({ isInSwipe }) => isInSwipe);
-
-  const content = <Content {...props} actions={actions} hasLine={!isLast} />;
-  return <View style={corners}>{swiped.length ? <Swipe actions={swiped}>{content}</Swipe> : content}</View>;
+  const { leading, start = leading ? 'list' : undefined } = props;
+  const content = <Content {...props} actions={actions} />;
+  return (
+    <RowFrame lineStart={start && axis[start]}>
+      {swiped.length ? <Swipe actions={swiped}>{content}</Swipe> : content}
+    </RowFrame>
+  );
 }
 
-function Content({ hasLine, actions, ...props }: Props & { actions: RowAction[]; hasLine: boolean }) {
-  const { name, query, value, note, detail, leading, leadingWidth = 28, trailing, action, isLink, tone, isMuted, isChecked, isExpanded, role = 'checkbox', onPress } = props;
+function Content({ actions, ...props }: Props & { actions: RowAction[] }) {
+  const {
+    name,
+    query,
+    value,
+    note,
+    detail,
+    leading,
+    start = leading ? 'list' : undefined,
+    height = 'list',
+    trailing,
+    action,
+    isLink,
+    tone,
+    isMuted,
+    isChecked,
+    isExpanded,
+    role = 'checkbox',
+    onPress,
+  } = props;
   const styles = useStyles();
   const isLargeText = useLargeText();
   const direct = actions.filter((action) => action.onPress);
@@ -77,7 +100,7 @@ function Content({ hasLine, actions, ...props }: Props & { actions: RowAction[];
 
   const color: keyof Colors = tone ?? (isMuted ? 'labelMuted' : 'label');
   const amount = !!value && (
-    <Text color="labelMuted" style={isLargeText ? undefined : styles.value}>
+    <Text variant="subheadline" color="labelMuted" style={isLargeText ? undefined : styles.value}>
       {value}
     </Text>
   );
@@ -89,7 +112,9 @@ function Content({ hasLine, actions, ...props }: Props & { actions: RowAction[];
       accessibilityState={{ checked: isChecked, expanded: isExpanded }}
       accessibilityLabel={[name, value, note, detail, action].filter(Boolean).join(', ')}
       accessibilityActions={direct.map(({ label }) => ({ name: label, label }))}
-      onAccessibilityAction={({ nativeEvent }) => direct.find(({ label }) => label === nativeEvent.actionName)?.onPress?.()}
+      onAccessibilityAction={({ nativeEvent }) =>
+        direct.find(({ label }) => label === nativeEvent.actionName)?.onPress?.()
+      }
       disabled={!onPress && !actions.length}
       onPress={(event: GestureResponderEvent) => {
         // The menu needs a link around the row, but where the row leads is up to `onPress`.
@@ -103,34 +128,43 @@ function Content({ hasLine, actions, ...props }: Props & { actions: RowAction[];
       onPressOut={() => setIsPressed(false)}
       style={StyleSheet.flatten([styles.row, isPressed && !!onPress && styles.pressed])}
     >
-      {leading && <View style={{ minWidth: leadingWidth, alignItems: 'center' }}>{leading}</View>}
-      <View style={styles.main}>
+      {start && <View style={{ minWidth: axis[start] - INSET, alignItems: 'flex-start' }}>{leading}</View>}
+      <View style={[styles.main, { minHeight: rowHeight[height] + (note ? NOTE : 0) }]}>
         <View style={styles.texts}>
-          <Text color={color} numberOfLines={isLargeText ? undefined : 2}>
-            {query ? <Matching query={query}>{name}</Matching> : name}
-          </Text>
+          {isChecked === undefined || role === 'switch' ? (
+            <Text variant="headline" color={color} numberOfLines={isLargeText ? undefined : 2}>
+              {query ? <Matching query={query}>{name}</Matching> : name}
+            </Text>
+          ) : (
+            <Checked isMuted={isMuted} isStruck={isMuted && isChecked} numberOfLines={isLargeText ? undefined : 2}>
+              {name}
+            </Checked>
+          )}
           {!!note && (
-            <Text variant="subheadline" color="good" style={styles.note}>
+            <Text variant="footnote" color="good">
               {note}
             </Text>
           )}
           {!!detail && (
-            <Text variant="subheadline" color="labelMuted">
+            <Text variant="footnote" color="labelMuted">
               {detail}
             </Text>
           )}
           {isLargeText && amount}
         </View>
         {!isLargeText && amount}
-        {action && <Text color="tint">{action}</Text>}
+        {action && (
+          <Text variant="section" color="tint">
+            {action}
+          </Text>
+        )}
         {trailing}
-        {isLink && <SystemIcon of="chevron" size={14} color="labelFaint" weight="semibold" />}
+        {isLink && <SystemIcon of="chevron" size={18} color="labelFaint" />}
         {isExpanded !== undefined && (
           <View style={isExpanded && styles.expanded}>
-            <SystemIcon of="expand" size={14} color="labelFaint" weight="semibold" />
+            <SystemIcon of="expand" size={18} color="labelFaint" />
           </View>
         )}
-        {hasLine && <View style={styles.line} />}
       </View>
     </Pressable>
   );
@@ -138,14 +172,18 @@ function Content({ hasLine, actions, ...props }: Props & { actions: RowAction[];
   return actions.length && Platform.OS === 'ios' ? <Menu actions={actions}>{row}</Menu> : row;
 }
 
+type CheckedProps = { isMuted?: boolean; isStruck?: boolean; numberOfLines?: number; children: string };
+
+const Checked = ({ isStruck, ...props }: CheckedProps) => <Strike progress={useCheckProgress(!!isStruck)} {...props} />;
+
 const Matching = ({ query, children }: { query: string; children: string }) =>
   matchingParts(children, query).map(({ text, isMatch }, index) =>
     isMatch ? (
-      <Text key={index} variant="headline">
+      text
+    ) : (
+      <Text key={index} variant="headline" color="labelMuted">
         {text}
       </Text>
-    ) : (
-      text
     )
   );
 
@@ -198,9 +236,13 @@ function Swipe({ actions, children }: { actions: RowAction[]; children: ReactNod
                 swipe.current?.close();
                 onPress?.();
               }}
-              style={({ pressed }) => [styles.action, isDestructive && styles.destructive, pressed && styles.actionPressed]}
+              style={({ pressed }) => [
+                styles.action,
+                isDestructive && styles.destructive,
+                pressed && styles.actionPressed,
+              ]}
             >
-              <SystemIcon of={symbol} tint="#ffffff" weight="medium" />
+              <SystemIcon of={symbol} tint="#ffffff" />
               <Text variant="footnote" maxFontSizeMultiplier={1.2} numberOfLines={1} style={styles.actionLabel}>
                 {label}
               </Text>
@@ -230,20 +272,23 @@ function Actions({ progress, children }: { progress: SharedValue<number>; childr
   );
 }
 
+/** What a second line adds to the height of a row. */
+const NOTE = 12;
 const useStyles = createStyles((colors) => ({
-  card: { marginHorizontal: INSET, overflow: 'hidden', borderCurve: 'continuous', backgroundColor: colors.cell },
-  first: { borderTopLeftRadius: CELL_RADIUS, borderTopRightRadius: CELL_RADIUS },
-  last: { borderBottomLeftRadius: CELL_RADIUS, borderBottomRightRadius: CELL_RADIUS },
-  row: { flexDirection: 'row', gap: 14, paddingLeft: INSET, alignItems: 'center', backgroundColor: colors.cell },
+  row: { flexDirection: 'row', paddingLeft: INSET, alignItems: 'center', backgroundColor: colors.cell },
   pressed: { backgroundColor: colors.cellPressed },
-  main: { flex: 1, minHeight: 53, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 11, paddingRight: INSET },
-  texts: { flex: 1 },
+  main: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, paddingRight: INSET },
+  texts: { flex: 1, gap: 1 },
   expanded: { transform: [{ rotate: '180deg' }] },
-  note: { fontWeight: '600' },
   value: { maxWidth: '50%', textAlign: 'right' },
-  line: { position: 'absolute', left: 0, right: INSET, bottom: 0, height: StyleSheet.hairlineWidth * 2, backgroundColor: colors.separator },
   actions: { flexDirection: 'row' },
-  action: { width: ACTION_WIDTH, alignItems: 'center', justifyContent: 'center', gap: 2, backgroundColor: colors.neutralFill },
+  action: {
+    width: ACTION_WIDTH,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 2,
+    backgroundColor: colors.neutralFill,
+  },
   destructive: { backgroundColor: colors.destructiveFill },
   actionPressed: { opacity: 0.8 },
   actionLabel: { color: '#ffffff' },

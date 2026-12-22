@@ -31,10 +31,12 @@ export function DragHandle({ label, value, moves, onMoveUp, onMoveDown }: Props)
           { name: 'increment', label: moves.down },
           { name: 'decrement', label: moves.up },
         ]}
-        onAccessibilityAction={({ nativeEvent }) => (nativeEvent.actionName === 'increment' ? onMoveDown : onMoveUp)?.()}
+        onAccessibilityAction={({ nativeEvent }) =>
+          (nativeEvent.actionName === 'increment' ? onMoveDown : onMoveUp)?.()
+        }
         style={styles.handle}
       >
-        <SystemIcon of={{ ios: 'line.3.horizontal', android: 'drag_handle' }} color="labelFaint" />
+        <SystemIcon of="drag" color="labelFaint" />
       </View>
     </Handle>
   );

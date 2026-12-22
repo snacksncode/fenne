@@ -65,7 +65,7 @@ function Bar({ text, action }: { text: string; action?: { label: string; onPress
           }}
           style={({ pressed }) => [styles.action, pressed && styles.pressed]}
         >
-          <Text variant="subheadline" color="messageAction" style={styles.actionText}>
+          <Text variant="section" color="messageAction">
             {action.label}
           </Text>
         </Pressable>
@@ -78,11 +78,11 @@ const useStyles = createStyles((colors) => ({
   bar: {
     alignSelf: 'center',
     maxWidth: '100%',
-    minHeight: 44,
+    minHeight: 48,
     flexDirection: 'row',
     alignItems: 'center',
     paddingLeft: 18,
-    borderRadius: 22,
+    borderRadius: 24,
     borderCurve: 'continuous',
     backgroundColor: colors.message,
     boxShadow: '0 4px 16px #00000026',
@@ -91,5 +91,4 @@ const useStyles = createStyles((colors) => ({
   textAlone: { paddingRight: 18 },
   action: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 18 },
   pressed: { opacity: 0.6 },
-  actionText: { fontWeight: '600' },
 }));

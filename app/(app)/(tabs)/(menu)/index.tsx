@@ -84,7 +84,9 @@ export default function MenuScreen() {
               dragStart.current = nativeEvent.contentOffset.y;
               scrollOf.hold();
             }}
-            onScroll={({ nativeEvent }) => {
+            onScroll={(event) => {
+              const { nativeEvent } = event;
+              scroll.onScroll?.(event);
               scrollOf.keepTop(nativeEvent.contentOffset.y);
               const isPulled = dragStart.current < 0 && nativeEvent.contentOffset.y < dragStart.current - PULL;
               if (!hasPast && isPulled) showEarlier();

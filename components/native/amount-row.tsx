@@ -1,10 +1,11 @@
-import { useContext, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
-import { CELL_RADIUS, INSET, PlaceContext } from '@/components/native/section';
+import { Pressable, TextInput, View } from 'react-native';
+import { INSET, RowFrame } from '@/components/native/section';
 import { SystemIcon } from '@/components/native/system-icon';
 import { Text } from '@/components/native/text';
 import { amountText, parseAmount } from '@/components/products/amounts';
+import { type } from '@/constants/design';
 import { createStyles, useColors } from '@/hooks/use-styles';
 import { haptics } from '@/lib/haptics';
 
@@ -27,7 +28,6 @@ export function AmountRow({ label, value, unit, step, min = 0, onChange, onType 
   const { t, i18n } = useTranslation();
   const styles = useStyles();
   const colors = useColors();
-  const { isFirst, isLast } = useContext(PlaceContext);
   /** Only while it is being typed. */
   const [typed, setTyped] = useState<string | null>(null);
 
@@ -51,38 +51,46 @@ export function AmountRow({ label, value, unit, step, min = 0, onChange, onType 
       }}
       style={({ pressed }) => [styles.button, pressed && styles.pressed, isOff && styles.off]}
     >
-      <SystemIcon of={symbol} size={17} weight="medium" />
+      <SystemIcon of={symbol} size={20} />
     </Pressable>
   );
   return (
-    <View style={[styles.row, isFirst && styles.first, isLast && styles.last]}>
-      <Text style={styles.label}>{label}</Text>
-      <View style={styles.amount}>
-        <TextInput
-          accessibilityLabel={unit ? `${label}, ${unit}` : label}
-          value={typed ?? amountText(value, i18n.language)}
-          onChangeText={(text) => {
-            setTyped(text);
-            onType?.(text.trim() ? (parseAmount(text) ?? NaN) : null);
-          }}
-          onEndEditing={finish}
-          keyboardType="decimal-pad"
-          selectTextOnFocus
-          selectionColor={colors.primary}
-          style={styles.input}
-        />
-        {unit && <Text color="labelMuted">{unit}</Text>}
+    <RowFrame>
+      <View style={styles.row}>
+        <Text variant="headline" style={styles.label}>
+          {label}
+        </Text>
+        <View style={styles.amount}>
+          <TextInput
+            accessibilityLabel={unit ? `${label}, ${unit}` : label}
+            value={typed ?? amountText(value, i18n.language)}
+            onChangeText={(text) => {
+              setTyped(text);
+              onType?.(text.trim() ? (parseAmount(text) ?? NaN) : null);
+            }}
+            onEndEditing={finish}
+            keyboardType="decimal-pad"
+            selectTextOnFocus
+            selectionColor={colors.primary}
+            style={styles.input}
+          />
+          {unit && (
+            <Text variant="subheadline" color="labelMuted">
+              {unit}
+            </Text>
+          )}
+        </View>
+        <View style={styles.stepper}>
+          {button('less', t('less'), less, (value ?? 0) <= min)}
+          <View style={styles.divider} />
+          {button('add', t('more'), more, false)}
+        </View>
       </View>
-      <View style={styles.stepper}>
-        {button('less', t('less'), less, (value ?? 0) <= min)}
-        <View style={styles.divider} />
-        {button('add', t('more'), more, false)}
-      </View>
-      {!isLast && <View style={styles.line} />}
-    </View>
+    </RowFrame>
   );
 }
 
+const { lineHeight: _, ...font } = type.headline;
 const useStyles = createStyles((colors) => ({
   row: {
     minHeight: 60,
@@ -90,21 +98,23 @@ const useStyles = createStyles((colors) => ({
     flexWrap: 'wrap',
     alignItems: 'center',
     gap: 12,
-    marginHorizontal: INSET,
     paddingHorizontal: INSET,
     paddingVertical: 8,
-    borderCurve: 'continuous',
     backgroundColor: colors.cell,
   },
-  first: { borderTopLeftRadius: CELL_RADIUS, borderTopRightRadius: CELL_RADIUS },
-  last: { borderBottomLeftRadius: CELL_RADIUS, borderBottomRightRadius: CELL_RADIUS },
-  line: { position: 'absolute', left: INSET, right: INSET, bottom: 0, height: StyleSheet.hairlineWidth * 2, backgroundColor: colors.separator },
   label: { flexGrow: 1 },
   amount: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  input: { minWidth: 44, minHeight: 44, padding: 0, textAlign: 'right', fontSize: 17, fontWeight: '600', color: colors.label, fontVariant: ['tabular-nums'] },
-  stepper: { flexDirection: 'row', alignItems: 'center', borderRadius: 20, borderCurve: 'continuous', backgroundColor: colors.control, overflow: 'hidden' },
-  button: { width: 50, minHeight: 40, alignItems: 'center', justifyContent: 'center' },
+  input: { ...font, minWidth: 44, minHeight: 44, padding: 0, textAlign: 'right', color: colors.label },
+  stepper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: 22,
+    borderCurve: 'continuous',
+    backgroundColor: colors.control,
+    overflow: 'hidden',
+  },
+  button: { width: 50, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   pressed: { backgroundColor: colors.cellPressed },
   off: { opacity: 0.3 },
-  divider: { width: 1, height: 20, backgroundColor: colors.separator },
+  divider: { width: 1, height: 20, backgroundColor: colors.labelFaint, opacity: 0.4 },
 }));

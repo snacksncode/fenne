@@ -1,14 +1,13 @@
 import { TrueSheet } from '@lodev09/react-native-true-sheet';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import { ScrollView, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { SystemIcon, type IconName } from '@/components/native/system-icon';
+import { RoundButton } from '@/components/native/round-button';
 import { Text } from '@/components/native/text';
-import { Glass } from '@/components/ui/glass';
 import { MessageBar } from '@/components/ui/message-bar';
+import { FLOATING_MARGIN, MARGIN } from '@/constants/design';
 import { createStyles, SurfaceContext, useColors } from '@/hooks/use-styles';
-import { haptics } from '@/lib/haptics';
 import { useMessage } from '@/lib/message';
 import { SheetPresentedContext, useSheetSession } from '@/lib/sheet-context';
 
@@ -50,11 +49,11 @@ function SheetFrame({ title, save, children }: Props) {
   const header = (
     <View>
       <View style={styles.header}>
-        <CornerButton symbol="close" label={t('close')} onPress={() => void session.dismiss()} />
-        <Text variant="headline" accessibilityRole="header" numberOfLines={2} style={styles.title}>
+        <Text variant="title2" accessibilityRole="header" numberOfLines={2} style={styles.title}>
           {title}
         </Text>
-        {save ? <CornerButton symbol="check" isMain {...save} /> : <View style={styles.corner} />}
+        <RoundButton symbol="close" label={t('close')} onPress={() => void session.dismiss()} />
+        {save && <RoundButton symbol="check" isMain label={save.label} isBusy={save.isSaving} onPress={save.onPress} />}
       </View>
       {message !== earlier && (
         <View style={styles.message}>
@@ -89,43 +88,15 @@ function SheetFrame({ title, save, children }: Props) {
   );
 }
 
-type CornerProps = { symbol: IconName; label: string; isMain?: boolean; isSaving?: boolean; onPress: () => void };
-
-function CornerButton({ symbol, label, isMain, isSaving, onPress }: CornerProps) {
-  const styles = useStyles();
-  const colors = useColors();
-  const content = isSaving ? (
-    <ActivityIndicator color={colors.onPrimary} />
-  ) : (
-    <SystemIcon of={symbol} size={19} color={isMain ? 'onPrimary' : 'label'} weight="semibold" />
-  );
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ busy: isSaving }}
-      disabled={isSaving}
-      hitSlop={4}
-      onPress={() => {
-        haptics.tap();
-        onPress();
-      }}
-    >
-      {isMain ? (
-        <View style={[styles.corner, styles.main]}>{content}</View>
-      ) : (
-        <Glass isInteractive style={styles.corner}>
-          {content}
-        </Glass>
-      )}
-    </Pressable>
-  );
-}
-
-const useStyles = createStyles((colors) => ({
-  header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingTop: 16, paddingHorizontal: 16 },
-  title: { flex: 1, textAlign: 'center' },
-  corner: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
-  main: { backgroundColor: colors.primary },
+const useStyles = createStyles(() => ({
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingTop: 18,
+    paddingLeft: MARGIN,
+    paddingRight: FLOATING_MARGIN,
+  },
+  title: { flex: 1 },
   message: { paddingTop: 10, paddingHorizontal: 16 },
 }));
