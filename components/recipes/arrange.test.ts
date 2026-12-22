@@ -1,23 +1,17 @@
 /// <reference types="jest" />
-import { byLetter, byMatch, type Entry } from '@/components/recipes/arrange';
+import { byLetter, type Entry } from '@/components/recipes/arrange';
 import type { RecipeDTO } from '@/data/recipes';
 
 const recipe = (name: string) => ({ name }) as RecipeDTO;
-const shown = (entries: Entry[]) => entries.map((entry) => (entry.type === 'header' ? `[${entry.title}]` : entry.recipe.name));
+const shown = (entries: Entry[]) => entries.map(({ recipe, letter }) => (letter ? `${letter}: ${recipe.name}` : recipe.name));
 
-it('puts many recipes under letters in the order of the language', () => {
+it('puts letters next to the first of many recipes, in the order of the language', () => {
   const others = Array.from({ length: 11 }, (_, index) => recipe(`Zupa ${index + 10}`));
   const entries = shown(byLetter([...others, recipe('śledzie'), recipe('Łazanki'), recipe('Leczo'), recipe('3 sery')], 'pl'));
-  expect(entries.slice(0, 7)).toEqual(['[L]', 'Leczo', '[Ł]', 'Łazanki', '[Ś]', 'śledzie', '[Z]']);
-  expect(entries.slice(-2)).toEqual(['[#]', '3 sery']);
+  expect(entries.slice(0, 5)).toEqual(['L: Leczo', 'Ł: Łazanki', 'Ś: śledzie', 'Z: Zupa 10', 'Zupa 11']);
+  expect(entries.at(-1)).toBe('#: 3 sery');
 });
 
-it('leaves a few recipes on one card', () => {
+it('leaves a few recipes without letters', () => {
   expect(shown(byLetter([recipe('Pizza'), recipe('Leczo')], 'pl'))).toEqual(['Leczo', 'Pizza']);
-});
-
-it('separates recipes found by an ingredient', () => {
-  const found = [{ recipe: recipe('Lasagne'), ingredients: ['Ser'] }, { recipe: recipe('Sernik'), ingredients: [] }];
-  expect(shown(byMatch(found, 'Składnik'))).toEqual(['Sernik', '[Składnik]', 'Lasagne']);
-  expect(shown(byMatch(found.slice(1), 'Składnik'))).toEqual(['Sernik']);
 });

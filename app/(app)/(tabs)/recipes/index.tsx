@@ -1,28 +1,24 @@
-import { FlashList, type FlashListRef } from '@shopify/flash-list';
+import { FlashList } from '@shopify/flash-list';
 import { useRouter } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform, ScrollView } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ScrollView, View } from 'react-native';
 import { Page } from '@/components/native/page';
-import { Row } from '@/components/native/row';
-import { Placed, Section, SectionHeader } from '@/components/native/section';
+import { Placed } from '@/components/native/section';
 import { Empty, Pending } from '@/components/native/states';
-import { byLetter, byMatch, type Entry } from '@/components/recipes/arrange';
+import { byLetter } from '@/components/recipes/arrange';
 import { useRecipeFilters, type RecipeFilter } from '@/components/recipes/filters';
+import { FoundRecipes } from '@/components/recipes/found-recipes';
 import { RecipeRow } from '@/components/recipes/recipe-row';
-import { useRecipeSearch } from '@/components/recipes/search';
+import { GROUP_SPACE } from '@/constants/design';
 import { useRecipes, type RecipeDTO } from '@/data/recipes';
 
 const NONE: RecipeDTO[] = [];
-/** The height of the navigation bar while searching. */
-const BAR = 54;
 
+/** The cookbook of the household. */
 export default function RecipesScreen() {
   const { t, i18n } = useTranslation(['recipes', 'common']);
   const router = useRouter();
-  const insets = useSafeAreaInsets();
-  const list = useRef<FlashListRef<Entry>>(null);
   const [chosen, setChosen] = useState<RecipeFilter>('all');
   const [query, setQuery] = useState('');
 
@@ -30,30 +26,24 @@ export default function RecipesScreen() {
   const { filters, only } = useRecipeFilters(recipes.data ?? NONE);
   const filter = filters.find(({ value }) => value === chosen) ?? filters[0];
   const shown = only(filter.value);
-  const search = useRecipeSearch(shown);
-  const typed = query.trim();
-  const entries = typed ? byMatch(search(query), t('with_ingredient')) : byLetter(shown, i18n.language);
-
-  const create = (name?: string) => router.push({ pathname: '/new-recipe', params: name ? { name } : {} });
-  const find = (text: string) => {
-    setQuery(text);
-    // Other results start from the top, which on iOS is under the bar.
-    const top = Platform.OS === 'ios' ? -(insets.top + BAR) : 0;
-    list.current?.scrollToOffset({ offset: top, animated: false });
-  };
+  const entries = byLetter(shown, i18n.language);
 
   return (
     <Page
       isTab
       title={filter.value === 'all' ? t('common:tabs.recipes') : filter.label}
-      search={{ placeholder: t('search'), onChange: find }}
-      add={{ label: t('new'), onPress: () => create() }}
-      buttons={[
-        ...(filters.length > 1
+      search={{
+        placeholder: t('search'),
+        onChange: setQuery,
+        results: !!query.trim() && <FoundRecipes recipes={shown} query={query} />,
+      }}
+      add={{ label: t('new'), onPress: () => router.push('/new-recipe') }}
+      buttons={
+        filters.length > 1
           ? [
               {
                 label: t('filters'),
-                symbol: 'more' as const,
+                symbol: 'more',
                 items: filters.map(({ value, label }) => ({
                   label,
                   isOn: value === filter.value,
@@ -61,8 +51,8 @@ export default function RecipesScreen() {
                 })),
               },
             ]
-          : []),
-      ]}
+          : []
+      }
     >
       {(scroll) =>
         !recipes.data ? (
@@ -72,33 +62,20 @@ export default function RecipesScreen() {
         ) : (
           <FlashList
             {...scroll}
-            // Another filter and the end of a search start from the top, with the large title.
-            key={typed ? 'found' : filter.value}
-            ref={list}
+            // Another filter starts from the top.
+            key={filter.value}
             data={entries}
-            automaticallyAdjustKeyboardInsets
             maintainVisibleContentPosition={{ disabled: true }}
-            keyExtractor={(entry) => (entry.type === 'header' ? entry.title : String(entry.recipe.id))}
-            getItemType={({ type }) => type}
-            renderItem={({ item: entry, index }) =>
-              entry.type === 'header' ? (
-                <SectionHeader title={entry.title} />
-              ) : (
-                <Placed isFirst={entries[index - 1]?.type !== 'recipe'} isLast={entries[index + 1]?.type !== 'recipe'}>
+            keyExtractor={({ recipe }) => String(recipe.id)}
+            renderItem={({ item: { recipe, letter }, index }) => (
+              <View style={!!letter && index > 0 && { paddingTop: GROUP_SPACE }}>
+                <Placed isFirst={!!letter || index === 0} isLast={index === entries.length - 1 || !!entries[index + 1].letter}>
                   {/* The key keeps a reused row from showing the swipe of the previous one. */}
-                  <RecipeRow key={entry.recipe.id} recipe={entry.recipe} query={query} />
+                  <RecipeRow key={recipe.id} recipe={recipe} letter={letter} />
                 </Placed>
-              )
-            }
-            ListEmptyComponent={
-              typed ? (
-                <Section>
-                  <Row name={t('create', { name: typed })} tone="tint" onPress={() => create(typed)} />
-                </Section>
-              ) : (
-                <Empty symbol="recipe" text={t('empty')} action={{ label: t('new'), onPress: () => create() }} />
-              )
-            }
+              </View>
+            )}
+            ListEmptyComponent={<Empty text={t('empty')} />}
           />
         )
       }
