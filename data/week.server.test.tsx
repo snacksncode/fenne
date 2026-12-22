@@ -336,7 +336,8 @@ onServer('a week with the server', () => {
   it('cooks a past meal and suggests recipes', async () => {
     await run(() => screen.setStock(productId('jajka'), { amount: 10, unit: 'szt.' }));
     const scrambled = screen.recipes!.find(({ name }) => name === 'Jajecznica')!;
-    const past = await run(() => screen.createMeal.mutateAsync({ name: scrambled.name, date: inDays(-1), category: 'breakfast', recipe_id: scrambled.id }));
+    // A day at home ends in the small hours, so soon after midnight yesterday's meal is not over yet.
+    const past = await run(() => screen.createMeal.mutateAsync({ name: scrambled.name, date: inDays(-2), category: 'breakfast', recipe_id: scrambled.id }));
     const history = await api.get<home.MovementDTO[]>(`/products/${productId('jajka')}/movements`);
     expect(history.find(({ kind }) => kind === 'cook')).toMatchObject({ amount: 4, meal: { id: past.id }, request_id: null });
     expect(history.find(({ kind }) => kind === 'set')?.request_id).toEqual(expect.any(String));
