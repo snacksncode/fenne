@@ -1,10 +1,11 @@
 import { Stack, useNavigation, useRouter } from 'expo-router';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useHeaderHeight } from 'expo-router/react-navigation';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, StyleSheet } from 'react-native';
+import { Platform, ScrollView, StyleSheet, View, type TextInputInstance } from 'react-native';
 import { KeyboardStickyView } from 'react-native-keyboard-controller';
-import type { SearchBarCommands } from 'react-native-screens';
 import { PageButtons } from '@/components/native/page';
+import { SearchField } from '@/components/native/search-field';
 import { MessageBar } from '@/components/ui/message-bar';
 import { useKeyboardOpen } from '@/hooks/use-keyboard-open';
 
@@ -22,28 +23,20 @@ type Props = {
 };
 
 /**
- * A modal screen for finding things and adding one after another, with the system's search. Its route has
- * `presentation: 'modal'` in `app/(app)/_layout.tsx`. An empty `query` also clears the field and leaves the keyboard open.
+ * A modal screen for finding things and adding one after another, with one way out. Its route has
+ * `presentation: 'modal'` in `app/(app)/_layout.tsx`.
  */
 export function SearchPage({ title, placeholder, query, onQueryChange, onSubmit, isOnePick = false, children }: Props) {
   const { t } = useTranslation();
   const router = useRouter();
   const { isKeyboardOpen } = useKeyboardOpen();
-  const bar = useRef<SearchBarCommands>(null);
-  useEffect(() => {
-    if (!query) bar.current?.clearText();
-  }, [query]);
+  const field = useRef<TextInputInstance>(null);
   // The system ignores the focus before the screen has slid in.
   const navigation = useNavigation();
-  const [initialQuery] = useState(query);
-  useEffect(
-    () =>
-      navigation.addListener('transitionEnd' as never, () => {
-        if (initialQuery) bar.current?.setText(initialQuery);
-        bar.current?.focus();
-      }),
-    [navigation, initialQuery]
-  );
+  useEffect(() => navigation.addListener('transitionEnd' as never, () => field.current?.focus()), [navigation]);
+  const headerHeight = useHeaderHeight();
+  // On iOS the content goes under the bar.
+  const top = Platform.OS === 'ios' ? headerHeight : 0;
   return (
     <>
       <Stack.Screen options={{ title }} />
@@ -51,29 +44,16 @@ export function SearchPage({ title, placeholder, query, onQueryChange, onSubmit,
         left={isOnePick ? [{ label: t('close'), symbol: 'close', onPress: () => router.back() }] : []}
         right={isOnePick ? [] : [{ label: t('close'), symbol: 'check', isMain: true, onPress: () => router.back() }]}
       />
-      <Stack.SearchBar
-        ref={bar}
-        placeholder={placeholder}
-        autoCapitalize="none"
-        placement="stacked"
-        hideNavigationBar={false}
-        hideWhenScrolling={false}
-        obscureBackground={false}
-        onChangeText={({ nativeEvent }) => onQueryChange(nativeEvent.text)}
-        onCancelButtonPress={() => onQueryChange('')}
-        onSearchButtonPress={() => {
-          onSubmit?.();
-          // The key closes the keyboard, but there may be more to write.
-          bar.current?.focus();
-        }}
-      />
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingBottom: isKeyboardOpen ? 380 : 32 }}
+        contentContainerStyle={{ paddingTop: FIELD_SPACE, paddingBottom: isKeyboardOpen ? 380 : 32 }}
       >
         {children}
       </ScrollView>
+      <View pointerEvents="box-none" style={[styles.field, { top }]}>
+        <SearchField ref={field} placeholder={placeholder} value={query} onChange={onQueryChange} onSubmit={onSubmit} />
+      </View>
       <KeyboardStickyView offset={{ closed: -32, opened: -12 }} pointerEvents="box-none" style={styles.message}>
         <MessageBar />
       </KeyboardStickyView>
@@ -81,4 +61,8 @@ export function SearchPage({ title, placeholder, query, onQueryChange, onSubmit,
   );
 }
 
-const styles = StyleSheet.create({ message: { position: 'absolute', left: 20, right: 20, bottom: 0 } });
+const FIELD_SPACE = 48;
+const styles = StyleSheet.create({
+  field: { position: 'absolute', left: 0, right: 0 },
+  message: { position: 'absolute', left: 20, right: 20, bottom: 0 },
+});

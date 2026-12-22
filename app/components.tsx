@@ -13,7 +13,7 @@ import {
 } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
-import { Calendar } from '@/components/calendar/calendar';
+import { Calendar } from '@/components/native/calendar';
 import { ProductSearch, type ProductChoice } from '@/components/product-search/product-search';
 import { RecipePicker } from '@/components/recipe-picker/recipe-picker';
 import { AddBar } from '@/components/ui/add-bar';
@@ -272,7 +272,7 @@ function CalendarSheet() {
         selected={selected}
         onSelect={setSelected}
         min="2026-12-05"
-        meals={{ '2026-12-19': 1, '2026-12-22': 2, '2026-12-23': 3, '2026-12-24': 5 }}
+        marks={{ '2026-12-19': '1 danie', '2026-12-22': '2 dania', '2026-12-24': '5 dań' }}
       />
     </Sheet>
   );

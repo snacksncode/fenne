@@ -13,6 +13,7 @@ export const icons = {
   checked: { ios: 'checkmark.circle.fill', android: 'check_circle' },
   unchecked: { ios: 'circle', android: 'circle' },
   close: { ios: 'xmark', android: 'close' },
+  clear: { ios: 'xmark.circle.fill', android: 'cancel' },
   chevron: { ios: 'chevron.forward', android: 'chevron_right' },
   more: { ios: 'ellipsis', android: 'more_horiz' },
   account: { ios: 'person.crop.circle', android: 'person' },

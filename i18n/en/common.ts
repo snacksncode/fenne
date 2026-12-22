@@ -19,6 +19,7 @@ export default {
   how_it_works: 'How it works',
   back: 'Back',
   close: 'Close',
+  clear: 'Clear',
   undo: 'Undo',
   ok: 'OK',
   try_again: 'Try again',

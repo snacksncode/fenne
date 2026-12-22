@@ -6,6 +6,7 @@ import { Sheet } from '@/components/native/sheet';
 import { Pending } from '@/components/native/states';
 import { mealsAheadQuery } from '@/data/meals';
 import { useShopping, useShoppingChanges } from '@/data/shopping';
+import { useMealMarks } from '@/hooks/use-meal-marks';
 import { useToday } from '@/hooks/use-today';
 import { useSheets } from '@/lib/sheet-context';
 
@@ -18,16 +19,17 @@ export function DaySheet() {
   const { setUntil } = useShoppingChanges();
   const meals = useQuery(mealsAheadQuery(today));
   const [month, setMonth] = useState(until ?? today);
-  const planned = meals.data?.map(({ date }) => date).sort();
+  const marks = useMealMarks(meals.data);
+  const planned = Object.keys(marks).sort();
   return (
     <Sheet title={t('until_when')}>
-      {planned ? (
+      {meals.data ? (
         <Calendar
           month={month}
           onMonthChange={setMonth}
           from={today}
           selected={until ?? undefined}
-          marked={planned}
+          marks={marks}
           min={today}
           max={planned.at(-1) ?? today}
           onSelect={(day) => {

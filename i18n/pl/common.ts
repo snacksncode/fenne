@@ -24,6 +24,7 @@ export default {
   how_it_works: 'Jak to działa',
   back: 'Wróć',
   close: 'Zamknij',
+  clear: 'Wyczyść',
   undo: 'Cofnij',
   ok: 'OK',
   try_again: 'Spróbuj ponownie',
