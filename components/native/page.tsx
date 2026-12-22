@@ -47,6 +47,8 @@ type Props = {
   title: string;
   /** One of the tabs: a large title and the way to the account. Other screens have a small title and the way back. */
   isTab?: boolean;
+  /** The content already shows the title, larger. */
+  isTitleInside?: boolean;
   /** On the right of the navigation bar, the main one last. */
   buttons?: PageButton[];
   search?: { placeholder: string; onChange: (query: string) => void };
@@ -57,7 +59,7 @@ type Props = {
 };
 
 /** Every screen, with the navigation bar of the system. */
-export function Page({ title, isTab = false, buttons = [], search, question, children }: Props) {
+export function Page({ title, isTab = false, isTitleInside = false, buttons = [], search, question, children }: Props) {
   const { t } = useTranslation();
   const router = useRouter();
   const styles = useStyles();
@@ -80,7 +82,7 @@ export function Page({ title, isTab = false, buttons = [], search, question, chi
 
   return (
     <>
-      <Stack.Screen options={{ title, headerLargeTitleEnabled: isTab, headerBackVisible: true }} />
+      <Stack.Screen options={{ title: isTitleInside ? '' : title, headerLargeTitleEnabled: isTab, headerBackVisible: true }} />
       <PageButtons left={left} right={buttons} />
       {search && (
         <Stack.SearchBar

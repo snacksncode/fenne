@@ -18,10 +18,12 @@ type Props = {
   min?: number;
   /** After each step and after typing. */
   onChange: (value: number) => void;
+  /** With every letter, for a sheet that saves with its check. Empty for no number, `NaN` for a wrong one. */
+  onType?: (value: number | null) => void;
 };
 
 /** A row with a number that can be typed and the system's pair of buttons, less and more. */
-export function AmountRow({ label, value, unit, step, min = 0, onChange }: Props) {
+export function AmountRow({ label, value, unit, step, min = 0, onChange, onType }: Props) {
   const { t, i18n } = useTranslation();
   const styles = useStyles();
   const colors = useColors();
@@ -59,7 +61,10 @@ export function AmountRow({ label, value, unit, step, min = 0, onChange }: Props
         <TextInput
           accessibilityLabel={unit ? `${label}, ${unit}` : label}
           value={typed ?? amountText(value, i18n.language)}
-          onChangeText={setTyped}
+          onChangeText={(text) => {
+            setTyped(text);
+            onType?.(text.trim() ? (parseAmount(text) ?? NaN) : null);
+          }}
           onEndEditing={finish}
           keyboardType="decimal-pad"
           selectTextOnFocus

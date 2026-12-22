@@ -37,13 +37,16 @@ type Props = {
   leadingWidth?: number;
   /** At the end: a photo, a switch or a check. */
   trailing?: ReactNode;
+  /** What a touch does, when the name does not say it. */
+  action?: string;
   /** Leads further, so it gets an arrow. */
   isLink?: boolean;
   /** The row is a button: `tint` for an ordinary one, `destructive` for removing. */
   tone?: 'tint' | 'destructive';
   isMuted?: boolean;
-  /** Makes the row a checkbox. */
+  /** Makes the row a checkbox or, with `role`, a switch. */
   isChecked?: boolean;
+  role?: 'checkbox' | 'switch';
   /** The menu after holding the row. The same things have to be possible in what the row opens. */
   actions?: RowAction[];
   onPress?: () => void;
@@ -61,7 +64,7 @@ export function Row({ actions = [], ...props }: Props) {
 }
 
 function Content({ hasLine, actions, ...props }: Props & { actions: RowAction[]; hasLine: boolean }) {
-  const { name, query, value, note, leading, leadingWidth = 28, trailing, isLink, tone, isMuted, isChecked, onPress } = props;
+  const { name, query, value, note, leading, leadingWidth = 28, trailing, action, isLink, tone, isMuted, isChecked, role = 'checkbox', onPress } = props;
   const styles = useStyles();
   const isLargeText = useLargeText();
   const direct = actions.filter((action) => action.onPress);
@@ -78,9 +81,9 @@ function Content({ hasLine, actions, ...props }: Props & { actions: RowAction[];
     <Pressable
       accessible
       // Stronger than the role of the link that the menu needs.
-      role={isChecked === undefined ? (onPress ? 'button' : undefined) : 'checkbox'}
+      role={isChecked === undefined ? (onPress ? 'button' : undefined) : role}
       accessibilityState={isChecked === undefined ? undefined : { checked: isChecked }}
-      accessibilityLabel={[name, value, note].filter(Boolean).join(', ')}
+      accessibilityLabel={[name, value, note, action].filter(Boolean).join(', ')}
       accessibilityActions={direct.map(({ label }) => ({ name: label, label }))}
       onAccessibilityAction={({ nativeEvent }) => direct.find(({ label }) => label === nativeEvent.actionName)?.onPress?.()}
       disabled={!onPress && !actions.length}
@@ -110,6 +113,7 @@ function Content({ hasLine, actions, ...props }: Props & { actions: RowAction[];
           {isLargeText && amount}
         </View>
         {!isLargeText && amount}
+        {action && <Text color="tint">{action}</Text>}
         {trailing}
         {isLink && <SystemIcon of="chevron" size={14} color="labelFaint" weight="semibold" />}
         {hasLine && <View style={styles.line} />}
