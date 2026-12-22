@@ -7,6 +7,7 @@ export default {
   filter_frozen: 'Zamrożone',
   filter_remind: 'Przypomnij',
   frozen: 'Zamrożone',
+  in_freezer: '{{unit}} w zamrażarce',
 
 
 

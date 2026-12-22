@@ -102,7 +102,7 @@ export function AmountDial({
   const isUnknown = shown === null && typed === null;
   return (
     <View style={styles.dial}>
-      {hasButtons && <StepButton symbol="less" label={t('less')} isOff={(shown ?? 0) <= min} onStep={() => move(-1)} />}
+      {hasButtons && <StepButton symbol="less" label={`${label}: ${t('less')}`} isOff={(shown ?? 0) <= min} onStep={() => move(-1)} />}
       <Pressable accessible={false} onPress={() => field.current?.focus()} style={styles.amount}>
         <TextInput
           ref={field}
@@ -131,7 +131,7 @@ export function AmountDial({
           {error || (isUnknown ? t('write_amount') : unit)}
         </Text>
       </Pressable>
-      {hasButtons && <StepButton symbol="add" label={t('more')} onStep={() => move(1)} />}
+      {hasButtons && <StepButton symbol="add" label={`${label}: ${t('more')}`} onStep={() => move(1)} />}
     </View>
   );
 }

@@ -33,5 +33,6 @@ export function rowQuantity(row: ListItemDTO, amounts: Pick<ReturnType<typeof us
   const needed = Math.ceil(row.needed_amount ?? 0);
   if (needed > 1 && row.unit === 'szt.') return together(`${needed} ${pieces}`);
   if (needed && row.unit !== 'szt.') return together(amounts.estimate(needed, { unit: row.unit, pack_size: null }));
-  return Object.entries(row.loose).map(([measure, count]) => together(amounts.format(count, measure))).join(', ');
+  const inWords = (measure: string, count: number) => (measure !== 'szt.' ? amounts.format(count, measure) : count === 1 ? '' : `${count} ${pieces}`);
+  return Object.entries(row.loose).map(([measure, count]) => together(inWords(measure, count))).filter(Boolean).join(', ');
 }
