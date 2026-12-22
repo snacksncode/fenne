@@ -1,7 +1,7 @@
 import { Redirect, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Pending } from '@/components/native/states';
-import { FormPage } from '@/components/recipes/form-page';
+import { FormPage } from '@/components/native/form-page';
 import { RecipeForm } from '@/components/recipes/recipe-form';
 import { useRecipe } from '@/data/recipes';
 

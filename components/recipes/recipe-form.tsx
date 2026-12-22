@@ -13,7 +13,7 @@ import { SwitchRow } from '@/components/native/switch-row';
 import { SystemIcon } from '@/components/native/system-icon';
 import { useAttempt } from '@/components/products/use-changes';
 import { addingAtom } from '@/components/recipes/adding';
-import { FormPage } from '@/components/recipes/form-page';
+import { FormPage } from '@/components/native/form-page';
 import { IngredientsEditor, type EditedIngredient } from '@/components/recipes/ingredients-editor';
 import { NotesEditor, NotesToolbar, type NotesFormat } from '@/components/recipes/notes-editor';
 import { RecipePhoto } from '@/components/recipes/recipe-photo';
