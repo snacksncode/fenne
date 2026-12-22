@@ -35,6 +35,7 @@ export const icons = {
   home: { ios: 'house', android: 'home' },
   reminder: { ios: 'bell', android: 'notifications' },
   all: { ios: 'square.grid.2x2', android: 'grid_view' },
+  recipe: { ios: 'book', android: 'menu_book' },
 } satisfies Record<string, Name>;
 
 export type IconName = keyof typeof icons;

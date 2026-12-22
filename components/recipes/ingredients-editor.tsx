@@ -1,17 +1,14 @@
-import { GripVertical, Trash2 } from 'lucide-react-native';
 import { useCallback, useEffect, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
-import ReanimatedSwipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
 import { useAnimatedRef } from 'react-native-reanimated';
 import Sortable, { useCustomHandleContext, useIsInPortalOutlet, useItemContext } from 'react-native-sortables';
 import { scheduleOnUI } from 'react-native-worklets';
+import { Row } from '@/components/native/row';
+import { Placed } from '@/components/native/section';
+import { SystemIcon } from '@/components/native/system-icon';
 import { useAmounts } from '@/components/products/amounts';
-import { Icon } from '@/components/ui/icon';
-import { ListRow } from '@/components/ui/list-row';
-import { Touchable } from '@/components/ui/touchable';
-import { GUTTER, radius } from '@/constants/layout';
 import { createStyles } from '@/hooks/use-styles';
 import { haptics } from '@/lib/haptics';
 import type { DraftIngredient } from '@/lib/recipe-draft';
@@ -25,7 +22,7 @@ type Props = {
   onReorder: (ingredients: EditedIngredient[]) => void;
 };
 
-/** Touch to change, swipe to remove and drag by the handle to move. */
+/** The beginning of a card, like a list being edited in iOS: minus on the left, the handle on the right. */
 export function IngredientsEditor({ ingredients, onEdit, onRemove, onReorder }: Props) {
   const { t } = useTranslation('recipes');
   const styles = useStyles();
@@ -48,25 +45,26 @@ export function IngredientsEditor({ ingredients, onEdit, onRemove, onReorder }: 
       onDragStart={haptics.select}
       onDragEnd={({ data }) => onReorder(data)}
       renderItem={({ item, index }) => {
-        const name = item.label ?? item.name;
+        const name = (item.label ?? item.name).trim();
         return (
-          <ReanimatedSwipeable
-            friction={1.5}
-            rightThreshold={35}
-            overshootFriction={8}
-            renderRightActions={() => (
-              // The sheet has the same.
-              <View style={styles.actions} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-                <Touchable accessibilityLabel={t('remove')} onPress={() => onRemove(item)} style={styles.remove}>
-                  <Icon of={Trash2} size={22} color="onText" />
-                </Touchable>
-              </View>
-            )}
-            childrenContainerStyle={styles.row}
-          >
-            <View style={styles.main}>
-              <ListRow name={name} amount={format(item.quantity, item.unit)} onPress={() => onEdit(item)} />
-            </View>
+          <Placed isFirst={index === 0} isLast={false}>
+            <Row
+              name={name}
+              value={format(item.quantity, item.unit)}
+              leading={<SystemIcon of={{ ios: 'minus.circle.fill', android: 'do_not_disturb_on' }} size={22} color="destructiveFill" />}
+              trailing={<View style={styles.handleSpace} />}
+              onPress={() => onEdit(item)}
+            />
+            {/* Over the row and not in it, so that a screen reader finds them too. */}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('remove_named', { name })}
+              onPress={() => {
+                haptics.tap();
+                onRemove(item);
+              }}
+              style={styles.remove}
+            />
             <DragHandle>
               <View
                 accessible
@@ -82,10 +80,10 @@ export function IngredientsEditor({ ingredients, onEdit, onRemove, onReorder }: 
                 }}
                 style={styles.handle}
               >
-                <Icon of={GripVertical} size={22} color="outline" />
+                <SystemIcon of={{ ios: 'line.3.horizontal', android: 'drag_handle' }} color="labelFaint" />
               </View>
             </DragHandle>
-          </ReanimatedSwipeable>
+          </Placed>
         );
       }}
     />
@@ -94,6 +92,7 @@ export function IngredientsEditor({ ingredients, onEdit, onRemove, onReorder }: 
 
 /** Like `Sortable.Handle`, which in 1.9 starts a worklet during render and breaks with the React Compiler. */
 function DragHandle({ children }: { children: ReactNode }) {
+  const styles = useStyles();
   const isTeleported = useIsInPortalOutlet();
   const { registerHandle, updateActiveHandleMeasurements } = useCustomHandleContext()!;
   const { gesture, isActive, itemKey } = useItemContext();
@@ -104,27 +103,20 @@ function DragHandle({ children }: { children: ReactNode }) {
     if (isActive.get()) updateActiveHandleMeasurements(itemKey);
   }, [isActive, itemKey, updateActiveHandleMeasurements]);
 
-  if (isTeleported) return <View>{children}</View>;
+  if (isTeleported) return <View style={styles.handlePlace}>{children}</View>;
   return (
     <GestureDetector gesture={gesture.enabled(true)} userSelect="none">
-      <View collapsable={false} ref={handle} onLayout={() => scheduleOnUI(measure)}>
+      <View collapsable={false} ref={handle} onLayout={() => scheduleOnUI(measure)} style={styles.handlePlace}>
         {children}
       </View>
     </GestureDetector>
   );
 }
 
-const useStyles = createStyles((colors) => ({
-  row: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.background },
-  main: { flex: 1 },
-  handle: { width: 48, height: 48, marginRight: GUTTER - 13, alignItems: 'center', justifyContent: 'center' },
-  actions: { paddingVertical: 4, paddingHorizontal: 8 },
-  remove: {
-    flex: 1,
-    width: 72,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radius.row,
-    backgroundColor: colors.danger,
-  },
+// Measured from the edge of the screen, with the margin of the card.
+const useStyles = createStyles(() => ({
+  remove: { position: 'absolute', top: 0, bottom: 0, left: 20, width: 58 },
+  handleSpace: { width: 24 },
+  handlePlace: { position: 'absolute', top: 0, bottom: 0, right: 20, width: 58 },
+  handle: { flex: 1, alignItems: 'center', justifyContent: 'center' },
 }));

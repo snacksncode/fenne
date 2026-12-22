@@ -1,40 +1,35 @@
-import type { ReactNode } from 'react';
-import { View } from 'react-native';
-import { Highlighted } from '@/components/recipes/highlighted';
-import { createStyles } from '@/hooks/use-styles';
+import { useRouter } from 'expo-router';
+import { useTranslation } from 'react-i18next';
+import { StyleSheet } from 'react-native';
+import { Row } from '@/components/native/row';
+import { RecipePhoto } from '@/components/recipes/recipe-photo';
+import { useRemoveRecipe } from '@/components/recipes/use-remove-recipe';
+import type { RecipeDTO } from '@/data/recipes';
+import { useSheets } from '@/lib/sheet-context';
 
-/** The side of a photo in a row. */
-export const ROW_PHOTO = 52;
-
-type Props = {
-  name: string;
-  /** What was typed, to stand out in the name. */
-  query: string;
-  /** The second line. */
-  children?: ReactNode;
-  photo?: ReactNode;
-  /** After the photo, e.g. a plus. */
-  trailing?: ReactNode;
-};
-
-/** The content of a row with a recipe: texts from the left and its photo on the right, always equally high. */
-export function RecipeRow({ name, query, children, photo, trailing }: Props) {
-  const styles = useStyles();
+/** A recipe among others: its name and its photo, if there is one. */
+export function RecipeRow({ recipe, query }: { recipe: RecipeDTO; query: string }) {
+  const { t } = useTranslation('recipes');
+  const router = useRouter();
+  const { present } = useSheets();
+  const remove = useRemoveRecipe();
+  const { id, name } = recipe;
   return (
-    <View style={styles.row}>
-      <View style={styles.texts}>
-        <Highlighted variant="name" numberOfLines={1} query={query}>
-          {name}
-        </Highlighted>
-        {children}
-      </View>
-      {photo}
-      {trailing}
-    </View>
+    <Row
+      name={name.trim()}
+      query={query}
+      trailing={recipe.photo_id !== null && <RecipePhoto recipe={recipe} style={styles.photo} />}
+      actions={[
+        { label: t('to_menu'), symbol: 'calendar', isInSwipe: true, onPress: () => void present('recipe-plan', { data: { recipe } }) },
+        { label: t('change'), symbol: 'edit', onPress: () => router.push({ pathname: '/edit-recipe/[id]', params: { id } }) },
+        { label: t('remove'), symbol: 'trash', isInSwipe: true, isDestructive: true, onPress: () => void remove(recipe) },
+      ]}
+      onPress={() => router.push({ pathname: '/recipe/[id]', params: { id } })}
+    />
   );
 }
 
-const useStyles = createStyles(() => ({
-  row: { flex: 1, minHeight: 68, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  texts: { flex: 1, gap: 2 },
-}));
+const styles = StyleSheet.create({
+  // Taller than the text, but the row stays as high as the ones without a photo.
+  photo: { width: 41, height: 41, marginVertical: -8, borderRadius: 10 },
+});

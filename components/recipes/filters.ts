@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { capitalize, sortBy } from 'remeda';
+import { capitalize } from 'remeda';
 import { isSpice, useKitchen } from '@/components/recipes/kitchen';
 import type { MealCategory, RecipeDTO } from '@/data/recipes';
 
@@ -13,14 +13,14 @@ export function useRecipeFilters(recipes: RecipeDTO[]) {
   const { t } = useTranslation(['recipes', 'meals']);
   const { missing } = useKitchen();
 
-  const share = (recipe: RecipeDTO) => {
+  const isAtHome = (recipe: RecipeDTO) => {
     const count = recipe.ingredients.filter((ingredient) => !isSpice(ingredient)).length;
-    return count ? 1 - missing(recipe) / count : 0;
+    return count > 0 && 1 - missing(recipe) / count >= MOST_AT_HOME;
   };
   const only = (filter: RecipeFilter) => {
     if (filter === 'all') return recipes;
     if (filter === 'quick') return recipes.filter(({ effort }) => effort === 'quick');
-    if (filter === 'home') return sortBy(recipes.filter((recipe) => share(recipe) >= MOST_AT_HOME), [share, 'desc']);
+    if (filter === 'home') return recipes.filter(isAtHome);
     return recipes.filter(({ meal_types }) => meal_types.includes(filter));
   };
   const labels = { all: t('filter_all'), home: t('filter_home'), quick: capitalize(t('effort.quick')) };
@@ -29,5 +29,5 @@ export function useRecipeFilters(recipes: RecipeDTO[]) {
     .filter((filter) => filter === 'all' || only(filter).length > 0)
     .map((value) => ({ value, label: value in labels ? labels[value as keyof typeof labels] : capitalize(t(`meals:categories.${value as MealCategory}`)) }));
 
-  return { filters, only, missing };
+  return { filters, only };
 }

@@ -1,8 +1,6 @@
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useAttempt } from '@/components/products/use-changes';
 import { recipePhoto, useDeleteRecipePhoto, useSetRecipePhoto, type RecipeDTO } from '@/data/recipes';
 import { showMessage } from '@/lib/message';
 import { useSheets } from '@/lib/sheet-context';
@@ -41,38 +39,15 @@ async function savedPhoto(recipe: Photographed) {
   return path && `file://${path}`;
 }
 
-/** Sends a picture, or deletes the photo when there is none. */
+/** Sends a new picture for a recipe or, without one, deletes its photo. Only a deleted photo can come back. */
 export function useSavePhoto() {
+  const { t } = useTranslation('recipes');
   const { mutateAsync: send } = useSetRecipePhoto();
   const { mutateAsync: remove } = useDeleteRecipePhoto();
-  return (id: number, uri: string | null) => (uri ? send({ id, uri }) : remove(id));
-}
-
-/** For a saved recipe. `local` is the new picture, seen at once and also after it is sent, so that nothing blinks. */
-export function useChangePhoto() {
-  const { t } = useTranslation('recipes');
-  const choose = useChoosePhoto();
-  const savePhoto = useSavePhoto();
-  const attempt = useAttempt();
-  const [local, setLocal] = useState<string | null>(null);
-
-  const save = async (id: number, uri: string | null) => {
-    setLocal(uri);
-    try {
-      await savePhoto(id, uri);
-    } catch (error) {
-      setLocal(null);
-      throw error;
-    }
+  return async (recipe: Photographed, uri: string | null, path: string) => {
+    if (uri) return void (await send({ id: recipe.id, uri }));
+    const previous = await savedPhoto(recipe).catch(() => null);
+    await remove(recipe.id);
+    showMessage({ text: t('photo_deleted'), undo: previous ? () => send({ id: recipe.id, uri: previous }) : undefined, path });
   };
-  const change = async (recipe: Photographed) => {
-    const picture = await choose(recipe.photo_id !== null);
-    if (picture === undefined) return;
-    await attempt(async () => {
-      const previous = picture ? null : await savedPhoto(recipe);
-      await save(recipe.id, picture);
-      if (!picture) showMessage({ text: t('photo_deleted'), undo: () => save(recipe.id, previous) });
-    });
-  };
-  return { local, change };
 }

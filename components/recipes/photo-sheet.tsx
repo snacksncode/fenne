@@ -1,8 +1,7 @@
-import { Camera, Images, Trash2 } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
-import { Icon } from '@/components/ui/icon';
-import { ListRow } from '@/components/ui/list-row';
-import { Sheet } from '@/components/ui/sheet';
+import { Row } from '@/components/native/row';
+import { Section } from '@/components/native/section';
+import { Sheet } from '@/components/native/sheet';
 import { useSheets, type SheetProps } from '@/lib/sheet-context';
 
 /** The camera and the gallery open over it only once it is gone, so it just says what was chosen. */
@@ -11,25 +10,14 @@ export function PhotoSheet({ data: { canDelete } }: SheetProps<'recipe-photo'>) 
   const { dismiss } = useSheets();
   return (
     <Sheet title={t('photo')}>
-      <ListRow
-        isInSheet
-        name={t('photo_take')}
-        leading={<Icon of={Camera} />}
-        onPress={() => void dismiss('recipe-photo', 'camera')}
-      />
-      <ListRow
-        isInSheet
-        name={t('photo_choose')}
-        leading={<Icon of={Images} />}
-        onPress={() => void dismiss('recipe-photo', 'gallery')}
-      />
+      <Section>
+        <Row name={t('photo_take')} onPress={() => void dismiss('recipe-photo', 'camera')} />
+        <Row name={t('photo_choose')} onPress={() => void dismiss('recipe-photo', 'gallery')} />
+      </Section>
       {canDelete && (
-        <ListRow
-          isInSheet
-          name={t('photo_delete')}
-          leading={<Icon of={Trash2} />}
-          onPress={() => void dismiss('recipe-photo', 'delete')}
-        />
+        <Section>
+          <Row name={t('photo_delete')} tone="destructive" onPress={() => void dismiss('recipe-photo', 'delete')} />
+        </Section>
       )}
     </Sheet>
   );

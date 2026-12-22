@@ -8,7 +8,7 @@ const tabs = [
   { name: 'index', label: 'menu', sf: { default: 'fork.knife', selected: 'fork.knife' }, md: 'restaurant', isOld: true },
   { name: 'groceries', label: 'list', sf: { default: 'checklist', selected: 'checklist' }, md: 'checklist', isOld: false },
   { name: 'pantry', label: 'home', sf: { default: 'house', selected: 'house.fill' }, md: 'home', isOld: false },
-  { name: 'recipes', label: 'recipes', sf: { default: 'book', selected: 'book.fill' }, md: 'menu_book', isOld: true },
+  { name: 'recipes', label: 'recipes', sf: { default: 'book', selected: 'book.fill' }, md: 'menu_book', isOld: false },
 ] as const;
 
 const isIos = Platform.OS === 'ios';

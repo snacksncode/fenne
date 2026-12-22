@@ -112,6 +112,10 @@ export const getMonthRange = (day: string) => ({
 export const getDaysAround = (day: string, monthsBefore: number, monthsAfter: number) =>
   eachDayOfInterval({ start: addMonths(parseISO(day), -monthsBefore), end: addMonths(parseISO(day), monthsAfter) }).map(formatDateToISO);
 
+/** So many days, `day` included. */
+export const getNextDays = (day: string, count: number) =>
+  Array.from({ length: count }, (_, index) => formatDateToISO(addDays(parseISO(day), index)));
+
 /** The first day of the month that is so many months later. */
 export const shiftMonth = (month: string, by: number) => formatDateToISO(addMonths(startOfMonth(parseISO(month)), by));
 
@@ -120,6 +124,14 @@ export const shiftMonth = (month: string, by: number) => formatDateToISO(addMont
 /** "piątek, 4 grudnia" or "Friday, December 4" */
 export const formatDay = (day: string, language: string) =>
   language === 'pl' ? format(parseISO(day), 'EEEE, d MMMM', { locale: pl }) : format(parseISO(day), 'EEEE, MMMM d', { locale: enUS });
+
+/** "dziś", "jutro", "piątek" and, from a week on, "piątek, 4 grudnia" */
+export const formatNearDay = (day: string, today: string, language: string, t: TFunction) => {
+  const days = daysUntil(day, today);
+  if (days === 0) return t('today');
+  if (days === 1) return t('tomorrow');
+  return days > 1 && days < 7 ? format(parseISO(day), 'EEEE', { locale: language === 'pl' ? pl : enUS }) : formatDay(day, language);
+};
 
 /** "grudzień 2026" or "December 2026". With `today`, the year is left out when it is the current one. */
 export const formatMonth = (day: string, language: string, today = '') =>

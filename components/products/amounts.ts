@@ -1,6 +1,6 @@
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
-import type { BaseUnit } from '@/data/products';
+import { useCatalog, type BaseUnit } from '@/data/products';
 
 type Counted = { unit: BaseUnit; pack_size: number | null };
 
@@ -84,6 +84,17 @@ export function useAmounts() {
 export function useMeasureName() {
   const { format } = useAmounts();
   return (unit: string) => format(1, unit).slice(1).trim();
+}
+
+/** The ways every measure is written in the current language, e.g. "łyżka", "łyżki" and "łyżek", with its id. */
+export function useWrittenMeasures() {
+  const { format } = useAmounts();
+  const { data: catalog } = useCatalog();
+  const ids = catalog?.miary.filter((measure) => measure.id !== 'do smaku').map(({ id }) => id) ?? [];
+  return ids.flatMap((id) => [
+    [id, id] as [string, string],
+    ...[1, 2, 5, 1.5].map((count): [string, string] => [format(count, id).replace(/^\S+\s/, ''), id]),
+  ]);
 }
 
 /** What was typed, with a comma or a dot. Empty when it is not a number from 0 up. */
