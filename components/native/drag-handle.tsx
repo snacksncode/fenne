@@ -42,7 +42,8 @@ export function DragHandle({ label, value, moves, onMoveUp, onMoveDown }: Props)
   );
 }
 
-export const handleSpace = <View style={{ width: 24 }} />;
+const HANDLE = 24;
+export const handleSpace = <View style={{ width: HANDLE }} />;
 
 /** Like `Sortable.Handle`, which in 1.9 starts a worklet during render and breaks with the React Compiler. */
 function Handle({ children }: { children: ReactNode }) {
@@ -67,8 +68,7 @@ function Handle({ children }: { children: ReactNode }) {
   );
 }
 
-// Measured from the edge of the screen, with the margin of the card.
 const useStyles = createStyles(() => ({
-  place: { position: 'absolute', top: 0, bottom: 0, right: INSET, width: 58 },
+  place: { position: 'absolute', top: 0, bottom: 0, right: 0, width: HANDLE + 2 * INSET },
   handle: { flex: 1, alignItems: 'center', justifyContent: 'center' },
 }));

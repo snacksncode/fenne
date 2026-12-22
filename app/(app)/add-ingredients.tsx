@@ -3,7 +3,7 @@ import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useAtomValue } from 'jotai';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform, ScrollView, View, type TextInputInstance } from 'react-native';
+import { Platform, ScrollView, StyleSheet, View, type TextInputInstance } from 'react-native';
 import { capitalize } from 'remeda';
 import { PageButtons } from '@/components/native/page';
 import { SearchField } from '@/components/native/search-field';
@@ -11,12 +11,12 @@ import { useAmounts, useWrittenMeasures } from '@/components/products/amounts';
 import { FoundProducts } from '@/components/products/found-products';
 import { addingAtom } from '@/components/recipes/adding';
 import { readIngredient } from '@/components/recipes/read-ingredient';
+import { BAR_HEIGHT, FLOATING_MARGIN } from '@/constants/design';
 import { useProductSearch, type ProductOption } from '@/data/products';
 import { useKeyboardOpen } from '@/hooks/use-keyboard-open';
 import type { DraftIngredient } from '@/lib/recipe-draft';
 import { useSheets } from '@/lib/sheet-context';
 
-const FIELD_SPACE = 48;
 
 type Added = { option: ProductOption; ingredient: DraftIngredient };
 
@@ -82,7 +82,7 @@ export default function AddIngredientsScreen() {
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingTop: FIELD_SPACE, paddingBottom: isKeyboardOpen ? 380 : 32 }}
+        contentContainerStyle={{ paddingTop: BAR_HEIGHT, paddingBottom: isKeyboardOpen ? 380 : 32 }}
       >
         {isQueried ? (
           <FoundProducts
@@ -109,9 +109,11 @@ export default function AddIngredientsScreen() {
           />
         )}
       </ScrollView>
-      <View pointerEvents="box-none" style={{ position: 'absolute', top, left: 0, right: 0 }}>
+      <View pointerEvents="box-none" style={[styles.field, { top: top + 4 }]}>
         <SearchField ref={field} placeholder={t('ingredient_example')} value={query} onChange={setQuery} onSubmit={submit} />
       </View>
     </>
   );
 }
+
+const styles = StyleSheet.create({ field: { position: 'absolute', left: FLOATING_MARGIN, right: FLOATING_MARGIN } });

@@ -3,22 +3,25 @@ import { useSetAtom } from 'jotai';
 import { nanoid } from 'nanoid/non-secure';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Keyboard, StyleSheet, type TextInputInstance } from 'react-native';
+import { Keyboard, StyleSheet, TextInput, View, type TextInputInstance } from 'react-native';
 import type { EnrichedTextInputInstance } from 'react-native-enriched-html';
 import { capitalize } from 'remeda';
+import { Button } from '@/components/native/button';
 import { Field } from '@/components/native/field';
+import { Pills } from '@/components/native/pills';
 import { Row } from '@/components/native/row';
 import { Placed, Section, SectionHeader } from '@/components/native/section';
 import { SwitchRow } from '@/components/native/switch-row';
-import { SystemIcon } from '@/components/native/system-icon';
 import { useAttempt } from '@/components/products/use-changes';
 import { addingAtom } from '@/components/recipes/adding';
 import { FormPage } from '@/components/native/form-page';
 import { IngredientsEditor, type EditedIngredient } from '@/components/recipes/ingredients-editor';
 import { NotesEditor, NotesToolbar, type NotesFormat } from '@/components/recipes/notes-editor';
-import { RecipePhoto } from '@/components/recipes/recipe-photo';
+import { PhotoField } from '@/components/recipes/photo-field';
 import { useChoosePhoto, useSavePhoto } from '@/components/recipes/use-photo';
 import { useRemoveRecipe } from '@/components/recipes/use-remove-recipe';
+import { MARGIN, type } from '@/constants/design';
+import { CATEGORIES } from '@/data/meals';
 import { useCreateRecipe, useUpdateRecipe, type Effort, type RecipeDTO } from '@/data/recipes';
 import { useColors } from '@/hooks/use-styles';
 import { haptics } from '@/lib/haptics';
@@ -131,17 +134,12 @@ function Form({ recipe, original, opened, onChange, onSaved }: FormProps) {
 
   const previousScreen = () => navigation.getState()?.routes.at(-2)?.name;
   const hasPhoto = draft.photo === undefined ? !!recipe?.photo_id : !!draft.photo;
+  const isOnlyNamed = !draft.ingredients.length && isHtmlEmpty(draft.notes ?? '');
   const changePhoto = async () => {
     const photo = await choosePhoto(hasPhoto);
     // Deleting the photo of a recipe that has none changes nothing.
     if (photo !== undefined) change({ photo: photo ?? (recipe?.photo_id ? null : undefined) });
   };
-  const chooseEffort = async () => {
-    const options = EFFORTS.map((value) => ({ value, label: nameOf(value) }));
-    const effort = await present('choice', { data: { title: t('time'), options, value: draft.effort ?? 'normal' } });
-    if (effort) change({ effort: effort as Effort });
-  };
-  const nameOf = (effort: Effort) => capitalize(t(`effort.${effort}`));
   const mealTypes = draft.meal_types ?? [];
 
   const save = async () => {
@@ -196,8 +194,8 @@ function Form({ recipe, original, opened, onChange, onSaved }: FormProps) {
           />
         </Section>
       )}
-      <Section>
-        <Field
+      <View style={styles.top}>
+        <TextInput
           ref={nameInput}
           accessibilityLabel={t('name')}
           placeholder={t('name')}
@@ -205,29 +203,21 @@ function Form({ recipe, original, opened, onChange, onSaved }: FormProps) {
           value={draft.name}
           onChangeText={(text) => change({ name: text })}
           autoFocus={!draft.name}
+          multiline
+          submitBehavior="blurAndSubmit"
           returnKeyType="done"
+          selectionColor={colors.primary}
+          style={[type.title, styles.name, { color: colors.label }]}
         />
-        <Row
-          name={t(hasPhoto ? 'photo' : 'photo_add')}
-          tone={hasPhoto ? undefined : 'tint'}
-          trailing={
-            hasPhoto && (
-              <RecipePhoto
-                recipe={{ id: recipe?.id ?? 0, photo_id: recipe?.photo_id ?? null }}
-                local={draft.photo}
-                style={styles.photo}
-              />
-            )
-          }
-          onPress={() => void changePhoto()}
-        />
-      </Section>
-
-      {!recipe && draft === original && (
-        <Section>
-          <Row name={t('import_start')} tone="tint" onPress={() => router.push('/import')} />
-        </Section>
-      )}
+        {hasPhoto ? (
+          <PhotoField recipe={recipe} local={draft.photo} onPress={() => void changePhoto()} />
+        ) : (
+          <View style={styles.beginnings}>
+            <Button title={t('photo_add')} onPress={() => void changePhoto()} />
+            {!recipe && isOnlyNamed && <Button title={t('import_start')} onPress={() => router.push('/import')} />}
+          </View>
+        )}
+      </View>
 
       <SectionHeader title={t('ingredients')} />
       <IngredientsEditor
@@ -240,7 +230,6 @@ function Form({ recipe, original, opened, onChange, onSaved }: FormProps) {
         <Row
           name={t('ingredient_add')}
           tone="tint"
-          leading={<SystemIcon of={{ ios: 'plus.circle.fill', android: 'add_circle' }} size={22} color="tint" />}
           onPress={addIngredients}
         />
       </Placed>
@@ -255,16 +244,24 @@ function Form({ recipe, original, opened, onChange, onSaved }: FormProps) {
         onFormat={setFormat}
       />
 
+      <SectionHeader title={t('time')} />
+      <Pills
+        pills={EFFORTS.map((effort) => ({
+          label: capitalize(t(`effort.${effort}`)),
+          isChosen: effort === (draft.effort ?? 'normal'),
+          onPress: () => change({ effort }),
+        }))}
+      />
+      <SectionHeader title={t('meals')} />
+      <Pills
+        pills={CATEGORIES.map((category) => ({
+          label: capitalize(t(`meals:categories.${category}`)),
+          isChosen: mealTypes.includes(category),
+          onPress: () =>
+            change({ meal_types: CATEGORIES.filter((other) => (other === category) !== mealTypes.includes(other)) }),
+        }))}
+      />
       <Section>
-        <Row name={t('time')} value={nameOf(draft.effort ?? 'normal')} isLink onPress={() => void chooseEffort()} />
-        <Row
-          name={t('meals')}
-          value={capitalize(mealTypes.map((category) => t(`meals:categories.${category}`)).join(', ').toLowerCase())}
-          isLink
-          onPress={() =>
-            void present('recipe-meals', { data: { value: mealTypes, onChange: (value) => change({ meal_types: value }) } })
-          }
-        />
         <SwitchRow name={t('suggest')} value={draft.suggest ?? true} onChange={(suggest) => change({ suggest })} />
       </Section>
       <Section title={t('reminder')}>
@@ -294,5 +291,7 @@ function Form({ recipe, original, opened, onChange, onSaved }: FormProps) {
 }
 
 const styles = StyleSheet.create({
-  photo: { width: 64, height: 64, borderRadius: 12 },
+  top: { gap: 16, paddingTop: 12, paddingHorizontal: MARGIN },
+  name: { padding: 0 },
+  beginnings: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
 });

@@ -6,7 +6,7 @@ export default {
   cook: 'Cooking',
   idea: 'idea',
 
-  search: 'Recipe or ingredient',
+  search: 'Search recipes',
   create: 'Add “{{name}}”',
   with_ingredient: 'With this ingredient',
   empty: 'No recipes yet',
@@ -26,6 +26,7 @@ export default {
   bring_back: 'Bring the recipe back',
   spices: 'Spices',
   preparation: 'Preparation',
+  preparation_example: 'e.g. chop the onion',
   source: 'Original recipe',
 
   photo: 'Photo',
@@ -50,7 +51,6 @@ export default {
   move_up: 'Move up',
   move_down: 'Move down',
   remove: 'Remove',
-  remove_named: 'Remove: {{name}}',
   how_much: 'How much',
   product: 'Product',
   other_unit: 'Another unit',
@@ -71,8 +71,10 @@ export default {
   suggest: 'Suggest in the Menu',
 
   cook_start: 'Cook',
+  step: 'Step {{number}} of {{count}}',
+  step_back: 'Back',
   step_next: 'Next',
-  timer_start: 'Start the timer, {{time}}',
+  timer_start: 'Start',
   timer_stop: 'Stop',
   timer_ended: 'Time is up',
 

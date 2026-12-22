@@ -6,7 +6,7 @@ export default {
   cook: 'Gotowanie',
   idea: 'pomysł',
 
-  search: 'Przepis albo składnik',
+  search: 'Szukaj przepisu',
   create: 'Dodaj „{{name}}”',
   with_ingredient: 'Z tym składnikiem',
   empty: 'Nie ma jeszcze żadnych przepisów',
@@ -26,6 +26,7 @@ export default {
   bring_back: 'Przywróć przepis',
   spices: 'Przyprawy',
   preparation: 'Przygotowanie',
+  preparation_example: 'np. pokrój cebulę',
   source: 'Oryginalny przepis',
 
   photo: 'Zdjęcie',
@@ -50,7 +51,6 @@ export default {
   move_up: 'Przesuń w górę',
   move_down: 'Przesuń w dół',
   remove: 'Usuń',
-  remove_named: 'Usuń: {{name}}',
   how_much: 'Ile',
   product: 'Produkt',
   other_unit: 'Inna jednostka',
@@ -71,8 +71,10 @@ export default {
   suggest: 'Podpowiadaj w Menu',
 
   cook_start: 'Gotuj',
+  step: 'Krok {{number}} z {{count}}',
+  step_back: 'Wstecz',
   step_next: 'Dalej',
-  timer_start: 'Włącz minutnik, {{time}}',
+  timer_start: 'Włącz',
   timer_stop: 'Zatrzymaj',
   timer_ended: 'Koniec',
 

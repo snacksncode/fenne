@@ -1,13 +1,15 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { TextInputInstance } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { unique } from 'remeda';
+import { AmountDial } from '@/components/native/amount-dial';
 import { Field } from '@/components/native/field';
+import { Pills } from '@/components/native/pills';
 import { Row } from '@/components/native/row';
 import { Section } from '@/components/native/section';
 import { Sheet } from '@/components/native/sheet';
-import { SystemIcon } from '@/components/native/system-icon';
-import { amountText, parseAmount, useAmounts, useMeasureName } from '@/components/products/amounts';
+import { Text } from '@/components/native/text';
+import { useAmounts, useMeasureName } from '@/components/products/amounts';
 import { useCatalog, useConversions, useProducts } from '@/data/products';
 import { haptics } from '@/lib/haptics';
 import type { DraftIngredient } from '@/lib/recipe-draft';
@@ -20,33 +22,35 @@ const LIKELY = 6;
 
 /** How much of an ingredient. For one that is already in the recipe, also everything else about it. */
 export function IngredientSheet({ data: { ingredient, isNew } }: SheetProps<'recipe-ingredient'>) {
-  const { t, i18n } = useTranslation(['recipes', 'home']);
+  const { t } = useTranslation(['recipes', 'home']);
   const { dismiss } = useSheets();
   const { format } = useAmounts();
   const measureName = useMeasureName();
   const units = useUnits(ingredient);
-  const field = useRef<TextInputInstance>(null);
 
-  const [text, setText] = useState(amountText(ingredient.quantity, i18n.language));
+  const [quantity, setQuantity] = useState(ingredient.quantity);
   const [unit, setUnit] = useState(ingredient.unit ?? units[0]);
   const [isUnitChosen, setIsUnitChosen] = useState(!!ingredient.unit);
   const [areAllShown, setAreAllShown] = useState(false);
   const [label, setLabel] = useState(ingredient.label ?? '');
   const [isWrong, setIsWrong] = useState(false);
 
+  const isToTaste = unit === TO_TASTE;
+  const isWeighed = unit === 'g' || unit === 'ml';
+  const change = (next: number | null) => {
+    setIsWrong(Number.isNaN(next));
+    if (Number.isNaN(next)) return;
+    setQuantity(next);
+    if (isToTaste) setUnit(units.find((other) => other !== TO_TASTE)!);
+  };
   const save = () => {
-    const typed = parseAmount(text);
-    if (text.trim() && !typed) {
-      haptics.refuse();
-      setIsWrong(true);
-      return field.current?.focus();
-    }
+    if (isWrong) return haptics.refuse();
     // "Szczypta" alone is one, and nothing at all is fine too.
-    const quantity = unit === TO_TASTE ? null : (typed ?? (isUnitChosen && KITCHEN.includes(unit) ? 1 : null));
+    const amount = isToTaste ? null : (quantity ?? (isUnitChosen && KITCHEN.includes(unit) ? 1 : null));
     void dismiss('recipe-ingredient', {
       ...ingredient,
-      quantity,
-      unit: quantity !== null || unit === TO_TASTE ? unit : null,
+      quantity: amount,
+      unit: amount !== null || isToTaste ? unit : null,
       label: label.trim() && label.trim() !== ingredient.name ? label.trim() : null,
       uncertain: false,
     });
@@ -54,38 +58,35 @@ export function IngredientSheet({ data: { ingredient, isNew } }: SheetProps<'rec
 
   return (
     <Sheet title={(ingredient.label ?? ingredient.name).trim()} save={{ label: t('done'), onPress: save }}>
-      <Section>
-        <Field
-          ref={field}
-          accessibilityLabel={t('how_much')}
-          placeholder={unit === TO_TASTE ? undefined : '0'}
-          suffix={unit === TO_TASTE ? undefined : measureName(unit)}
-          keyboardType="decimal-pad"
-          autoFocus
-          selectTextOnFocus
-          value={unit === TO_TASTE ? format(null, TO_TASTE) : text}
-          onChangeText={(value) => {
-            setIsWrong(false);
-            setText(value);
-            if (unit === TO_TASTE) setUnit(units.find((other) => other !== TO_TASTE)!);
-          }}
-          error={isWrong ? t('home:wrong_amount') : null}
+      <AmountDial
+        label={t('how_much')}
+        value={isToTaste ? null : quantity}
+        // "3 łyżki", but never "1,5 kg" for 1500 g.
+        unit={isWeighed ? unit : format(quantity ?? 1, unit).replace(/^\S+\s/, '')}
+        step={isWeighed ? 50 : 1}
+        onChange={change}
+        onType={change}
+      />
+      {isWrong && (
+        <Text variant="footnote" color="destructive" accessibilityLiveRegion="assertive" style={styles.error}>
+          {t('home:wrong_amount')}
+        </Text>
+      )}
+      <View style={styles.units}>
+        <Pills
+          pills={[
+            ...(areAllShown ? units : units.slice(0, LIKELY)).map((value) => ({
+              label: value === TO_TASTE ? format(null, value) : measureName(value),
+              isChosen: value === unit,
+              onPress: () => {
+                setUnit(value);
+                setIsUnitChosen(true);
+              },
+            })),
+            ...(areAllShown ? [] : [{ label: t('other_unit'), onPress: () => setAreAllShown(true) }]),
+          ]}
         />
-      </Section>
-      <Section>
-        {(areAllShown ? units : units.slice(0, LIKELY)).map((value) => (
-          <Row
-            key={value}
-            name={value === TO_TASTE ? format(null, value) : measureName(value)}
-            trailing={value === unit && <SystemIcon of="check" size={17} color="tint" weight="semibold" />}
-            onPress={() => {
-              setUnit(value);
-              setIsUnitChosen(true);
-            }}
-          />
-        ))}
-        {!areAllShown && <Row name={t('other_unit')} tone="tint" onPress={() => setAreAllShown(true)} />}
-      </Section>
+      </View>
       {!isNew && (
         <>
           <Section title={t('own_name')}>
@@ -111,6 +112,7 @@ export function IngredientSheet({ data: { ingredient, isNew } }: SheetProps<'rec
 
 /** The current one, the product's own units, those from the kitchen, and then all the others. */
 function useUnits({ product_id, name, unit }: DraftIngredient) {
+  const { i18n } = useTranslation();
   const { data: products = [] } = useProducts();
   const { data: catalog } = useCatalog();
   const product = products.find(({ id }) => id === product_id);
@@ -123,10 +125,15 @@ function useUnits({ product_id, name, unit }: DraftIngredient) {
       // "Do smaku" and "szczypta" first.
       ...(isSpice ? KITCHEN.toReversed() : []),
       product?.unit ?? entry?.baza ?? 'szt.',
-      ...conversions.flatMap(({ miara, baza }) => [miara, baza]),
+      ...conversions.flatMap(({ miara, baza }) => [miara, baza]).filter((id) => id !== 'cup' || i18n.language === 'en'),
       ...KITCHEN,
       ...(catalog?.miary ?? []).map(({ id }) => id),
     ])
   );
   return units;
 }
+
+const styles = StyleSheet.create({
+  units: { paddingTop: 16 },
+  error: { textAlign: 'center' },
+});

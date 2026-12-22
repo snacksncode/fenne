@@ -3,10 +3,10 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 import { EnrichedTextInput, type EnrichedTextInputInstance, type OnChangeStateEvent } from 'react-native-enriched-html';
 import { KeyboardStickyView } from 'react-native-keyboard-controller';
-import { CELL_RADIUS, INSET } from '@/components/native/section';
 import { SystemIcon } from '@/components/native/system-icon';
 import { useNotesStyle } from '@/components/recipes/use-notes-style';
 import { Glass } from '@/components/ui/glass';
+import { MARGIN } from '@/constants/design';
 import { createStyles, useColors } from '@/hooks/use-styles';
 import { haptics } from '@/lib/haptics';
 
@@ -22,7 +22,7 @@ type EditorProps = {
   onFormat: (format: NotesFormat) => void;
 };
 
-/** A card for writing how to make it. */
+/** For writing how to make it. */
 export function NotesEditor({ ref, initialHtml, onChange, onWriting, onFormat }: EditorProps) {
   const { t } = useTranslation('recipes');
   const styles = useStyles();
@@ -32,6 +32,8 @@ export function NotesEditor({ ref, initialHtml, onChange, onWriting, onFormat }:
     <EnrichedTextInput
       ref={ref}
       accessibilityLabel={t('preparation')}
+      placeholder={t('preparation_example')}
+      placeholderTextColor={colors.labelMuted}
       defaultValue={initialHtml}
       scrollEnabled={false}
       cursorColor={colors.primary}
@@ -94,14 +96,7 @@ export function NotesToolbar({ editor, format }: ToolbarProps) {
 }
 
 const useStyles = createStyles((colors) => ({
-  input: {
-    minHeight: 140,
-    marginHorizontal: INSET,
-    paddingHorizontal: INSET,
-    paddingVertical: 16,
-    borderRadius: CELL_RADIUS,
-    backgroundColor: colors.cell,
-  },
+  input: { minHeight: 140, marginHorizontal: MARGIN, paddingVertical: 4 },
   sticky: { position: 'absolute', left: 0, right: 0, bottom: 0, padding: 8 },
   toolbar: { flexDirection: 'row', alignItems: 'center', gap: 2, padding: 4, borderRadius: 26, borderCurve: 'continuous' },
   tool: { width: 48, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },

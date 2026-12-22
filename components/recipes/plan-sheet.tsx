@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
 import { capitalize } from 'remeda';
+import { DateMark } from '@/components/menu/date-mark';
 import { useMealChanges } from '@/components/menu/use-meal-changes';
+import { Pills } from '@/components/native/pills';
 import { Row } from '@/components/native/row';
 import { Section } from '@/components/native/section';
 import { Sheet } from '@/components/native/sheet';
@@ -16,19 +19,13 @@ export function PlanSheet({ data: { recipe } }: SheetProps<'recipe-plan'>) {
   const { t, i18n } = useTranslation(['recipes', 'meals']);
   const { t: common } = useTranslation();
   const today = useToday();
-  const { present, dismiss } = useSheets();
+  const { dismiss } = useSheets();
   const { add } = useMealChanges();
   const { data: meals = [] } = useMeals(today, shiftMonth(today, 3));
   const [category, setCategory] = useState(recipe.meal_types[0] ?? 'lunch');
   const [weeks, setWeeks] = useState(1);
   const [chosen, setChosen] = useState<string | null>(null);
 
-  const nameOf = (value: (typeof CATEGORIES)[number]) => capitalize(t(`meals:categories.${value}`));
-  const chooseCategory = async () => {
-    const options = CATEGORIES.map((value) => ({ value, label: nameOf(value) }));
-    const value = await present('choice', { data: { title: t('meal'), options, value: category } });
-    if (value) setCategory(value as typeof category);
-  };
   const plan = async (date: string) => {
     if (chosen) return;
     setChosen(date);
@@ -36,23 +33,41 @@ export function PlanSheet({ data: { recipe } }: SheetProps<'recipe-plan'>) {
     if (isSaved) void dismiss('recipe-plan');
     else setChosen(null);
   };
-  const days = getNextDays(today, weeks * 7);
   return (
     <Sheet title={t('to_menu')}>
+      <View style={{ paddingTop: 16 }}>
+        <Pills
+          pills={CATEGORIES.map((value) => ({
+            label: capitalize(t(`meals:categories.${value}`)),
+            isChosen: value === category,
+            onPress: () => setCategory(value),
+          }))}
+        />
+      </View>
       <Section>
-        <Row name={t('meal')} value={nameOf(category)} isLink onPress={() => void chooseCategory()} />
-      </Section>
-      <Section>
-        {days.map((day) => (
-          <Row
-            key={day}
-            name={capitalize(formatNearDay(day, today, i18n.language, common))}
-            // What is already there, so that nothing is planned twice.
-            value={chosen === day ? undefined : meals.find((meal) => meal.date === day && meal.category === category)?.name}
-            trailing={chosen === day && <SystemIcon of="check" size={17} color="tint" weight="semibold" />}
-            onPress={() => void plan(day)}
-          />
-        ))}
+        {getNextDays(today, weeks * 7).map((day) => {
+          // What is already there, so that nothing is planned twice.
+          const planned = meals.filter(({ date }) => date === day).map(({ name }) => name.trim());
+          return (
+            <View
+              key={day}
+              accessible
+              accessibilityRole="button"
+              accessibilityLabel={[formatNearDay(day, today, i18n.language, common), ...planned].join(', ')}
+              onAccessibilityTap={() => void plan(day)}
+            >
+              <Row
+                height="meal"
+                start="date"
+                leading={<DateMark date={day} />}
+                name={planned.join(', ')}
+                isMuted
+                trailing={<SystemIcon of={chosen === day ? 'check' : 'add'} color="tint" />}
+                onPress={() => void plan(day)}
+              />
+            </View>
+          );
+        })}
         {weeks < 8 && <Row name={t('later_days')} tone="tint" onPress={() => setWeeks(weeks + 1)} />}
       </Section>
     </Sheet>
