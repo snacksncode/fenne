@@ -30,7 +30,7 @@
 - `Page` uses the navigation bar, large title and search of the system, and shows messages and refused changes. Do not add safe area insets by hand.
 - Styles: `createStyles` under the component and `useStyles()` inside. Take single colors from `useColors()`. Text is always `Text` from `components/native/text`.
 - A sheet is a component with `Sheet` as its root. Declare its props in `Sheets` and register it in `components/<domain>/sheets.tsx`, then open it with `present`.
-- Call `showMessage({ text, undo })` only after removing something, after merging or splitting products and after adding from the shopping. Any other change is visible on the screen. A query without data yet shows `Pending`.
+- Call `showMessage({ text, undo })` only after deleting a whole recipe, its photo or a product and after merging or splitting products. Any other change is visible on the screen. A query without data yet shows `Pending`.
 - Glass and its parents never get an opacity below 1. Animations use `constants/motion.ts` and respect reduced motion.
 - `v1/` holds the old screens to look things up in. Whoever replaces one deletes it together with its V1 components and sheets.
 
