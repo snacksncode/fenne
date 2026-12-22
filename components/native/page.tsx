@@ -54,7 +54,8 @@ type Props = {
   isTitleInside?: boolean;
   /** On the right of the navigation bar, the main one last. */
   buttons?: PageButton[];
-  search?: { placeholder: string; onChange: (query: string) => void };
+  /** `isPinned` keeps the field in sight. Otherwise it shows up after pulling the list down. */
+  search?: { placeholder: string; isPinned?: boolean; onChange: (query: string) => void };
   /** Floats above the tabs, only for a question that waits for an answer. */
   question?: ReactNode;
   /** Sections, or a function with a long list. */
@@ -92,6 +93,7 @@ export function Page({ title, isTab = false, hasLargeTitle = isTab, isTitleInsid
           placeholder={search.placeholder}
           autoCapitalize="none"
           obscureBackground={false}
+          hideWhenScrolling={!search.isPinned}
           onChangeText={({ nativeEvent }) => search.onChange(nativeEvent.text)}
           onCancelButtonPress={() => search.onChange('')}
           onClose={() => search.onChange('')}
