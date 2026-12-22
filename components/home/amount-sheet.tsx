@@ -1,25 +1,23 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { capitalize } from 'remeda';
-import { useStockWords } from '@/components/home/use-stock-words';
-import { AmountRow } from '@/components/native/amount-row';
-import { Row } from '@/components/native/row';
+import { stepOf, wholeAmount } from '@/components/home/amounts';
+import { BoughtOn } from '@/components/home/bought-on';
+import { AmountDial } from '@/components/native/amount-dial';
 import { Section } from '@/components/native/section';
 import { Sheet } from '@/components/native/sheet';
 import { Text } from '@/components/native/text';
 import { useAmounts } from '@/components/products/amounts';
 import { useSaveAndClose } from '@/components/products/use-changes';
 import { useConfirmStock, useMoveStock, useSetStock } from '@/data/home';
-import { daysUntil, formatDay, getDaysAround } from '@/date-tools';
+import { MARGIN } from '@/constants/design';
 import { createStyles } from '@/hooks/use-styles';
-import { useToday } from '@/hooks/use-today';
-import { useSheets, type SheetProps } from '@/lib/sheet-context';
+import type { SheetProps } from '@/lib/sheet-context';
 
 const TITLES = { fresh: 'how_much', frozen: 'how_much_frozen', freeze: 'how_much_freeze' } as const;
 
 /** Corrects the fresh or the frozen part, or says how much goes to the freezer. */
 export function AmountSheet({ data: { product, item, purpose } }: SheetProps<'stock-amount'>) {
-  const { t } = useTranslation(['home', 'products']);
+  const { t } = useTranslation(['home', 'products', 'list']);
   const styles = useStyles();
   const { format } = useAmounts();
   const setStock = useSetStock();
@@ -27,9 +25,8 @@ export function AmountSheet({ data: { product, item, purpose } }: SheetProps<'st
   const move = useMoveStock();
   const { run, error, setError, isSaving } = useSaveAndClose();
 
-  const { id, unit, pack_size } = product;
-  const counted = (purpose === 'frozen' ? item?.frozen : item?.fresh) ?? null;
-  const current = counted !== null && unit !== 'szt.' && counted >= 10 ? Math.round(counted) : counted;
+  const { id, unit } = product;
+  const current = wholeAmount((purpose === 'frozen' ? item?.frozen : item?.fresh) ?? null, unit);
   /** Empty when nobody knows it. */
   const [amount, setAmount] = useState(current || null);
   const [since, setSince] = useState(item?.since ?? undefined);
@@ -56,17 +53,15 @@ export function AmountSheet({ data: { product, item, purpose } }: SheetProps<'st
 
   return (
     <Sheet title={t(TITLES[purpose])} save={{ label: t('products:save'), onPress: submit, isSaving }}>
-      <Section>
-        <AmountRow
-          label={t('amount')}
-          value={amount}
-          unit={unit === 'szt.' ? undefined : unit}
-          step={unit === 'szt.' ? 1 : pack_size ? Math.max(Math.round(pack_size / 10), 1) : 50}
-          onChange={change}
-          onType={change}
-        />
-        {purpose === 'fresh' && <BoughtOn since={since} onChange={setSince} />}
-      </Section>
+      <AmountDial
+        label={t('amount')}
+        value={amount}
+        unit={unit === 'szt.' ? t('list:pieces') : unit}
+        step={stepOf(product)}
+        onChange={change}
+        onType={change}
+      />
+      <Section>{purpose === 'fresh' && <BoughtOn since={since} onChange={setSince} />}</Section>
       {error && (
         <Text variant="footnote" color="destructive" accessibilityLiveRegion="assertive" style={styles.error}>
           {error}
@@ -76,20 +71,4 @@ export function AmountSheet({ data: { product, item, purpose } }: SheetProps<'st
   );
 }
 
-function BoughtOn({ since, onChange }: { since: string | undefined; onChange: (day: string) => void }) {
-  const { t, i18n } = useTranslation('home');
-  const today = useToday();
-  const { present } = useSheets();
-  const { relative } = useStockWords();
-  const day = since ?? today;
-  const name = (value: string) => (daysUntil(value, today) >= -1 ? relative(value) : formatDay(value, i18n.language));
-  const choose = async () => {
-    const days = getDaysAround(today, 1, 0).filter((other) => other <= today).reverse();
-    const options = (days.includes(day) ? days : [...days, day]).map((value) => ({ value, label: capitalize(name(value)) }));
-    const chosen = await present('choice', { data: { title: t('bought_on'), options, value: day } });
-    if (chosen) onChange(chosen);
-  };
-  return <Row name={t('bought_on')} value={relative(day)} isLink onPress={() => void choose()} />;
-}
-
-const useStyles = createStyles(() => ({ error: { paddingTop: 10, paddingHorizontal: 40 } }));
+const useStyles = createStyles(() => ({ error: { paddingTop: 10, paddingHorizontal: MARGIN, textAlign: 'center' } }));

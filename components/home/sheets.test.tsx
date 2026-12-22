@@ -40,7 +40,7 @@ jest.mock('@/components/native/search-page', () => ({ SearchPage: 'SearchPage' }
 jest.mock('@/components/native/sheet', () => ({ Sheet: 'Sheet' }));
 jest.mock('@/components/native/section', () => ({ Section: 'Section' }));
 jest.mock('@/components/native/row', () => ({ Row: 'Row' }));
-jest.mock('@/components/native/amount-row', () => ({ AmountRow: 'AmountRow' }));
+jest.mock('@/components/native/amount-dial', () => ({ AmountDial: 'AmountDial' }));
 jest.mock('@/components/native/text', () => ({ Text: 'Text' }));
 
 let screen: ReactTestRenderer;
@@ -54,7 +54,7 @@ const item: HomeItemDTO = {
 };
 const save = () => act(() => find('Sheet').save.onPress());
 /** Without leaving the field, as when the check is touched right after typing. */
-const type = (amount: number | null) => act(() => find('AmountRow').onType(amount));
+const type = (amount: number | null) => act(() => find('AmountDial').onType(amount));
 
 beforeEach(() => jest.clearAllMocks());
 afterEach(() => act(() => screen.unmount()));

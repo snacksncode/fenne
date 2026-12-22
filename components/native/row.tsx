@@ -217,7 +217,7 @@ function Menu({ actions, children }: { actions: RowAction[]; children: ReactElem
 
 const ACTION_WIDTH = 78;
 
-function Swipe({ actions, children }: { actions: RowAction[]; children: ReactNode }) {
+export function Swipe({ actions, children }: { actions: RowAction[]; children: ReactNode }) {
   const styles = useStyles();
   const swipe = useRef<SwipeableMethods>(null);
   return (

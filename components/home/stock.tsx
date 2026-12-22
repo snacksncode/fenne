@@ -1,41 +1,51 @@
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
+import { BoughtOn } from '@/components/home/bought-on';
+import { stepOf, wholeAmount } from '@/components/home/amounts';
 import { useStockActions } from '@/components/home/use-stock-actions';
 import { useStockWords } from '@/components/home/use-stock-words';
+import { AmountDial } from '@/components/native/amount-dial';
 import { Button } from '@/components/native/button';
 import { Row } from '@/components/native/row';
 import { INSET, Section } from '@/components/native/section';
-import { useConfirmStock, type HomeItemDTO } from '@/data/home';
+import { useConfirmStock, useSetStock, type HomeItemDTO } from '@/data/home';
 import type { ProductDTO } from '@/data/products';
 import { createStyles } from '@/hooks/use-styles';
 
 /** The top of the product's screen: how much of it is at home, "Mamy" and "Nie ma". */
 export function Stock({ product, item }: { product: ProductDTO; item: HomeItemDTO | undefined }) {
-  const { t } = useTranslation('home');
+  const { t } = useTranslation(['home', 'list']);
   const styles = useStyles();
   const { amount } = useStockWords();
+  const setStock = useSetStock();
   const confirm = useConfirmStock();
   const fresh = useStockActions(product, item, 'fresh');
   const frozen = useStockActions(product, item, 'frozen');
+  const { id, unit } = product;
   const isFresh = !!item && item.fresh !== 0;
   const isFrozen = !!item && item.frozen !== 0;
   const isHome = isFresh || isFrozen;
+  /** The large number is about the freezer when there is nothing else. */
+  const isOnlyFrozen = isFrozen && !isFresh;
+  const shown = item ? wholeAmount(isOnlyFrozen ? item.frozen : item.fresh, unit) : 0;
+  const since = item?.since ?? undefined;
+  const unitName = unit === 'szt.' ? t('list:pieces') : unit;
   return (
     <>
-      <Section>
-        {(isFresh || !isFrozen) && (
-          <Row name={t('amount')} value={isFresh ? amount(item, 'fresh') : undefined} isLink onPress={fresh.correct} />
-        )}
-        {isFrozen && (
-          <Row name={t('frozen')} value={amount(item, 'frozen')} isLink actions={frozen.menu} onPress={frozen.correct} />
-        )}
-      </Section>
+      <AmountDial
+        isPatient
+        label={isOnlyFrozen ? t('frozen') : t('amount')}
+        value={shown}
+        unit={isOnlyFrozen ? `${unitName}, ${t('frozen').toLowerCase()}` : unitName}
+        step={stepOf(product)}
+        onChange={(next) => setStock(id, { amount: next, unit, ...(isOnlyFrozen ? { frozen: true } : { since }) })}
+      />
       <View style={styles.answers}>
         <Button
           title={t('have')}
           symbol={isHome ? 'check' : undefined}
           variant={isHome ? 'chosen' : 'quiet'}
-          onPress={() => void confirm(product.id)}
+          onPress={() => void confirm(id)}
           style={styles.answer}
         />
         <Button
@@ -49,6 +59,17 @@ export function Stock({ product, item }: { product: ProductDTO; item: HomeItemDT
           style={styles.answer}
         />
       </View>
+      <Section>
+        {isFrozen && !isOnlyFrozen && (
+          <Row name={t('frozen')} value={amount(item, 'frozen')} isLink actions={frozen.menu} onPress={frozen.correct} />
+        )}
+        {isFresh && (
+          <BoughtOn
+            since={since}
+            onChange={(day) => (shown === null ? confirm(id, day) : setStock(id, { amount: shown, unit, since: day }))}
+          />
+        )}
+      </Section>
     </>
   );
 }

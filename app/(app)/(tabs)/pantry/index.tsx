@@ -6,7 +6,7 @@ import { groupBy, sortBy } from 'remeda';
 import { StockRow } from '@/components/home/stock-row';
 import type { StockPart } from '@/components/home/use-stock-words';
 import { Page } from '@/components/native/page';
-import { Placed, SectionHeader } from '@/components/native/section';
+import { Placed, Section, SectionHeader } from '@/components/native/section';
 import { Empty, Pending } from '@/components/native/states';
 import { useHome, type HomeItemDTO } from '@/data/home';
 import { useOwnProducts } from '@/data/products';
@@ -27,11 +27,12 @@ export default function HomeScreen() {
   const matching = useOwnProducts(query).map(({ id }) => id);
   const isQueried = !!query.trim();
 
-  const items = [...(home.data ?? [])]
-    .filter(({ product }) => (!isQueried || matching.includes(product.id)) && (filter !== 'remind' || product.remind))
+  const all = [...(home.data ?? [])]
     .sort((one, other) => one.product.name.localeCompare(other.product.name, i18n.language));
-  const fresh = filter === 'frozen' ? [] : items.filter((item) => item.fresh !== 0);
-  const frozen = items.filter((item) => item.frozen !== 0);
+  const items = all.filter(({ product }) => filter !== 'remind' || product.remind);
+  const isThere = (part: StockPart) => (item: HomeItemDTO) => item[part] !== 0;
+  const fresh = filter === 'frozen' ? [] : items.filter(isThere('fresh'));
+  const frozen = items.filter(isThere('frozen'));
 
   const order = aisles.map(({ id }) => id);
   const groups: Group[] = sortBy(Object.entries(groupBy(fresh, ({ product }) => product.aisle)), ([aisle]) =>
@@ -39,12 +40,25 @@ export default function HomeScreen() {
   ).map(([aisle, data]) => ({ key: aisle, aisle, name: aisles.find(({ id }) => id === aisle)?.name ?? '', part: 'fresh', data }));
   if (frozen.length) groups.push({ key: 'frozen', aisle: 'mrozonki', name: t('frozen'), part: 'frozen', data: frozen });
 
+  // The whole home, whatever the filter.
+  const found = all.filter(({ product }) => matching.includes(product.id));
+  const parts = (['fresh', 'frozen'] as const).flatMap((part) => found.filter(isThere(part)).map((item) => ({ item, part })));
+  const results = parts.length ? (
+    <Section>
+      {parts.map(({ item, part }) => (
+        <StockRow key={`${item.product.id}-${part}`} item={item} part={part} query={query} />
+      ))}
+    </Section>
+  ) : (
+    <Empty symbol="search" text={t('no_match')} />
+  );
+
   const add = () => router.push('/add-to-home');
   return (
     <Page
       isTab
       title={filter === 'all' ? t('common:tabs.home') : t(`filter_${filter}`)}
-      search={{ placeholder: t('search'), onChange: setQuery }}
+      search={{ placeholder: t('search'), onChange: setQuery, results: isQueried && results }}
       add={{ label: t('add'), onPress: add }}
       buttons={[
         {
@@ -73,16 +87,16 @@ export default function HomeScreen() {
           contentContainerStyle={[scroll.contentContainerStyle, filter === 'frozen' && { paddingTop: 12 }]}
           renderItem={({ item, index, section }) => (
             <Placed isFirst={index === 0} isLast={index === section.data.length - 1}>
-              <StockRow item={item} part={section.part} query={query} />
+              <StockRow item={item} part={section.part} />
             </Placed>
           )}
           ListEmptyComponent={
             !home.data ? (
               <Pending query={home} />
-            ) : isQueried || filter !== 'all' ? (
-              <Empty symbol={isQueried ? 'search' : filter === 'frozen' ? 'freeze' : 'reminder'} text={t('no_match')} />
+            ) : filter !== 'all' ? (
+              <Empty symbol={filter === 'frozen' ? 'freeze' : 'reminder'} text={t('no_match')} />
             ) : (
-              <Empty symbol="home" text={t('empty')} action={{ label: t('add'), onPress: add }} />
+              <Empty text={t('empty')} action={{ label: t('add'), onPress: add }} />
             )
           }
         />
