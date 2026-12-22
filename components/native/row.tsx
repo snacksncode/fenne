@@ -134,7 +134,8 @@ function Content({ actions, ...props }: Props & { actions: RowAction[] }) {
       <View style={[styles.main, { minHeight: rowHeight[height] + (note ? NOTE : 0) }]}>
         <View style={styles.texts}>
           {isChecked === undefined || role === 'switch' ? (
-            <Text variant="headline" color={color} numberOfLines={lines}>
+            // In larger letters long words would break in the middle.
+            <Text variant="headline" color={color} numberOfLines={lines} maxFontSizeMultiplier={2.4}>
               {query ? <Matching query={query}>{name}</Matching> : name}
             </Text>
           ) : (
