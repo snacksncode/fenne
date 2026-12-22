@@ -1,15 +1,9 @@
-import { useRouter } from 'expo-router';
-import { ChevronRight, Send } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
-import { Share, View } from 'react-native';
+import { Share } from 'react-native';
 import { sortBy } from 'remeda';
 import { confirm } from '@/components/account/confirm';
-import { Button } from '@/components/ui/button';
-import { Icon } from '@/components/ui/icon';
-import { ListRow } from '@/components/ui/list-row';
-import { SettingRow } from '@/components/ui/setting-row';
-import { Text } from '@/components/ui/text';
-import { radius } from '@/constants/layout';
+import { Row } from '@/components/native/row';
+import { Section } from '@/components/native/section';
 import {
   deviceTimezone,
   useJoinFamily,
@@ -20,7 +14,6 @@ import {
   type MeDTO,
 } from '@/data/account';
 import { formatTimezone } from '@/date-tools';
-import { createStyles } from '@/hooks/use-styles';
 import { showError, showMessage } from '@/lib/message';
 import { useSheets } from '@/lib/sheet-context';
 
@@ -30,13 +23,12 @@ export const formatJoinCode = (code: string) => `${code.slice(0, 4)}-${code.slic
 /** "Cofnij" goes back with the code of the household that was left. */
 export function useSayMoved() {
   const { mutateAsync: join } = useJoinFamily();
-  return (text: string, oldCode: string) => showMessage({ text, undo: () => join(oldCode), path: '/settings', stays: true });
+  return (text: string, oldCode: string) =>
+    showMessage({ text, undo: () => join(oldCode), path: '/settings/household', stays: true });
 }
 
 export function HouseholdSettings({ household, me }: { household: HouseholdDTO; me: MeDTO }) {
   const { t, i18n } = useTranslation('account');
-  const styles = useStyles();
-  const router = useRouter();
   const { present } = useSheets();
   const newCode = useNewJoinCode();
   const leave = useLeaveFamily();
@@ -46,8 +38,9 @@ export function HouseholdSettings({ household, me }: { household: HouseholdDTO; 
 
   const code = formatJoinCode(household.join_code);
   const members = sortBy(household.members, ({ id }) => id !== me.id);
+  const isElsewhere = !!household.timezone && household.timezone !== deviceTimezone();
 
-  const share = async () => {
+  const invite = async () => {
     // Until now nobody else could see the name.
     if (me.name === t('default_name')) await present('name');
     await Share.share({ message: t('invitation', { code }) });
@@ -69,61 +62,32 @@ export function HouseholdSettings({ household, me }: { household: HouseholdDTO; 
       onConfirm: () => void leaveNow(),
     });
 
-  const timezone = household.timezone ?? deviceTimezone();
-  const isElsewhere = timezone !== deviceTimezone();
-  const useThisTimezone = () =>
-    update.mutate({ timezone: deviceTimezone() }, { onError: sayWhy });
-
   return (
-    <View>
-      <View style={styles.code}>
-        <Text variant="label" color="textMuted">
-          {t('household_code')}
-        </Text>
-        <Text variant="display" selectable adjustsFontSizeToFit numberOfLines={1}>
-          {code}
-        </Text>
-        <Button icon={Send} title={t('invite')} onPress={() => void share()} style={styles.share} />
-        <Button variant="link" title={t('new_code')} isLoading={newCode.isPending} onPress={askForNewCode} />
-      </View>
-
-      {members.map(({ id, name }) => (
-        <SettingRow key={id} label={name}>
-          {id === me.id && <Text color="textMuted">{t('you')}</Text>}
-        </SettingRow>
-      ))}
-      <ListRow
-        isInSheet
-        name={t('aisle_order')}
-        trailing={<Icon of={ChevronRight} size={20} color="outline" />}
-        onPress={() => router.push('/aisles')}
-      />
-      <SettingRow label={t('timezone')}>
-        <Text color="textMuted">{formatTimezone(timezone, i18n.language)}</Text>
-        {isElsewhere && (
-          <Button variant="secondary" title={t('use_phone_timezone')} isLoading={update.isPending} onPress={useThisTimezone} />
-        )}
-      </SettingRow>
-      <View style={styles.moves}>
-        <Button variant="secondary" title={t('other_household')} onPress={() => void present('join-household')} />
-        {members.length > 1 && (
-          <Button variant="secondary" title={t('leave')} isLoading={leave.isPending} onPress={askToLeave} />
-        )}
-      </View>
-    </View>
+    <>
+      <Section title={t('people')}>
+        {members.map(({ id, name }) => (
+          <Row key={id} name={name} value={id === me.id ? t('you') : undefined} />
+        ))}
+        <Row name={t('invite')} tone="tint" onPress={() => void invite()} />
+      </Section>
+      <Section>
+        <Row name={t('household_code')} value={code} />
+        <Row name={t('new_code')} tone="tint" onPress={askForNewCode} />
+      </Section>
+      {isElsewhere && (
+        <Section>
+          <Row name={t('timezone')} value={formatTimezone(household.timezone!, i18n.language)} />
+          <Row
+            name={t('use_phone_timezone')}
+            tone="tint"
+            onPress={() => update.mutate({ timezone: deviceTimezone() }, { onError: sayWhy })}
+          />
+        </Section>
+      )}
+      <Section>
+        <Row name={t('other_household')} tone="tint" onPress={() => void present('join-household')} />
+        {members.length > 1 && <Row name={t('leave')} tone="destructive" onPress={askToLeave} />}
+      </Section>
+    </>
   );
 }
-
-const useStyles = createStyles((colors) => ({
-  code: {
-    gap: 4,
-    marginBottom: 16,
-    padding: 20,
-    paddingBottom: 6,
-    borderRadius: radius.card,
-    borderCurve: 'continuous',
-    backgroundColor: colors.fill,
-  },
-  share: { marginTop: 10 },
-  moves: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingTop: 8 },
-}));

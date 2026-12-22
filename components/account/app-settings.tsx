@@ -1,68 +1,68 @@
-import { useRouter } from 'expo-router';
-import { ChevronRight } from 'lucide-react-native';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
-import { ReminderTime } from '@/components/account/reminder-time';
-import { Button } from '@/components/ui/button';
-import { Icon } from '@/components/ui/icon';
-import { ListRow } from '@/components/ui/list-row';
-import { Segmented } from '@/components/ui/segmented';
-import { SettingRow } from '@/components/ui/setting-row';
-import { Text } from '@/components/ui/text';
+import { Linking } from 'react-native';
+import { Row } from '@/components/native/row';
+import { Section } from '@/components/native/section';
+import { SwitchRow } from '@/components/native/switch-row';
 import { useUpdateMe, type Language, type MeDTO } from '@/data/account';
 import { useAllowNotifications, useNotificationPermission } from '@/hooks/use-notifications';
 import { chooseAppearance, savedAppearance, type AppearanceChoice } from '@/lib/appearance';
 import { showError } from '@/lib/message';
+import { useSheets } from '@/lib/sheet-context';
 
-const appearances: AppearanceChoice[] = ['auto', 'light', 'dark'];
-const languages: { value: Language; label: string }[] = [
-  { value: 'pl', label: 'Polski' },
-  { value: 'en', label: 'English' },
-];
+const APPEARANCES: AppearanceChoice[] = ['auto', 'light', 'dark'];
+const LANGUAGES: Record<Language, string> = { pl: 'Polski', en: 'English' };
+/** From 06:00 to 23:00. */
+const HOURS = Array.from({ length: 18 }, (_, index) => `${index + 6}:00`.padStart(5, '0'));
 
-export function AppSettings({ me }: { me: MeDTO }) {
-  const { t } = useTranslation(['account', 'common']);
-  const router = useRouter();
+export function AppSettings({ me: saved }: { me: MeDTO }) {
+  const { t } = useTranslation('account');
+  const { present } = useSheets();
   const [appearance, setAppearance] = useState(savedAppearance);
   const update = useUpdateMe();
-  const permission = useNotificationPermission();
+  const isAllowed = !!useNotificationPermission().data?.granted;
   const allow = useAllowNotifications();
+  const me = update.isPending ? { ...saved, ...update.variables } : saved;
+
+  /** Returns nothing when the sheet was closed without choosing. */
+  const choose = async <Value extends string>(title: string, value: Value, options: { value: Value; label: string }[]) =>
+    (await present('choice', { data: { title, value, options } })) as Value | undefined;
+  const save = (details: Partial<Pick<MeDTO, 'language' | 'reminder_time'>>) =>
+    update.mutate(details, { onError: (error) => showError(error, t) });
+
+  const pickAppearance = async () => {
+    const options = APPEARANCES.map((value) => ({ value, label: t(`appearances.${value}`) }));
+    const chosen = await choose(t('appearance'), appearance, options);
+    if (!chosen) return;
+    chooseAppearance(chosen);
+    setAppearance(chosen);
+  };
+  const pickLanguage = async () => {
+    const options = (['pl', 'en'] as const).map((value) => ({ value, label: LANGUAGES[value] }));
+    const language = await choose(t('language'), me.language, options);
+    if (language) save({ language });
+  };
+  const pickTime = async () => {
+    const options = HOURS.map((value) => ({ value, label: value }));
+    const time = await choose(t('reminder_time'), me.reminder_time, options);
+    if (time) save({ reminder_time: time });
+  };
+
   return (
-    <View>
-      <SettingRow label={t('appearance')}>
-        <Segmented
-          options={appearances.map((value) => ({ value, label: t(`appearances.${value}`) }))}
-          value={appearance}
-          onChange={(choice) => {
-            chooseAppearance(choice);
-            setAppearance(choice);
-          }}
+    <>
+      <Section>
+        <Row name={t('appearance')} value={t(`appearances.${appearance}`)} isLink onPress={() => void pickAppearance()} />
+        <Row name={t('language')} value={LANGUAGES[me.language]} isLink onPress={() => void pickLanguage()} />
+      </Section>
+      <Section>
+        {/* Only the phone's settings can take the permission back. */}
+        <SwitchRow
+          name={t('notifications')}
+          value={isAllowed}
+          onChange={(isOn) => void (isOn ? allow() : Linking.openSettings())}
         />
-      </SettingRow>
-      <SettingRow label={t('language')}>
-        <Segmented
-          options={languages}
-          value={(update.isPending && update.variables.language) || me.language}
-          onChange={(language) =>
-            update.mutate({ language }, { onError: (error) => showError(error, t) })
-          }
-        />
-      </SettingRow>
-      <SettingRow label={t('notifications')}>
-        {permission.data?.granted ? (
-          <Text color="textMuted">{t('notifications_on')}</Text>
-        ) : (
-          <Button variant="secondary" title={t('turn_on')} onPress={() => void allow()} />
-        )}
-      </SettingRow>
-      {permission.data?.granted && <ReminderTime me={me} />}
-      <ListRow
-        isInSheet
-        name={t('common:how_it_works')}
-        trailing={<Icon of={ChevronRight} size={20} color="outline" />}
-        onPress={() => router.push('/how-it-works')}
-      />
-    </View>
+        {isAllowed && <Row name={t('reminders')} value={me.reminder_time} isLink onPress={() => void pickTime()} />}
+      </Section>
+    </>
   );
 }

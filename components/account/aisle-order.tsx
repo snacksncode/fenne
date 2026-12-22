@@ -1,45 +1,41 @@
-import { GripVertical } from 'lucide-react-native';
-import type { ComponentProps } from 'react';
+import { useState, type ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedRef } from 'react-native-reanimated';
 import Sortable from 'react-native-sortables';
 import { sortBy } from 'remeda';
-import { aisleIcon } from '@/components/ui/aisle';
-import { Icon } from '@/components/ui/icon';
-import { LargeTitle } from '@/components/ui/screen';
-import { Pending } from '@/components/ui/states';
-import { Text } from '@/components/ui/text';
-import { GUTTER } from '@/constants/layout';
+import { AisleTile } from '@/components/native/aisle-tile';
+import { DragHandle, handleSpace } from '@/components/native/drag-handle';
+import { Row } from '@/components/native/row';
+import { Placed } from '@/components/native/section';
+import { Pending } from '@/components/native/states';
 import { useUpdateFamily } from '@/data/account';
 import { useCatalog } from '@/data/products';
 import { useAisles } from '@/hooks/use-aisles';
-import { createStyles } from '@/hooks/use-styles';
 import { haptics } from '@/lib/haptics';
 import { showError } from '@/lib/message';
 
 export function AisleOrder({ scroll }: { scroll: ComponentProps<typeof Animated.ScrollView> }) {
   const { t } = useTranslation('account');
-  const styles = useStyles();
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
   const catalog = useCatalog();
   const update = useUpdateFamily();
   const saved = useAisles();
   const saving = update.isPending ? update.variables.aisle_order : undefined;
   const aisles = saving ? sortBy(saved, ({ id }) => saving.indexOf(id)) : saved;
+  /** While a row is being dragged, so that the card keeps its round corners. */
+  const [dragged, setDragged] = useState<string[] | null>(null);
+  const order = dragged ?? aisles.map(({ id }) => id);
 
   const save = (order: string[]) => update.mutate({ aisle_order: order }, { onError: (error) => showError(error, t) });
-  /** For the screen reader, which cannot drag. */
-  const move = (index: number, by: number) => {
-    const order = aisles.map(({ id }) => id);
-    const [id] = order.splice(index, 1);
-    order.splice(Math.max(0, index + by), 0, id);
-    save(order);
+  const move = (index: number, by: 1 | -1) => {
+    const moved = aisles.map(({ id }) => id);
+    const [id] = moved.splice(index, 1);
+    moved.splice(index + by, 0, id);
+    save(moved);
   };
 
   return (
-    <Animated.ScrollView {...scroll} ref={scrollRef}>
-      <LargeTitle>{t('aisle_order')}</LargeTitle>
+    <Animated.ScrollView {...scroll} ref={scrollRef} contentContainerStyle={[scroll.contentContainerStyle, { paddingTop: 20 }]}>
       {catalog.data ? (
         <Sortable.Grid
           columns={1}
@@ -47,34 +43,30 @@ export function AisleOrder({ scroll }: { scroll: ComponentProps<typeof Animated.
           keyExtractor={({ id }) => id}
           scrollableRef={scrollRef}
           customHandle
-          dragActivationDelay={0}
+          dragActivationDelay={120}
           overDrag="vertical"
-          activeItemScale={1.03}
+          activeItemScale={1.02}
+          inactiveItemOpacity={1}
           onDragStart={haptics.check}
-          onOrderChange={haptics.select}
+          onOrderChange={({ indexToKey }) => {
+            haptics.select();
+            setDragged([...indexToKey]);
+          }}
           onDragEnd={({ data, fromIndex, toIndex }) => {
+            setDragged(null);
             if (fromIndex !== toIndex) save(data.map(({ id }) => id));
           }}
           renderItem={({ item: { id, name }, index }) => (
-            <View
-              accessible
-              accessibilityRole="adjustable"
-              accessibilityLabel={name}
-              accessibilityValue={{ text: `${index + 1}` }}
-              accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
-              onAccessibilityAction={({ nativeEvent }) => move(index, nativeEvent.actionName === 'increment' ? -1 : 1)}
-              style={styles.row}
-            >
-              <Icon of={aisleIcon(id)} color="textMuted" />
-              <Text variant="name" style={styles.name}>
-                {name}
-              </Text>
-              <Sortable.Handle>
-                <View style={styles.handle}>
-                  <Icon of={GripVertical} color="outline" />
-                </View>
-              </Sortable.Handle>
-            </View>
+            <Placed isFirst={order[0] === id} isLast={order.at(-1) === id}>
+              <Row name={name} leading={<AisleTile aisle={id} />} trailing={handleSpace} />
+              <DragHandle
+                label={name}
+                value={`${index + 1}`}
+                moves={{ up: t('move_up'), down: t('move_down') }}
+                onMoveUp={index > 0 ? () => move(index, -1) : undefined}
+                onMoveDown={index < aisles.length - 1 ? () => move(index, 1) : undefined}
+              />
+            </Placed>
           )}
         />
       ) : (
@@ -83,18 +75,3 @@ export function AisleOrder({ scroll }: { scroll: ComponentProps<typeof Animated.
     </Animated.ScrollView>
   );
 }
-
-const useStyles = createStyles((colors) => ({
-  row: {
-    minHeight: 58,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-    paddingLeft: GUTTER,
-    borderBottomWidth: StyleSheet.hairlineWidth * 2,
-    borderBottomColor: colors.line,
-    backgroundColor: colors.background,
-  },
-  name: { flex: 1 },
-  handle: { width: 60, height: 56, alignItems: 'center', justifyContent: 'center' },
-}));
