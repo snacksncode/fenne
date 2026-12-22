@@ -1,6 +1,6 @@
 import type { UseQueryResult } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, Image, useWindowDimensions, View } from 'react-native';
 import { Button } from '@/components/native/button';
 import { SystemIcon, type IconName } from '@/components/native/system-icon';
 import { Text } from '@/components/native/text';
@@ -8,7 +8,8 @@ import { createStyles } from '@/hooks/use-styles';
 import { errorMessage } from '@/i18n/error-messages';
 
 type EmptyProps = {
-  symbol: IconName;
+  /** Without it the fox is there: only where there is really nothing yet, or where everything is done. */
+  symbol?: IconName;
   text: string;
   /** Usually the first step. */
   action?: { label: string; onPress: () => void };
@@ -17,9 +18,10 @@ type EmptyProps = {
 /** Nothing here yet, or nothing fits. */
 export function Empty({ symbol, text, action }: EmptyProps) {
   const styles = useStyles();
+  const { height } = useWindowDimensions();
   return (
-    <View style={styles.container}>
-      <SystemIcon of={symbol} size={40} color="labelFaint" />
+    <View style={[styles.container, !symbol && { paddingTop: height * 0.13 }]}>
+      {symbol ? <SystemIcon of={symbol} size={40} color="labelFaint" /> : <Fox />}
       <Text variant="title2" style={styles.text}>
         {text}
       </Text>
@@ -27,6 +29,15 @@ export function Empty({ symbol, text, action }: EmptyProps) {
     </View>
   );
 }
+
+/** The fox from the logo. Not on any other screen than the start, an empty one and the end of the shopping. */
+export const Fox = ({ width = 148 }: { width?: number }) => (
+  <Image
+    source={require('@/assets/images/fox.png')}
+    accessibilityIgnoresInvertColors
+    style={{ width, height: (width * 638) / 738, marginBottom: 8 }}
+  />
+);
 
 /** For a query without data: loading, no connection or an error. Trying again never signs anybody out. */
 export function Pending({ query }: { query: Pick<UseQueryResult, 'error' | 'fetchStatus' | 'refetch'> }) {

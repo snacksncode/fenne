@@ -32,6 +32,7 @@ export default {
   loading: 'Wczytywanie',
   less: 'Mniej',
   more: 'Więcej',
+  write_amount: 'wpisz ilość',
   offline: 'Brak zasięgu',
   offline_long: 'Brak zasięgu. Widzisz ostatnio pobrane dane.',
   change_refused: 'Nie zapisano ostatniej zmiany.',

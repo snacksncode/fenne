@@ -6,6 +6,8 @@ const medium = { fontFamily: 'Satoshi-Medium', fontVariant: ['tabular-nums' as c
 export const type = {
   /** The name of a screen, of a dish or of a product. */
   title: { ...bold, fontSize: 30, lineHeight: 34, letterSpacing: -0.5 },
+  /** The one number that a screen or a sheet is about. */
+  amount: { ...bold, fontSize: 56, lineHeight: 62, letterSpacing: -1.5 },
   /** The name of a sheet. */
   title2: { ...bold, fontSize: 22, lineHeight: 28, letterSpacing: -0.3 },
   /** The number of a day in the Menu. */

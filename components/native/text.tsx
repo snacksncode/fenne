@@ -6,6 +6,7 @@ import { useColors } from '@/hooks/use-styles';
 /** How each of them grows with the size of text chosen in the phone. */
 const ramps = {
   title: 'title1',
+  amount: 'largeTitle',
   title2: 'title2',
   date: 'title3',
   headline: 'headline',

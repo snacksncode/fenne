@@ -27,6 +27,7 @@ export default {
   loading: 'Loading',
   less: 'Less',
   more: 'More',
+  write_amount: 'write how much',
   offline: 'No connection',
   offline_long: 'No connection. This is what was last fetched.',
   change_refused: 'The last change was not saved.',

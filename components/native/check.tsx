@@ -1,4 +1,4 @@
-import Animated, { useAnimatedProps, type SharedValue } from 'react-native-reanimated';
+import Animated, { useAnimatedProps, useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { MARK } from '@/constants/design';
 import { useCheckProgress } from '@/hooks/use-check-progress';
@@ -23,20 +23,24 @@ function Drawing({ progress }: { progress: SharedValue<number> }) {
     // A round line cap would leave a dot.
     return { strokeDashoffset: TICK_LENGTH * (1 - drawn), opacity: drawn > 0.05 ? 1 : 0 };
   });
+  /** It swells a little halfway, both ways. */
+  const swell = useAnimatedStyle(() => ({ transform: [{ scale: 1 + 0.14 * Math.sin(Math.PI * progress.get()) }] }));
   return (
-    <Svg width={MARK} height={MARK} viewBox="0 0 28 28">
-      <Circle cx={14} cy={14} r={11} fill="none" stroke={colors.labelFaint} strokeWidth={1.8} />
-      <AnimatedCircle cx={14} cy={14} fill={colors.primary} animatedProps={disc} />
-      <AnimatedPath
-        d="m9 14.4 3.4 3.4 6.6-7"
-        fill="none"
-        stroke={colors.onPrimary}
-        strokeWidth={2.6}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeDasharray={TICK_LENGTH}
-        animatedProps={tick}
-      />
-    </Svg>
+    <Animated.View style={swell}>
+      <Svg width={MARK} height={MARK} viewBox="0 0 28 28">
+        <Circle cx={14} cy={14} r={11} fill="none" stroke={colors.labelFaint} strokeWidth={1.8} />
+        <AnimatedCircle cx={14} cy={14} fill={colors.primary} animatedProps={disc} />
+        <AnimatedPath
+          d="m9 14.4 3.4 3.4 6.6-7"
+          fill="none"
+          stroke={colors.onPrimary}
+          strokeWidth={2.6}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeDasharray={TICK_LENGTH}
+          animatedProps={tick}
+        />
+      </Svg>
+    </Animated.View>
   );
 }

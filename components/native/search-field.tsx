@@ -10,6 +10,7 @@ type Props = Pick<ComponentProps<typeof TextInput>, 'placeholder' | 'value' | 'o
   ref?: Ref<TextInputInstance>;
   placeholder: string;
   value: string;
+  /** Without it the field is for writing what to add. */
   symbol?: IconName;
   onChange: (value: string) => void;
   /** The key on the keyboard. The keyboard stays open. */
@@ -18,22 +19,13 @@ type Props = Pick<ComponentProps<typeof TextInput>, 'placeholder' | 'value' | 'o
 };
 
 /** A glass field for searching or for writing what to add. */
-export function SearchField({
-  ref,
-  placeholder,
-  value,
-  symbol = 'search',
-  onChange,
-  onSubmit,
-  style,
-  ...props
-}: Props) {
+export function SearchField({ ref, placeholder, value, symbol, onChange, onSubmit, style, ...props }: Props) {
   const { t } = useTranslation('common');
   const styles = useStyles();
   const colors = useColors();
   return (
     <Glass style={[styles.field, style]}>
-      <SystemIcon of={symbol} size={20} color="labelMuted" />
+      {symbol && <SystemIcon of={symbol} size={20} color="labelMuted" />}
       <TextInput
         {...props}
         ref={ref}
@@ -44,7 +36,7 @@ export function SearchField({
         selectionColor={colors.primary}
         value={value}
         onChangeText={onChange}
-        autoCapitalize="none"
+        autoCapitalize={onSubmit ? 'sentences' : 'none'}
         returnKeyType={onSubmit ? 'done' : 'search'}
         submitBehavior={onSubmit ? 'submit' : 'blurAndSubmit'}
         onSubmitEditing={onSubmit}
@@ -72,7 +64,7 @@ const useStyles = createStyles((colors) => ({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    paddingLeft: 16,
+    paddingLeft: 18,
     borderRadius: BAR_HEIGHT / 2,
   },
   input: { ...font, flex: 1, minHeight: BAR_HEIGHT, paddingVertical: 0, paddingRight: 16, color: colors.label },

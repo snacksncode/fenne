@@ -55,6 +55,7 @@ export function SearchPage({ title, placeholder, query, onQueryChange, onSubmit,
       <View pointerEvents="box-none" style={[styles.field, { top }]}>
         <SearchField
           ref={field}
+          symbol="search"
           placeholder={placeholder}
           value={query}
           onChange={onQueryChange}

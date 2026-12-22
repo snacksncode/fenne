@@ -2,7 +2,7 @@ import { Children, createContext, Fragment, isValidElement, use, type ReactNode 
 import { StyleSheet, View } from 'react-native';
 import { AisleTile } from '@/components/native/aisle-tile';
 import { Text } from '@/components/native/text';
-import { axis, CARD_RADIUS, GROUP_SPACE, MARGIN, MARK } from '@/constants/design';
+import { axis, CARD_RADIUS, GROUP_SPACE, MARGIN } from '@/constants/design';
 import { createStyles, SurfaceContext } from '@/hooks/use-styles';
 
 /** From the edge of the screen to everything that is not glass. */
@@ -74,7 +74,7 @@ export function SectionHeader({ title, aisle }: { title: string; aisle?: string 
     <View accessible accessibilityRole="header" accessibilityLabel={title} style={styles.header}>
       {aisle && (
         <View style={styles.mark}>
-          <AisleTile aisle={aisle} />
+          <AisleTile aisle={aisle} size={TILE} />
         </View>
       )}
       <Text variant="section" color="labelMuted" style={styles.title}>
@@ -92,13 +92,15 @@ function flatten(children: ReactNode): ReactNode[] {
 
 const CARD_MARGIN = 16;
 const HEADER = 40;
+/** Larger than a check, so that the aisles are seen first. */
+const TILE = 32;
 const useStyles = createStyles((colors) => ({
   untitled: { paddingTop: GROUP_SPACE },
   header: {
     minHeight: HEADER,
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: GROUP_SPACE - (HEADER - MARK) / 2,
+    marginTop: GROUP_SPACE - (HEADER - TILE) / 2,
     paddingHorizontal: MARGIN,
   },
   mark: { minWidth: axis.list - MARGIN },

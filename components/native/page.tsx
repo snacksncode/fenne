@@ -1,17 +1,18 @@
 import { Stack, useIsFocused, useRouter } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform, Pressable, ScrollView, View, type ScrollViewProps } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type ScrollViewProps } from 'react-native';
 import { KeyboardStickyView } from 'react-native-keyboard-controller';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { initialWindowMetrics, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomBar, type BarProps } from '@/components/native/bottom-bar';
+import { Fade } from '@/components/native/fade';
 import { RoundButton } from '@/components/native/round-button';
 import { SystemIcon, icons, type IconName } from '@/components/native/system-icon';
 import { Text } from '@/components/native/text';
 import { MessageBar, RefusedChangeBar } from '@/components/ui/message-bar';
 import type { Colors } from '@/constants/colors';
-import { BAR_GAP, BAR_HEIGHT, FLOATING_MARGIN, type } from '@/constants/design';
+import { BAR_GAP, BAR_HEIGHT, FLOATING_MARGIN, MARGIN, type } from '@/constants/design';
 import { useKeyboardOpen } from '@/hooks/use-keyboard-open';
 import { useIsOnline } from '@/hooks/use-is-online';
 import { createStyles, useColors } from '@/hooks/use-styles';
@@ -28,6 +29,7 @@ export const pageOptions = (colors: Colors) =>
     headerLargeTitleStyle: { fontFamily: type.title.fontFamily, fontSize: type.title.fontSize, color: colors.label },
     scrollEdgeEffects: { top: 'soft', bottom: 'automatic', left: 'automatic', right: 'automatic' },
     headerBackButtonDisplayMode: 'minimal',
+    ...(Platform.OS === 'ios' && { headerBackIcon: { type: 'image' as const, source: icons.back.image } }),
     contentStyle: { backgroundColor: colors.page },
     ...(Platform.OS === 'android' && { headerStyle: { backgroundColor: colors.page } }),
   }) as const;
@@ -95,6 +97,7 @@ export function Page({
   const isOnline = useIsOnline();
   const { isKeyboardOpen } = useKeyboardOpen();
   const [isScrolled, setIsScrolled] = useState(false);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
 
   const right: PageButton[] = [
     ...(isOnline
@@ -136,17 +139,38 @@ export function Page({
       <PageButtons right={right} />
       {/* The list has to stay the first one here, so that the system finds it and folds the large title. */}
       {typeof children === 'function' ? children(scroll) : <ScrollView {...scroll}>{children}</ScrollView>}
+      {isSearchOpen && search?.results && (
+        <View style={styles.results}>
+          <ScrollView {...scroll} onScroll={undefined}>
+            {search.results}
+          </ScrollView>
+          {/* The system blurs only the first list under the bar. */}
+          {Platform.OS === 'ios' && <View pointerEvents="none" style={[styles.top, { height: insets.top + 62 }]} />}
+        </View>
+      )}
       <KeyboardStickyView
         enabled={!!search}
         offset={{ closed: 0, opened: below - BAR_GAP }}
         pointerEvents="box-none"
         style={[styles.floating, { paddingBottom: below }]}
       >
+        {(hasBar || question) && <Fade />}
         {isFocused && <RefusedChangeBar />}
         {isFocused && <MessageBar />}
         {question}
         {footer && <View style={styles.footer}>{footer}</View>}
-        {(search || add) && <BottomBar search={search} add={add} />}
+        {(search || add) && (
+          <BottomBar
+            search={search}
+            add={add}
+            isOpen={isSearchOpen}
+            onOpenChange={(isOpen) => {
+              if (isOpen === isSearchOpen) return;
+              setIsSearchOpen(isOpen);
+              search?.onOpenChange?.(isOpen);
+            }}
+          />
+        )}
       </KeyboardStickyView>
     </>
   );
@@ -155,11 +179,14 @@ export function Page({
 /** In the line of the buttons. It gets smaller, but stays where it is. */
 function TabTitle({ title, isSmall }: { title: string; isSmall: boolean }) {
   const isStill = useReducedMotion();
+  const { width } = useWindowDimensions();
   const text = (
     <Animated.View
       style={{
         height: 44,
         justifyContent: 'center',
+        // On smaller phones the system's bar starts closer to the edge than the marks.
+        marginLeft: width < 414 ? MARGIN - FLOATING_MARGIN : 0,
         transformOrigin: 'left',
         transform: [{ scale: isSmall ? SMALL_TITLE : 1 }],
         transitionProperty: 'transform',
@@ -295,8 +322,16 @@ function DrawnButtons({ buttons }: { buttons: PageButton[] }) {
 const KEYBOARD = 300;
 const BAR_LABEL = { fontFamily: type.section.fontFamily, fontSize: type.section.fontSize };
 const SMALL_TITLE = type.headline.fontSize / type.title.fontSize;
-const useStyles = createStyles(() => ({
+const useStyles = createStyles((colors) => ({
+  results: { ...StyleSheet.absoluteFill, backgroundColor: colors.page },
   floating: { position: 'absolute', left: 0, right: 0, bottom: 0, gap: BAR_GAP, paddingHorizontal: FLOATING_MARGIN },
+  top: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: 0,
+    experimental_backgroundImage: `linear-gradient(to bottom, ${colors.page} 80%, ${colors.page}00)`,
+  },
   footer: { flexDirection: 'row', gap: BAR_GAP },
   drawn: { flexDirection: 'row', alignItems: 'center' },
   off: { opacity: 0.4 },
