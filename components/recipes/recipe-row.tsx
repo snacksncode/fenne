@@ -15,12 +15,14 @@ type Props = {
   recipe: RecipeDTO;
   /** What was typed in the search. */
   query?: string;
+  /** The ingredients that it was found by. */
+  foundBy?: string[];
   /** Before the first name that starts with it, and `''` before the others. */
   letter?: string;
 };
 
 /** A recipe among others: its name and its photo, if there is one. */
-export function RecipeRow({ recipe, query, letter }: Props) {
+export function RecipeRow({ recipe, query, foundBy, letter }: Props) {
   const { t } = useTranslation('recipes');
   const router = useRouter();
   const { present } = useSheets();
@@ -31,6 +33,7 @@ export function RecipeRow({ recipe, query, letter }: Props) {
     <Row
       name={name.trim()}
       query={query}
+      detail={foundBy?.join(', ')}
       height="recipe"
       start={letter === undefined ? undefined : 'date'}
       leading={!!letter && <Letter rowHeight={height}>{letter}</Letter>}

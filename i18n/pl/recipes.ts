@@ -8,7 +8,6 @@ export default {
 
   search: 'Szukaj przepisu',
   create: 'Dodaj „{{name}}”',
-  with_ingredient: 'Z tym składnikiem',
   empty: 'Nie ma jeszcze żadnych przepisów',
   filter_all: 'Wszystkie',
   filter_home: 'W domu',

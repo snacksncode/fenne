@@ -24,6 +24,26 @@ it('finds names first and then ingredients', () => {
   expect(names('')).toHaveLength(5);
 });
 
+it('says by which ingredient a recipe was found', () => {
+  const search = createRecipeSearch([
+    {
+      name: 'Brownie',
+      ingredients: [
+        { label: null, product: { name: 'Cukier' } },
+        { label: 'mąka tortowa', product: { name: 'Mąka pszenna' } },
+        { label: null, product: { name: 'Mąka ziemniaczana' } },
+      ],
+    } as unknown as RecipeDTO,
+  ]);
+  const foundBy = (query: string) => search(query).map(({ ingredients }) => ingredients);
+  expect(foundBy('mak')).toEqual([['mąka tortowa']]);
+  // Always a name with the typed letters.
+  expect(foundBy('pszen')).toEqual([['Mąka pszenna']]);
+  expect(foundBy('cuk mak')).toEqual([['Cukier', 'mąka tortowa']]);
+  expect(foundBy('brow mak')).toEqual([['mąka tortowa']]);
+  expect(foundBy('brow')).toEqual([[]]);
+});
+
 it.each([
   ['nalesniki', 'Naleśniki'],
   ['nalesnki', 'Naleśniki'],

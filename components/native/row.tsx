@@ -6,7 +6,7 @@ import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reani
 import { INSET, RowFrame } from '@/components/native/section';
 import { Strike } from '@/components/native/strike';
 import { SystemIcon, icons, type IconName } from '@/components/native/system-icon';
-import { Text } from '@/components/native/text';
+import { Text, type NativeTextProps } from '@/components/native/text';
 import { matchingParts } from '@/components/recipes/search';
 import type { Colors } from '@/constants/colors';
 import { axis, rowHeight } from '@/constants/design';
@@ -28,13 +28,13 @@ export type RowAction = {
 
 type Props = {
   name: string;
-  /** What was typed in the search, to stand out in the name. */
+  /** What was typed in the search, to stand out in the name and in `detail`. */
   query?: string;
   /** The only other thing in the row. */
   value?: string;
   /** A second line, only when something really has to be noticed. */
   note?: string;
-  /** A second, gray line. Only in what a row opens, never in a list. */
+  /** A second, gray line. Only in what a row opens, and among results to say why this one was found. */
   detail?: string;
   /** Before the name: a check, a tile or a symbol. */
   leading?: ReactNode;
@@ -135,9 +135,14 @@ function Content({ actions, ...props }: Props & { actions: RowAction[] }) {
         <View style={styles.texts}>
           {isChecked === undefined || role === 'switch' || query ? (
             // In larger letters long words would break in the middle.
-            <Name query={query} color={color} numberOfLines={lines}>
+            <Marked
+              query={color === 'label' ? query : undefined}
+              variant="headline"
+              color={color}
+              numberOfLines={lines}
+            >
               {name}
-            </Name>
+            </Marked>
           ) : (
             <Checked isMuted={isMuted} isStruck={isMuted && isChecked} numberOfLines={lines}>
               {name}
@@ -149,9 +154,9 @@ function Content({ actions, ...props }: Props & { actions: RowAction[] }) {
             </Text>
           )}
           {!!detail && (
-            <Text variant="footnote" color="labelMuted">
+            <Marked query={query} variant="footnote" color="labelMuted">
               {detail}
-            </Text>
+            </Marked>
           )}
           {isLargeText && amount}
         </View>
@@ -175,18 +180,18 @@ type CheckedProps = { isMuted?: boolean; isStruck?: boolean; numberOfLines?: num
 
 const Checked = ({ isStruck, ...props }: CheckedProps) => <Strike progress={useCheckProgress(!!isStruck)} {...props} />;
 
-type NameProps = { query?: string; color: keyof Colors; numberOfLines?: number; children: string };
+type MarkedProps = Pick<NativeTextProps, 'variant' | 'color' | 'numberOfLines'> & { query?: string; children: string };
 
 /** What was typed stands out from the quieter rest. It keeps the shape of the letters, so nothing moves while typing. */
-function Name({ query, color, numberOfLines, children }: NameProps) {
-  const parts = query && color === 'label' ? matchingParts(children, query) : [];
+function Marked({ query, variant, color, numberOfLines, children }: MarkedProps) {
+  const parts = query ? matchingParts(children, query) : [];
   const isMarked = parts.some(({ isMatch }) => isMatch);
   return (
-    <Text variant="headline" color={isMarked ? 'labelMuted' : color} numberOfLines={numberOfLines}>
+    <Text variant={variant} color={isMarked ? 'labelMuted' : color} numberOfLines={numberOfLines}>
       {isMarked
         ? parts.map(({ text, isMatch }, index) =>
             isMatch ? (
-              <Text key={index} variant="headline">
+              <Text key={index} variant={variant}>
                 {text}
               </Text>
             ) : (

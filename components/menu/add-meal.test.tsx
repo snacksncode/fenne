@@ -31,7 +31,7 @@ jest.mock('@/data/recipes', () => ({
   useRecipes: () => ({
     data: [
       { id: 1, name: 'Pizza', meal_types: ['lunch'], ingredients: [] },
-      { id: 2, name: 'Curry', meal_types: [], ingredients: [] },
+      { id: 2, name: 'Curry', meal_types: [], ingredients: [{ label: null, product: { name: 'Papryka' } }] },
     ],
   }),
 }));
@@ -60,6 +60,16 @@ it('begins with the best recipe and has what was typed after what was found', as
   expect(rows()).toEqual(['Curry', 'Pizza', 'new_recipe']);
   await type('piz');
   expect(rows()).toEqual(['Pizza', '„piz”', 'new_recipe']);
+});
+
+it('says by which ingredient a recipe was found, after the ones found by the name', async () => {
+  await open({ date: '2026-12-24' });
+  await type('p');
+  const details = app.root.findAllByType('Row' as never).map(({ props }) => [props.name, props.detail]);
+  expect(details.slice(0, 2)).toEqual([
+    ['Pizza', ''],
+    ['Curry', 'Papryka'],
+  ]);
 });
 
 it('keeps what was typed when the server does not answer, and closes after a successful try', async () => {

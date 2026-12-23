@@ -57,11 +57,14 @@ export default function AddMealScreen() {
     setSaving(null);
     if (isSaved) router.back();
   };
-  const row = ({ recipe }: (typeof found)[number]) => (
+  const row = ({ recipe, ingredients }: (typeof found)[number]) => (
     <Row
       key={recipe.id}
       name={recipe.name.trim()}
       query={query}
+      detail={ingredients.join(', ')}
+      // The same with a second line and without it.
+      height={name ? 'recipe' : undefined}
       trailing={saving === recipe.id ? <ActivityIndicator /> : <DishPhoto recipeId={recipe.id} isSmall />}
       onPress={() => void pick(recipe.name, recipe.id)}
     />

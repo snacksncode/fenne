@@ -1,15 +1,18 @@
 import { useMemo } from 'react';
-import { sortBy, sumBy } from 'remeda';
+import { isDefined, sortBy, sumBy, unique } from 'remeda';
 import type { RecipeDTO } from '@/data/recipes';
 import { nameKey } from '@/utils/name-key';
 
 export type FoundRecipe = {
   recipe: RecipeDTO;
-  /** Ingredients that match and are not in the name. */
+  /** What it was found by, when the name is not enough. */
   ingredients: string[];
 };
 
-const toWords = (text: string) => nameKey(text).split(/[\s,()/-]+/).filter(Boolean);
+const toWords = (text: string) =>
+  nameKey(text)
+    .split(/[\s,()/-]+/)
+    .filter(Boolean);
 const startsAWord = (words: string[], token: string) => words.some((word) => word.startsWith(token));
 
 /** Spelled as it sounds, so that "lazania" is close to "lasagne". */
@@ -37,20 +40,19 @@ export function createRecipeSearch(recipes: RecipeDTO[]) {
   const entries = recipes.map((recipe) => ({
     recipe,
     words: toWords(recipe.name),
-    ingredients: recipe.ingredients.map(({ label, product }) => ({
-      name: label ?? product.name,
-      words: toWords(`${label ?? ''} ${product.name}`),
-    })),
+    ingredients: recipe.ingredients
+      .flatMap(({ label, product }) => (label ? [label, product.name] : [product.name]))
+      .map((name) => ({ name, words: toWords(name) })),
   }));
 
   return (query: string): FoundRecipe[] => {
     const tokens = toWords(query);
     const found = entries.flatMap(({ recipe, words, ingredients }) => {
       const others = tokens.filter((token) => !startsAWord(words, token));
-      if (!others.every((token) => ingredients.some((ingredient) => startsAWord(ingredient.words, token)))) return [];
-      const names = ingredients.filter((ingredient) => others.some((token) => startsAWord(ingredient.words, token)));
+      const names = others.map((token) => ingredients.find((ingredient) => startsAWord(ingredient.words, token))?.name);
+      if (!names.every(isDefined)) return [];
       const rank = others.length ? 2 : words[0]?.startsWith(tokens[0] ?? '') ? 0 : 1;
-      return { recipe, rank, ingredients: [...new Set(names.map(({ name }) => name))] };
+      return { recipe, rank, ingredients: unique(names) };
     });
     if (found.length) return sortBy(found, ({ rank }) => rank);
     const similar = entries.map(({ recipe, words }) => ({
@@ -58,7 +60,10 @@ export function createRecipeSearch(recipes: RecipeDTO[]) {
       ingredients: [],
       distance: sumBy(tokens, (token) => Math.min(...words.map((word) => typos(token, word)))),
     }));
-    return sortBy(similar.filter(({ distance }) => distance < Infinity), ({ distance }) => distance);
+    return sortBy(
+      similar.filter(({ distance }) => distance < Infinity),
+      ({ distance }) => distance
+    );
   };
 }
 
