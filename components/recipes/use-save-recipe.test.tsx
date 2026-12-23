@@ -77,3 +77,13 @@ it('sends the corrected recipe after a refusal', async () => {
   expect(mockPost.mock.calls[1]![0]).toMatchObject({ name: 'Lecso' });
   expect(mockPatch).not.toHaveBeenCalled();
 });
+
+it('neither stops on a version that crashes the server nor loses a change when it was saved', async () => {
+  mockPost.mockRejectedValueOnce(new ApiError(500, {}));
+  await expect(add()).rejects.toThrow();
+  draft = { ...draft, name: 'Lecso' };
+  await add();
+  const [first, second] = mockPost.mock.calls.map(([recipe]) => recipe);
+  expect(second).toEqual({ ...first, name: 'Lecso' });
+  expect(mockPatch.mock.calls).toEqual([[{ id: 7, name: 'Lecso' }]]);
+});

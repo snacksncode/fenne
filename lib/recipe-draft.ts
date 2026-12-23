@@ -16,8 +16,8 @@ export type RecipeDraft = Omit<RecipeInput, 'ingredients'> & {
   photo?: string | null;
   /** The saved recipe that the changes were made to. Only when one is edited. */
   base?: RecipeDraft;
-  /** Of a new recipe, since the first try to save it. `sent` is what may already be saved, because no answer came. */
-  request?: { id: string; sent?: RecipeInput };
+  /** Of a new recipe, since the first try to save it. `sent` is what may already be saved, because no answer came or the server crashed. */
+  request?: { id: string; sent?: RecipeInput; hasCrashed?: boolean };
 };
 
 export const draftFromImport = ({ name, photo_url, problem, ...recipe }: ImportedRecipeDTO): RecipeDraft => ({
