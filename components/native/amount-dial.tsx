@@ -135,10 +135,10 @@ export function AmountDial({
             placeholderTextColor={colors.labelFaint}
             selectTextOnFocus
             selectionColor={colors.primary}
-            maxFontSizeMultiplier={1.2}
+            maxFontSizeMultiplier={1.5}
             style={styles.number}
           />
-          <Text variant="body" color="labelMuted" maxFontSizeMultiplier={1.4} style={styles.unit}>
+          <Text variant="body" color="labelMuted" maxFontSizeMultiplier={1.6} style={styles.unit}>
             {isUnknown && !onType ? t('write_amount') : unit}
           </Text>
         </Pressable>

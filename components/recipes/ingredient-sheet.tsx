@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { unique } from 'remeda';
 import { AmountDial } from '@/components/native/amount-dial';
-import { Field } from '@/components/native/field';
 import { Pills } from '@/components/native/pills';
 import { Row } from '@/components/native/row';
 import { Section } from '@/components/native/section';
@@ -11,7 +10,6 @@ import { Sheet } from '@/components/native/sheet';
 import { Text } from '@/components/native/text';
 import { useAmounts, useMeasureName } from '@/components/products/amounts';
 import { useCatalog, useConversions, useProducts } from '@/data/products';
-import { useLargeText } from '@/hooks/use-large-text';
 import { haptics } from '@/lib/haptics';
 import type { DraftIngredient } from '@/lib/recipe-draft';
 import { useSheets, type SheetProps } from '@/lib/sheet-context';
@@ -27,14 +25,14 @@ export function IngredientSheet({ data: { ingredient, isNew } }: SheetProps<'rec
   const { dismiss } = useSheets();
   const { format } = useAmounts();
   const measureName = useMeasureName();
-  const isLargeText = useLargeText();
   const units = useUnits(ingredient);
 
   const [quantity, setQuantity] = useState(ingredient.quantity);
   const [unit, setUnit] = useState(ingredient.unit ?? units[0]);
   const [isUnitChosen, setIsUnitChosen] = useState(!!ingredient.unit);
   const [areAllShown, setAreAllShown] = useState(false);
-  const [label, setLabel] = useState((ingredient.label ?? ingredient.name).trim());
+  const name = (ingredient.label ?? ingredient.name).trim();
+  const [label, setLabel] = useState(name);
   const [isWrong, setIsWrong] = useState(false);
 
   const isToTaste = unit === TO_TASTE;
@@ -45,6 +43,15 @@ export function IngredientSheet({ data: { ingredient, isNew } }: SheetProps<'rec
     setQuantity(next);
     if (isToTaste) setUnit(units.find((other) => other !== TO_TASTE)!);
   };
+  // A new one can be added as it is, and one read uncertainly has to be confirmed.
+  const canSave =
+    isNew ||
+    ingredient.uncertain ||
+    isWrong ||
+    quantity !== ingredient.quantity ||
+    unit !== (ingredient.unit ?? units[0]) ||
+    isUnitChosen !== !!ingredient.unit ||
+    label.trim() !== name;
   const save = () => {
     if (isWrong) return haptics.refuse();
     // "Szczypta" alone is one, and nothing at all is fine too.
@@ -59,7 +66,11 @@ export function IngredientSheet({ data: { ingredient, isNew } }: SheetProps<'rec
   };
 
   return (
-    <Sheet title={(ingredient.label ?? ingredient.name).trim()} save={{ label: t('done'), onPress: save }}>
+    <Sheet
+      title={isNew ? name : label}
+      rename={isNew ? undefined : { label: t('own_name'), placeholder: ingredient.name, onChange: setLabel }}
+      save={{ label: t('done'), isDisabled: !canSave, onPress: save }}
+    >
       <AmountDial
         label={t('how_much')}
         value={isToTaste ? null : quantity}
@@ -91,17 +102,7 @@ export function IngredientSheet({ data: { ingredient, isNew } }: SheetProps<'rec
       </View>
       {!isNew && (
         <>
-          <Section title={isLargeText ? t('own_name') : undefined}>
-            <Field
-              isOpen
-              // Beside a name this big there is no room left for writing.
-              label={isLargeText ? undefined : t('own_name')}
-              accessibilityLabel={t('own_name')}
-              placeholder={ingredient.name}
-              returnKeyType="done"
-              value={label}
-              onChangeText={setLabel}
-            />
+          <Section>
             <Row
               name={t('product')}
               value={ingredient.name}
