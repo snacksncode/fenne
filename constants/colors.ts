@@ -45,6 +45,8 @@ const light = {
   labelMuted: '#7a6452',
   /** Arrows and empty circles. */
   labelFaint: '#a08a76',
+  /** The steps around the one that is being cooked. */
+  labelNear: '#806958',
   /** Words and symbols that do something. */
   tint: '#9a430a',
   /** The main button of the navigation bar. The system draws its symbol white, so it is darker than `primary`. */
@@ -98,6 +100,7 @@ const dark: Colors = {
   label: '#f7ecd9',
   labelMuted: '#c9b39d',
   labelFaint: '#a08a76',
+  labelNear: '#b49c87',
   tint: '#ffab6e',
   barMain: '#dd6f20',
   control: '#413126',
@@ -124,6 +127,8 @@ export const palettes = {
       labelMuted: '#6f5a49',
       control: '#f1e0c2',
     },
+    /** A sheet with rows that are not on a card. */
+    openSheet: light,
   },
   dark: {
     screen: dark,
@@ -139,6 +144,7 @@ export const palettes = {
       labelMuted: '#d2beaa',
       control: '#5a4738',
     },
+    openSheet: { ...dark, page: '#33261d', cell: '#33261d', cellPressed: '#3f3025', separator: '#524033' },
   },
 };
 
