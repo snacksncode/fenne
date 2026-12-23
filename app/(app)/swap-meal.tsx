@@ -10,8 +10,8 @@ import { useDayTitle } from '@/components/menu/use-day-title';
 import { useMealChanges } from '@/components/menu/use-meal-changes';
 import { FormPage } from '@/components/native/form-page';
 import { Row } from '@/components/native/row';
-import { Section } from '@/components/native/section';
-import { SkeletonRows } from '@/components/native/skeleton';
+import { Placed, Section } from '@/components/native/section';
+import { RowSkeleton } from '@/components/native/skeleton';
 import { Empty, Pending } from '@/components/native/states';
 import { GROUP_SPACE, MARGIN, rowHeight } from '@/constants/design';
 import { mealsAheadQuery, useMealOfDay, type MealDTO } from '@/data/meals';
@@ -66,12 +66,28 @@ export default function SwapMealScreen() {
         <Pending
           query={ahead}
           what={t('others_not_loaded')}
-          skeleton={<SkeletonRows start="date" hasDetail hasPhoto />}
+          skeleton={<Waiting />}
         />
       ) : (
         !days.length && <Empty symbol="calendar" text={t('nothing_to_swap')} detail={t('nothing_to_swap_detail')} />
       )}
     </FormPage>
+  );
+}
+
+/** Most days have one meal. */
+function Waiting() {
+  const { t } = useTranslation();
+  return (
+    <View accessible accessibilityRole="progressbar" accessibilityLabel={t('loading')}>
+      {Array.from({ length: 6 }, (_, index) => (
+        <View key={index} style={{ paddingTop: GROUP_SPACE }}>
+          <Placed isFirst isLast>
+            <RowSkeleton start="date" hasDetail index={index} />
+          </Placed>
+        </View>
+      ))}
+    </View>
   );
 }
 

@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, View } from 'react-native';
 import { sortBy } from 'remeda';
@@ -11,7 +11,8 @@ import { Row } from '@/components/native/row';
 import { SearchPage } from '@/components/native/search-page';
 import { Section } from '@/components/native/section';
 import { SkeletonRows } from '@/components/native/skeleton';
-import { Empty, Failed, Pending } from '@/components/native/states';
+import { Failed, Pending } from '@/components/native/states';
+import { Text } from '@/components/native/text';
 import { useRecipeSearch } from '@/components/recipes/search';
 import { useLikelyCategory, useMealOfDay, useSuggestedRecipes } from '@/data/meals';
 import { useRecipes, type MealCategory } from '@/data/recipes';
@@ -43,6 +44,8 @@ export default function AddMealScreen() {
   const name = query.trim();
   const recipes = useRecipes();
   const failure = useFailure(recipes);
+  const isNew = recipes.data?.length === 0;
+  const isOwnFirst = !!failure || isNew;
   const search = useRecipeSearch(recipes.data ?? []);
   const suggested = useSuggestedRecipes(date, category);
   const found = search(query);
@@ -54,6 +57,14 @@ export default function AddMealScreen() {
         [({ recipe }) => !!suggested && recipe.meal_types.includes(suggested.category), 'desc']
       );
 
+  // Closed by hand while saving, it must not close another screen afterwards.
+  const isOpen = useRef(true);
+  useEffect(() => {
+    isOpen.current = true;
+    return () => {
+      isOpen.current = false;
+    };
+  }, []);
   /** Known at once, unlike the state, when a row is touched twice. */
   const isSaving = useRef(false);
   /** What is being saved: the id of a recipe or what was typed. */
@@ -69,7 +80,7 @@ export default function AddMealScreen() {
     const isSaved = await (meal ? changeDish(meal, dish, recipe_id) : add(dish, { date, category, recipe_id }));
     isSaving.current = false;
     setSaving(null);
-    if (isSaved) router.back();
+    if (isSaved && isOpen.current) router.back();
   };
   const row = ({ recipe, ingredients }: (typeof found)[number]) => (
     <Row
@@ -116,16 +127,21 @@ export default function AddMealScreen() {
       {/* Until the suggestions are known, so that they never move the rows under a finger. */}
       {(name || suggested) && <Section>{shown.map(row)}</Section>}
       {/* A dish can be planned by its name also without them, so that way is the closest one then. */}
-      {failure && own}
+      {isOwnFirst && own}
       {failure ? (
         <Failed isSmall error={failure} what={t('recipes_not_loaded')} onRetry={() => recipes.refetch()} />
       ) : (
         !recipes.data && <Pending query={recipes} skeleton={<SkeletonRows count={3} />} />
       )}
-      {!name && recipes.data?.length === 0 && (
-        <Empty isAfterList text={t('no_recipes')} detail={t('no_recipes_detail')} />
+      {!name && isNew && (
+        <View style={{ alignItems: 'center', gap: 6, padding: 24 }}>
+          <Text variant="headline">{t('no_recipes')}</Text>
+          <Text variant="subheadline" color="labelMuted" style={{ textAlign: 'center' }}>
+            {t('no_recipes_detail')}
+          </Text>
+        </View>
       )}
-      {!failure && own}
+      {!isOwnFirst && own}
     </SearchPage>
   );
 }

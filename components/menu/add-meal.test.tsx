@@ -125,6 +125,16 @@ it('adds a meal once when touched twice before the screen is drawn again', async
   expect(mockAdd).toHaveBeenCalledTimes(1);
 });
 
+it('leaves other screens alone when it was closed while saving', async () => {
+  await open({ date: '2026-12-24' });
+  let save!: (isSaved: boolean) => void;
+  mockAdd.mockReturnValue(new Promise((resolve) => (save = resolve)));
+  await pick('Pizza');
+  act(() => app.unmount());
+  await act(async () => save(true));
+  expect(mockBack).not.toHaveBeenCalled();
+});
+
 it('adds a meal once when touched twice', async () => {
   await open({ date: '2026-12-24' });
   let save!: (isSaved: boolean) => void;
