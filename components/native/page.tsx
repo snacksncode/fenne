@@ -130,6 +130,7 @@ export function Page({
   const isOnline = useIsOnline();
   const { isKeyboardOpen } = useKeyboardOpen();
   const [isScrolled, setIsScrolled] = useState(false);
+  const [floatingHeight, setFloatingHeight] = useState(0);
   const [isOpened, setIsOpened] = useState(false);
   // The field can disappear while it is open, with the last thing to look for.
   const isSearchOpen = isOpened && !!search;
@@ -215,7 +216,7 @@ export function Page({
       </LinesContext>
       {isFinding && (
         <View style={styles.results}>
-          <Found query={query} top={Platform.OS === 'ios' ? insets.top : 0} below={below}>
+          <Found query={query} top={Platform.OS === 'ios' ? insets.top : 0} below={below} height={Math.max(floatingHeight - below, BAR_HEIGHT)}>
             {search?.results}
           </Found>
         </View>
@@ -226,6 +227,7 @@ export function Page({
         enabled={!!search}
         offset={{ closed: 0, opened: below - BAR_GAP }}
         pointerEvents="box-none"
+        onLayout={({ nativeEvent }) => setFloatingHeight(nativeEvent.layout.height)}
         style={[styles.floating, { paddingBottom: below }]}
       >
         {(hasBar || question || isTab) && (
@@ -233,7 +235,8 @@ export function Page({
         )}
         {isFocused && <RefusedChangeBar />}
         {isFocused && <MessageBar />}
-        {question}
+        {/* It waits until the next thing is written. */}
+        {!isFinding && question}
         {footer && <View style={styles.footer}>{footer}</View>}
         {(search || add) && (
           <BottomBar

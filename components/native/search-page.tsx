@@ -1,5 +1,5 @@
 import { Stack, useNavigation, useRouter } from 'expo-router';
-import { useEffect, useImperativeHandle, useRef, type ReactNode, type Ref } from 'react';
+import { useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from 'react';
 import { View, type TextInputInstance } from 'react-native';
 import { KeyboardStickyView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -8,7 +8,7 @@ import { Found } from '@/components/native/found';
 import { SearchField } from '@/components/native/search-field';
 import { SheetHeader } from '@/components/native/sheet-header';
 import { MessageBar } from '@/components/native/message-bar';
-import { BAR_GAP, FLOATING_MARGIN } from '@/constants/design';
+import { BAR_GAP, BAR_HEIGHT, FLOATING_MARGIN } from '@/constants/design';
 import { createStyles } from '@/hooks/use-styles';
 
 type Props = {
@@ -40,13 +40,14 @@ export function SearchPage({ ref, title, placeholder, query, onQueryChange, onSu
   useEffect(() => navigation.addListener('transitionEnd' as never, () => field.current?.focus()), [navigation]);
   const { bottom } = useSafeAreaInsets();
   const below = Math.max(bottom, 16);
+  const [floatingHeight, setFloatingHeight] = useState(0);
   return (
     <View style={styles.page}>
       <Stack.Screen options={{ title, headerShown: false }} />
       <SheetHeader isModal title={title} onClose={() => router.back()} />
       {top}
       <View style={styles.found}>
-        <Found query={query} below={below}>
+        <Found query={query} below={below} height={Math.max(floatingHeight - below, BAR_HEIGHT)}>
           {children}
         </Found>
         <View pointerEvents="none" style={styles.edge}>
@@ -57,6 +58,7 @@ export function SearchPage({ ref, title, placeholder, query, onQueryChange, onSu
       <KeyboardStickyView
         offset={{ closed: 0, opened: below - BAR_GAP }}
         pointerEvents="box-none"
+        onLayout={({ nativeEvent }) => setFloatingHeight(nativeEvent.layout.height)}
         style={[styles.floating, { paddingBottom: below }]}
       >
         <Fade />

@@ -13,6 +13,8 @@ type Props = {
   top?: number;
   /** How far from the bottom of the screen the field stands without the keyboard. */
   below: number;
+  /** How high the field is, with a message above it. */
+  height?: number;
   /** Sections with rows, from the best. */
   children: ReactNode;
 };
@@ -21,7 +23,7 @@ type Props = {
  * What was found, above the field that floats over the keyboard: the best right above it, under the thumb, and the next
  * ones upwards. A screen reader goes from the top, so for it the best is there.
  */
-export function Found({ query, top = 0, below, children }: Props) {
+export function Found({ query, top = 0, below, height = BAR_HEIGHT, children }: Props) {
   const keyboard = useKeyboardState((state) => (state.isVisible ? state.height : 0));
   const isUpward = !useScreenReader();
   const list = useRef<ScrollViewInstance>(null);
@@ -62,7 +64,7 @@ export function Found({ query, top = 0, below, children }: Props) {
             flexDirection: isUpward ? 'column-reverse' : 'column',
             justifyContent: isUpward ? 'flex-start' : 'flex-end',
             paddingTop: top,
-            paddingBottom: Math.max(keyboard + BAR_GAP, below) + BAR_HEIGHT + SPACE,
+            paddingBottom: Math.max(keyboard + BAR_GAP, below) + height + SPACE,
           }}
         >
           {children}
