@@ -1,15 +1,12 @@
 import type { RecipeDTO } from '@/data/recipes';
 
-/** `letter` is `''` for the ones that share it with the recipe above. */
-export type Entry = { recipe: RecipeDTO; letter: string };
+/** `letter` is `''` for the ones that share it with the recipe above. A short list has none. */
+export type Entry = { recipe: RecipeDTO; letter?: string };
 
-/**
- * From this many recipes on, there is a space between letters. The names of fewer stand in the same column, so that they
- * do not move when they replace the skeleton, which cannot know how many there will be.
- */
-export const MANY = 15;
+/** Fewer recipes than this are easy to look through without letters. */
+const MANY = 15;
 
-/** By name. The first one with each letter has it. */
+/** By name. The first one with each letter has it, when there are many. */
 export function byLetter(recipes: RecipeDTO[], language: string): Entry[] {
   const letterOf = ({ name }: RecipeDTO) => {
     const first = name.trim().charAt(0).toLocaleUpperCase(language);
@@ -20,6 +17,7 @@ export function byLetter(recipes: RecipeDTO[], language: string): Entry[] {
       Number(letterOf(one) === '#') - Number(letterOf(other) === '#') ||
       one.name.trim().localeCompare(other.name.trim(), language)
   );
+  if (sorted.length < MANY) return sorted.map((recipe) => ({ recipe }));
   return sorted.map((recipe, index) => {
     const letter = letterOf(recipe);
     const isShared = index > 0 && letterOf(sorted[index - 1]) === letter;
