@@ -1,4 +1,4 @@
-import { Text as NativeText, type TextProps } from 'react-native';
+import { Platform, Text as NativeText, type TextProps } from 'react-native';
 import type { Colors } from '@/constants/colors';
 import { type } from '@/constants/design';
 import { useColors } from '@/hooks/use-styles';
@@ -31,7 +31,7 @@ export const MOST = {
 
 export type NativeTextProps = TextProps & { variant?: keyof typeof type; color?: keyof Colors };
 
-export function Text({ variant = 'body', color = 'label', style, ...props }: NativeTextProps) {
+export function Text({ variant = 'body', color = 'label', style, children, ...props }: NativeTextProps) {
   const colors = useColors();
   return (
     <NativeText
@@ -39,6 +39,22 @@ export function Text({ variant = 'body', color = 'label', style, ...props }: Nat
       maxFontSizeMultiplier={MOST[variant]}
       {...props}
       style={[type[variant], { color: colors[color] }, style]}
-    />
+    >
+      {typeof children === 'string' && children.includes('–') ? withDashes(children) : children}
+    </NativeText>
   );
 }
+
+/** Satoshi draws "–" almost as wide as its "—", so in "23–28" it comes from the font of the phone. */
+const withDashes = (text: string) =>
+  text.split(/(–)/).map((part, index) =>
+    part === '–' ? (
+      <NativeText key={index} style={dash}>
+        –
+      </NativeText>
+    ) : (
+      part
+    )
+  );
+
+const dash = { fontFamily: Platform.select({ ios: 'System', default: 'sans-serif' }), fontWeight: '600' } as const;
