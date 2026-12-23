@@ -9,7 +9,6 @@ import { createStyles, SurfaceContext } from '@/hooks/use-styles';
 
 /** From the edge of the screen to everything that is not glass. */
 export const INSET = MARGIN;
-export const CELL_RADIUS = CARD_RADIUS;
 
 type Place = { isFirst: boolean; isLast: boolean };
 /** Where a row is in its group. */
