@@ -1,15 +1,23 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { AmountDial } from '@/components/native/amount-dial';
 import { Button } from '@/components/native/button';
+import { Calendar } from '@/components/native/calendar';
 import { Check } from '@/components/native/check';
+import { ErrorLine } from '@/components/native/error-line';
+import { Field } from '@/components/native/field';
 import { Page } from '@/components/native/page';
 import { Row, type RowAction } from '@/components/native/row';
+import { RoundButton } from '@/components/native/round-button';
 import { INSET, Placed, Section, SectionHeader } from '@/components/native/section';
-import { Empty } from '@/components/native/states';
+import { SkeletonRows } from '@/components/native/skeleton';
+import { Empty, Failed } from '@/components/native/states';
 import { SwitchRow } from '@/components/native/switch-row';
 import { aisleColors } from '@/constants/colors';
-import { showMessage } from '@/lib/message';
+import { useToday } from '@/hooks/use-today';
+import { ApiError } from '@/lib/errors';
+import { showError, showMessage } from '@/lib/message';
 import { useSheets } from '@/lib/sheet-context';
 
 const actions: RowAction[] = [
@@ -23,12 +31,28 @@ const actions: RowAction[] = [
     onPress: () => showMessage({ text: 'Usunięte: Papryka', undo: () => {} }),
   },
 ];
+const broken = Object.assign(new ApiError(500, {}), { requestId: 'ab12cd34-0000' });
+const lost = new Error('Network request failed');
+const wait = () => new Promise((resolve) => setTimeout(resolve, 1500));
+const LONG = 'Makaron pełnoziarnisty świderki z mąki orkiszowej z upraw ekologicznych bez dodatku soli';
+const WORD = 'Konstantynopolitańczykowianeczkowatościowy';
 const sizes = ['250 g', '500 g', '1 kg'].map((label) => ({ value: label, label }));
 
 /** Every element of `components/native`, only in development. Its texts are samples, so they are not translated. */
 export default function ElementsScreen() {
   const { present } = useSheets();
   const [isBought, setIsBought] = useState(false);
+  const { t } = useTranslation();
+  const today = useToday();
+  const [month, setMonth] = useState(today);
+  const [isSending, setIsSending] = useState(false);
+  const [sent, setSent] = useState(0);
+  const send = async () => {
+    setSent((count) => count + 1);
+    setIsSending(true);
+    await wait();
+    setIsSending(false);
+  };
   const [isOn, setIsOn] = useState(true);
   const [amount, setAmount] = useState(2);
   const [pack, setPack] = useState('500 g');
@@ -98,6 +122,53 @@ export default function ElementsScreen() {
         <Row name="Pierś z kurczaka" value="500 g" onPress={() => {}} />
         <Row name="Mleko kokosowe" value="400 ml" onPress={() => {}} />
       </Section>
+      <SectionHeader title={`Wysyłanie: ${sent}`} />
+      <View style={{ flexDirection: 'row', gap: 8, marginHorizontal: INSET }}>
+        <Button title="Zapisz" variant="main" isLoading={isSending} onPress={send} />
+        <Button title="Wyślij kod" isLoading={isSending} onPress={send} />
+        <RoundButton symbol="check" label="Zapisz" isMain isBusy={isSending} onPress={send} />
+        <RoundButton symbol="close" label="Zamknij" isBusy={isSending} onPress={send} />
+      </View>
+      <Section title="Komunikaty">
+        <Row name="Brak połączenia" onPress={() => showError(lost, t)} />
+        <Row name="Błąd serwera" onPress={() => showError(broken, t)} />
+      </Section>
+      <Section title="Błędy w formularzu">
+        <Field accessibilityLabel="E-mail" label="E-mail" defaultValue="ola@" error="Sprawdź adres e-mail." />
+        <Field accessibilityLabel="Waga" label="Waga opakowania po odsączeniu zalewy" defaultValue="1000000000" suffix="g" />
+      </Section>
+      <ErrorLine isLarge style={{ marginHorizontal: INSET, marginTop: 16 }}>
+        Nie udało się zapisać przepisu. Coś się u nas zepsuło. Spróbuj za chwilę.
+      </ErrorLine>
+      <Section title="Za długo">
+        <Row name={LONG} value="1 000 000 000 g" leading={<Check isChecked={false} />} onPress={() => {}} />
+        <Row name={WORD} value="1000000000000000000000000000 szt." leading={<Check isChecked={false} />} onPress={() => {}} />
+        <Row name={LONG} detail={`${LONG}, ${LONG}`} action="Rozdziel" onPress={() => {}} />
+        <Row name={WORD} value={LONG} isLink onPress={() => {}} />
+      </Section>
+      <Button title={LONG} onPress={() => {}} style={{ marginHorizontal: INSET, marginTop: 10 }} />
+      <AmountDial label="Ilość" value={1234567.25} unit="opakowań" step={1} error="Ta wartość jest nieprawidłowa." onChange={() => {}} />
+      <Calendar
+        month={month}
+        onMonthChange={setMonth}
+        selected={today}
+        marks={Object.fromEntries([1, 2, 3, 5].map((count, index) => [`${month.slice(0, 7)}-1${index}`, String(count)]))}
+        onSelect={() => {}}
+      />
+      <SectionHeader title="Wczytywanie: Lista" />
+      <SkeletonRows count={2} start="check" hasValue />
+      <SectionHeader title="W domu" />
+      <SkeletonRows count={2} start="tile" hasValue />
+      <SectionHeader title="Menu" />
+      <SkeletonRows count={2} start="date" hasDetail hasPhoto />
+      <SectionHeader title="Przepisy" />
+      <SkeletonRows count={2} start="letter" hasPhoto />
+      <SectionHeader title="Bez znaku" />
+      <SkeletonRows count={2} hasDetail />
+      <Failed isSmall error={broken} what="Nie udało się wczytać historii." onRetry={wait} />
+      <Failed error={lost} what="Nie udało się wczytać przepisów." onRetry={wait} />
+      <Empty text="Nie ma jeszcze przepisów" detail="Dodaj pierwszy, a potem wybierzesz go do Menu." />
+      <Empty symbol="search" text="Nic nie pasuje do „papryczki”" action={{ label: 'Wyczyść', onPress: () => {} }} />
       <Empty symbol="list" text="Pusta Lista" action={{ label: 'Dodaj', onPress: () => {} }} />
       {Object.keys(aisleColors).map((id) => (
         <SectionHeader key={id} title={id} aisle={id} />

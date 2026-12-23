@@ -1,6 +1,7 @@
 import { use, useContext, useEffect, useImperativeHandle, useRef, type ComponentProps } from 'react';
 import { TextInput, View, type TextInputInstance } from 'react-native';
 import { INSET, PlaceContext, RowFrame } from '@/components/native/section';
+import { ErrorLine } from '@/components/native/error-line';
 import { Text } from '@/components/native/text';
 import { CARD_RADIUS, MARGIN, rowHeight, inField, type } from '@/constants/design';
 import { createStyles, SurfaceContext, useColors } from '@/hooks/use-styles';
@@ -33,7 +34,11 @@ export function Field({ label, suffix, error, isOpen, ref, autoFocus, ...props }
   const field = (
     <>
       <View style={[styles.field, isBox && styles.inBox]}>
-        {label && <Text variant="headline">{label}</Text>}
+        {label && (
+          <Text variant="headline" numberOfLines={2} style={styles.label}>
+            {label}
+          </Text>
+        )}
         <TextInput
           ref={input}
           placeholderTextColor={colors.labelMuted}
@@ -42,21 +47,12 @@ export function Field({ label, suffix, error, isOpen, ref, autoFocus, ...props }
           style={[styles.input, !!label && styles.right]}
         />
         {suffix && (
-          <Text variant="subheadline" color="labelMuted">
+          <Text variant="subheadline" color="labelMuted" numberOfLines={1} style={styles.suffix}>
             {suffix}
           </Text>
         )}
       </View>
-      {error && (
-        <Text
-          variant="footnote"
-          color="destructive"
-          accessibilityLiveRegion="assertive"
-          style={[styles.error, isBox && styles.inBox]}
-        >
-          {error}
-        </Text>
-      )}
+      {!!error && <ErrorLine style={[styles.error, isBox && styles.inBox]}>{error}</ErrorLine>}
     </>
   );
   if (isBox) return <View style={[styles.box, !isLast && styles.apart]}>{field}</View>;
@@ -76,6 +72,9 @@ const useStyles = createStyles((colors) => ({
   },
   inBox: { paddingHorizontal: 16, backgroundColor: colors.control },
   input: { ...inField(type.body), flex: 1, minHeight: rowHeight.list, paddingVertical: 12, color: colors.label },
+  // Neither takes the place of what is being written.
+  label: { maxWidth: '50%' },
+  suffix: { maxWidth: '35%' },
   right: { textAlign: 'right' },
   error: { paddingBottom: 10, paddingHorizontal: INSET, backgroundColor: colors.cell },
 }));

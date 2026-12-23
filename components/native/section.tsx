@@ -89,7 +89,7 @@ export function SectionHeader({ title, aisle }: { title: string; aisle?: string 
           <AisleTile aisle={aisle} size={isLargeText ? MARK : TILE} />
         </View>
       )}
-      <Text variant="section" color="labelMuted" style={styles.title}>
+      <Text variant="section" color="labelMuted" numberOfLines={2} style={styles.title}>
         {title}
       </Text>
     </View>

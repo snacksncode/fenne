@@ -95,14 +95,14 @@ function Content({ actions, ...props }: Props & { actions: RowAction[] }) {
   const styles = useStyles();
   const isLargeText = useLargeText();
   // In the Menu every row is equally high.
-  const lines = isLargeText ? undefined : height === 'meal' ? 1 : 2;
+  const lines = isLargeText ? 4 : height === 'meal' ? 1 : 2;
   const direct = actions.filter((action) => action.onPress);
   // Not the style of `Pressable`, because the link of the menu can only pass a plain one.
   const [isPressed, setIsPressed] = useState(false);
 
   const color: keyof Colors = tone === 'destructive' ? tone : isMuted ? 'labelMuted' : 'label';
   const amount = !!value && (
-    <Text variant="subheadline" color="labelMuted" style={isLargeText ? undefined : styles.value}>
+    <Text variant="subheadline" color="labelMuted" numberOfLines={2} style={isLargeText ? undefined : styles.value}>
       {value}
     </Text>
   );
@@ -149,19 +149,23 @@ function Content({ actions, ...props }: Props & { actions: RowAction[] }) {
             </Checked>
           )}
           {!!note && (
-            <Text variant="footnote" color={isMuted ? 'labelMuted' : 'good'}>
+            <Text variant="footnote" color={isMuted ? 'labelMuted' : 'good'} numberOfLines={2}>
               {note}
             </Text>
           )}
           {!!detail && (
-            <Marked query={query} variant="footnote" color="labelMuted">
+            <Marked query={query} variant="footnote" color="labelMuted" numberOfLines={2}>
               {detail}
             </Marked>
           )}
           {isLargeText && amount}
         </View>
         {!isLargeText && amount}
-        {action && <Text variant="section">{action}</Text>}
+        {action && (
+          <Text variant="section" numberOfLines={1} style={styles.word}>
+            {action}
+          </Text>
+        )}
         {trailing}
         {isLink && <SystemIcon of="chevron" size={18} color="labelFaint" />}
         {isExpanded !== undefined && (
@@ -296,7 +300,9 @@ const useStyles = createStyles((colors) => ({
   main: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, paddingRight: INSET },
   texts: { flex: 1, gap: 1 },
   expanded: { transform: [{ rotate: '180deg' }] },
-  value: { maxWidth: '50%', textAlign: 'right' },
+  // As wide as it needs, but the name always keeps more than half.
+  value: { maxWidth: '45%', textAlign: 'right' },
+  word: { maxWidth: '40%' },
   actions: { flexDirection: 'row' },
   action: {
     width: ACTION_WIDTH,

@@ -157,12 +157,13 @@ export function Page({
   // On iOS the content starts under the bar, so its offset is negative at the top.
   const top = Platform.OS === 'ios' ? -(insets.top + SYSTEM_BAR) : 0;
   // The chosen tab pressed again. The Menu has a list of its own, which goes to today.
+  const isStill = useReducedMotion();
   const [list, setList] = useState<Scrollable | null>(null);
   useScrollToTop({
     current: {
       scrollToTop: () => {
-        if (list?.scrollToOffset) list.scrollToOffset({ offset: top, animated: true });
-        else (list?.getScrollResponder?.() ?? list)?.scrollTo?.({ y: top, animated: true });
+        if (list?.scrollToOffset) list.scrollToOffset({ offset: top, animated: !isStill });
+        else (list?.getScrollResponder?.() ?? list)?.scrollTo?.({ y: top, animated: !isStill });
       },
     },
   });

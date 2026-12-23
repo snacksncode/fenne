@@ -2,6 +2,7 @@ import { ActivityIndicator, StyleSheet, View, type StyleProp, type ViewStyle } f
 import { SystemIcon, type IconName } from '@/components/native/system-icon';
 import { Text } from '@/components/native/text';
 import { Touch } from '@/components/native/touch';
+import { useOnce } from '@/components/native/use-once';
 import { Glass } from '@/components/native/glass';
 import { BAR_HEIGHT } from '@/constants/design';
 import { createStyles, useColors } from '@/hooks/use-styles';
@@ -14,7 +15,8 @@ type Props = {
   variant?: 'main' | 'quiet' | 'chosen' | 'glass';
   isLoading?: boolean;
   isDisabled?: boolean;
-  onPress: () => void;
+  /** With a promise, other touches are ignored until it ends. */
+  onPress: () => unknown;
   style?: StyleProp<ViewStyle>;
 };
 
@@ -22,6 +24,10 @@ type Props = {
 export function Button({ title, symbol, variant = 'quiet', isLoading, isDisabled, onPress, style }: Props) {
   const styles = useStyles();
   const colors = useColors();
+  const press = useOnce(() => {
+    haptics.tap();
+    return onPress();
+  });
   const isMuted = variant === 'main' && isDisabled;
   const color = isMuted ? 'onPrimaryOff' : variant === 'main' ? 'onPrimary' : variant === 'chosen' ? 'onText' : 'label';
   const isOff = isLoading || isDisabled;
@@ -30,10 +36,7 @@ export function Button({ title, symbol, variant = 'quiet', isLoading, isDisabled
       accessibilityLabel={title}
       accessibilityState={{ disabled: isOff, busy: isLoading, selected: variant === 'chosen' || undefined }}
       disabled={isOff}
-      onPress={() => {
-        haptics.tap();
-        onPress();
-      }}
+      onPress={press}
       containerStyle={style}
       style={[styles.button, styles[isMuted ? 'muted' : variant]]}
     >
@@ -41,7 +44,7 @@ export function Button({ title, symbol, variant = 'quiet', isLoading, isDisabled
       {/* Not the button itself: glass inside something half transparent is not drawn. */}
       <View style={[styles.content, isDisabled && !isMuted && styles.off, isLoading && styles.hidden]}>
         {symbol && <SystemIcon of={symbol} size={20} color={color} />}
-        <Text variant="headline" color={color} style={styles.title}>
+        <Text variant="headline" color={color} numberOfLines={2} style={styles.title}>
           {title}
         </Text>
       </View>

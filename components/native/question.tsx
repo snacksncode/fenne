@@ -24,7 +24,7 @@ export function Question({ children, answers, refusal }: Props) {
   return (
     <Glass style={styles.card}>
       <View style={styles.top}>
-        <Text variant="headline" accessibilityLiveRegion="polite" style={styles.question}>
+        <Text variant="headline" accessibilityLiveRegion="polite" numberOfLines={3} style={styles.question}>
           {children}
         </Text>
         {refusal && (
@@ -57,7 +57,9 @@ function Choice({ label, onPress }: Answer) {
   const styles = useStyles();
   return (
     <Touch accessibilityLabel={label} onPress={onPress} containerStyle={styles.place} style={styles.answer}>
-      <Text variant="section">{label}</Text>
+      <Text variant="section" numberOfLines={1} style={styles.word}>
+        {label}
+      </Text>
     </Touch>
   );
 }
@@ -73,6 +75,7 @@ const useStyles = createStyles((colors) => ({
   answers: { flexGrow: 1, gap: 6, paddingHorizontal: SPACE - 3 },
   // Higher than what can be seen, for the finger.
   place: { flexGrow: 1, minHeight: 44 },
+  word: { maxWidth: 240 },
   answer: {
     minWidth: 56,
     minHeight: 36,

@@ -32,7 +32,7 @@ export default function RecipesScreen() {
   const shown = only(filter.value);
   const entries = byLetter(shown, i18n.language);
   const pending = (
-    <Pending query={recipes} what={t('not_loaded')} skeleton={<SkeletonRows count={8} height="recipe" />} />
+    <Pending query={recipes} what={t('not_loaded')} skeleton={<SkeletonRows count={8} start="letter" />} />
   );
 
   return (

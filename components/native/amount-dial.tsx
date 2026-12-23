@@ -1,6 +1,7 @@
 import { use, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, TextInput, View, type TextInputInstance } from 'react-native';
+import { ErrorLine } from '@/components/native/error-line';
 import { SystemIcon } from '@/components/native/system-icon';
 import { Text } from '@/components/native/text';
 import { Touch } from '@/components/native/touch';
@@ -145,7 +146,7 @@ export function AmountDial({
               keyboardType="decimal-pad"
               selectionColor={colors.primary}
               maxFontSizeMultiplier={1.5}
-              style={[styles.number, isUnknown && styles.empty]}
+              style={[styles.number, (typed ?? text).length > 6 && styles.long, isUnknown && styles.empty]}
             />
             <Text variant="body" color="labelMuted" maxFontSizeMultiplier={1.6} style={styles.unit}>
               {isUnknown ? t('write_amount') : unit}
@@ -160,9 +161,9 @@ export function AmountDial({
         {hasButtons && <StepButton symbol="add" label={`${label}: ${t('more')}`} onStep={() => move(1)} />}
       </View>
       {!!error && (
-        <Text variant="subheadline" color="destructive" accessibilityLiveRegion="assertive" style={styles.error}>
+        <ErrorLine isLarge style={styles.error}>
           {error}
-        </Text>
+        </ErrorLine>
       )}
     </>
   );
@@ -224,10 +225,12 @@ const useStyles = createStyles((colors) => ({
   off: { opacity: 0.3 },
   middle: { flex: 1, minHeight: 64, justifyContent: 'center', gap: 4 },
   amount: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'center', gap: 6 },
-  number: { ...inField(type.amount), minWidth: 28, padding: 0, textAlign: 'right', color: colors.label },
+  number: { ...inField(type.amount), minWidth: 28, flexShrink: 1, padding: 0, textAlign: 'right', color: colors.label },
+  // Still whole between the buttons.
+  long: { fontSize: type.title.fontSize },
   // Empty, over the words, to be touched and found by the screen reader.
   empty: { ...StyleSheet.absoluteFill },
   detail: { textAlign: 'center' },
   unit: { flexShrink: 1 },
-  error: { textAlign: 'center', paddingHorizontal: MARGIN },
+  error: { justifyContent: 'center', paddingHorizontal: MARGIN },
 }));

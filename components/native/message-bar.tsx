@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo, Platform, Pressable } from 'react-native';
 import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
@@ -14,8 +14,13 @@ import { hideMessage, showError, useMessage } from '@/lib/message';
 export function MessageBar() {
   const { t } = useTranslation();
   const message = useMessage();
+  const since = useRef(0);
+  useEffect(() => {
+    since.current = Date.now();
+  }, [message]);
+  // Any answer of the server counts as a connection, also one that comes a moment after a failure.
   useReconnect(() => {
-    if (message?.isOffline) hideMessage();
+    if (message?.isOffline && Date.now() - since.current >= LEAST) hideMessage();
   });
   if (!message) return null;
 
@@ -41,7 +46,8 @@ export function RefusedChangeBar() {
   }, [isRefused]);
 
   if (!refused) return null;
-  const text = `${t('change_refused')} ${errorMessage(refused.error, t)}`;
+  const what = refused.thing ? t('change_refused_named', { name: refused.thing }) : t('change_refused');
+  const text = `${what} ${errorMessage(refused.error, t)}`;
   return <Bar text={text} action={{ label: t('ok'), onPress: refused.dismiss }} />;
 }
 
@@ -53,7 +59,7 @@ function Bar({ text, action }: { text: string; action?: { label: string; onPress
   }, [text]);
   return (
     <Animated.View entering={FadeInDown.duration(200)} exiting={FadeOutDown.duration(200)} style={styles.bar}>
-      <Text variant="subheadline" accessibilityLiveRegion="polite" color="onMessage" style={[styles.text, !action && styles.textAlone]}>
+      <Text variant="subheadline" accessibilityLiveRegion="polite" color="onMessage" numberOfLines={4} style={[styles.text, !action && styles.textAlone]}>
         {text}
       </Text>
       {action && (
@@ -74,6 +80,8 @@ function Bar({ text, action }: { text: string; action?: { label: string; onPress
   );
 }
 
+/** To read it all. */
+const LEAST = 5000;
 const useStyles = createStyles((colors) => ({
   bar: {
     alignSelf: 'center',
@@ -89,6 +97,6 @@ const useStyles = createStyles((colors) => ({
   },
   text: { flexShrink: 1, paddingVertical: 8 },
   textAlone: { paddingRight: 18 },
-  action: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 18 },
+  action: { flexShrink: 0, minHeight: 44, justifyContent: 'center', paddingHorizontal: 18 },
   pressed: { opacity: 0.6 },
 }));

@@ -49,6 +49,7 @@ export default {
   offline: 'Brak zasięgu',
   offline_long: 'Brak zasięgu. Widzisz ostatnio pobrane dane.',
   change_refused: 'Nie zapisano ostatniej zmiany.',
+  change_refused_named: 'Nie zapisano zmiany: „{{name}}”.',
   crashed: 'Coś się zepsuło w aplikacji. Twoje dane są bezpieczne.',
 
   weekdays: 'pon wt śr czw pt sob nd',

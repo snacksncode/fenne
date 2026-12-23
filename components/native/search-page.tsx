@@ -7,7 +7,7 @@ import { Edge, Fade, KeyboardBack } from '@/components/native/fade';
 import { Found } from '@/components/native/found';
 import { SearchField } from '@/components/native/search-field';
 import { SheetHeader } from '@/components/native/sheet-header';
-import { MessageBar } from '@/components/native/message-bar';
+import { MessageBar, RefusedChangeBar } from '@/components/native/message-bar';
 import { BAR_GAP, BAR_HEIGHT, FLOATING_MARGIN } from '@/constants/design';
 import { createStyles } from '@/hooks/use-styles';
 
@@ -62,6 +62,7 @@ export function SearchPage({ ref, title, placeholder, query, onQueryChange, onSu
         style={[styles.floating, { paddingBottom: below }]}
       >
         <Fade />
+        <RefusedChangeBar />
         <MessageBar />
         <SearchField ref={field} placeholder={placeholder} value={query} onChange={onQueryChange} onSubmit={onSubmit} />
       </KeyboardStickyView>

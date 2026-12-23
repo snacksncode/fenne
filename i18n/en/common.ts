@@ -44,6 +44,7 @@ export default {
   offline: 'No connection',
   offline_long: 'No connection. This is what was last fetched.',
   change_refused: 'The last change was not saved.',
+  change_refused_named: 'Not saved: “{{name}}”.',
   crashed: 'Something broke in the app. Your data is safe.',
 
   weekdays: 'Mon Tue Wed Thu Fri Sat Sun',

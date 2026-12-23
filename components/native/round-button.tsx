@@ -1,6 +1,7 @@
 import { ActivityIndicator, View } from 'react-native';
 import { SystemIcon, type IconName } from '@/components/native/system-icon';
 import { Touch } from '@/components/native/touch';
+import { useOnce } from '@/components/native/use-once';
 import { Glass } from '@/components/native/glass';
 import { createStyles, useColors } from '@/hooks/use-styles';
 import { haptics } from '@/lib/haptics';
@@ -13,13 +14,18 @@ type Props = {
   isBusy?: boolean;
   isDisabled?: boolean;
   size?: number;
-  onPress: () => void;
+  /** With a promise, other touches are ignored until it ends. */
+  onPress: () => unknown;
 };
 
 /** Floats above the content: in the corner of a sheet, on a photo, next to the search. */
 export function RoundButton({ symbol, label, isMain, isBusy, isDisabled, size = 44, onPress }: Props) {
   const styles = useStyles();
   const colors = useColors();
+  const press = useOnce(() => {
+    haptics.tap();
+    return onPress();
+  });
   const shape = [styles.button, { width: size, height: size, borderRadius: size / 2 }];
   const content = isBusy ? (
     <ActivityIndicator color={isMain ? colors.onPrimary : colors.label} />
@@ -32,10 +38,7 @@ export function RoundButton({ symbol, label, isMain, isBusy, isDisabled, size = 
       accessibilityState={{ busy: isBusy, disabled: isDisabled }}
       disabled={isBusy || isDisabled}
       hitSlop={4}
-      onPress={() => {
-        haptics.tap();
-        onPress();
-      }}
+      onPress={press}
     >
       {isMain ? (
         <View style={[shape, styles.main, isDisabled && styles.muted]}>{content}</View>

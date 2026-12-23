@@ -17,7 +17,7 @@ type Props = {
   selected?: string;
   /** The first day of a range that ends with `selected`. */
   from?: string;
-  /** Days with a dot, each with what the dot says to a screen reader: "2 dania". */
+  /** Days with dots, one for each meal up to three. The words start with the number, for a screen reader: "2 dania". */
   marks?: Record<string, string>;
   /** The first and the last day that can be chosen. */
   min?: string;
@@ -126,7 +126,13 @@ export function Calendar({ month, onMonthChange, selected, from = selected, mark
                   >
                     {Number(day.slice(-2))}
                   </Text>
-                  {!!marks[day] && <View style={[styles.dot, isFull && styles.dotOnFull]} />}
+                  {!!marks[day] && (
+                    <View style={styles.dots}>
+                      {Array.from({ length: Math.min(Number.parseInt(marks[day], 10) || 1, MOST_DOTS) }, (_, dot) => (
+                        <View key={dot} style={[styles.dot, isFull && styles.dotOnFull]} />
+                      ))}
+                    </View>
+                  )}
                 </View>
               </Pressable>
             );
@@ -137,6 +143,7 @@ export function Calendar({ month, onMonthChange, selected, from = selected, mark
   );
 }
 
+const MOST_DOTS = 3;
 const DAY = 42;
 const CORNER = 12;
 const useStyles = createStyles((colors) => ({
@@ -159,8 +166,9 @@ const useStyles = createStyles((colors) => ({
   chosen: { borderWidth: 2, borderColor: colors.text, backgroundColor: colors.control },
   full: { borderWidth: 0, backgroundColor: colors.text },
   gone: { opacity: 0.6 },
-  // The dot is not in the flow, and all the numbers are a little higher, so that they stay in one line.
+  // The dots are not in the flow, and all the numbers are a little higher, so that they stay in one line.
   dayWithDot: { paddingBottom: 5 },
-  dot: { position: 'absolute', bottom: 6, width: 4, height: 4, borderRadius: 2, backgroundColor: colors.labelMuted },
+  dots: { position: 'absolute', bottom: 6, flexDirection: 'row', gap: 3 },
+  dot: { width: 4, height: 4, borderRadius: 2, backgroundColor: colors.labelMuted },
   dotOnFull: { backgroundColor: colors.onText },
 }));

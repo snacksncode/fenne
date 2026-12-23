@@ -32,5 +32,5 @@ export function Chips<Value extends string>({ options, value, onChange }: Props<
 
 const styles = StyleSheet.create({
   chips: { flexGrow: 1, gap: 8, paddingTop: 16, paddingHorizontal: MARGIN },
-  chip: { flexGrow: 1, minWidth: 60 },
+  chip: { flexGrow: 1, minWidth: 60, maxWidth: 260 },
 });

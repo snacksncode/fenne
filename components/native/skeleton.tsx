@@ -12,7 +12,7 @@ type Props = {
   hasDetail?: boolean;
   hasValue?: boolean;
   /** What stands before the name. */
-  start?: 'check' | 'tile' | 'date' | 'none';
+  start?: 'check' | 'tile' | 'date' | 'letter' | 'none';
   hasPhoto?: boolean;
   /** As in `Row`. Without it the usual one for `start`. */
   height?: keyof typeof rowHeight;
@@ -24,14 +24,15 @@ type Props = {
 export function RowSkeleton({ hasDetail, hasValue, start = 'none', hasPhoto, height, index = 0 }: Props) {
   const styles = useStyles();
   const minHeight = rowHeight[height ?? (start === 'none' && hasPhoto ? 'recipe' : usual[start])];
-  const column = start === 'none' ? undefined : axis[start === 'date' ? 'date' : 'list'];
+  const column = start === 'none' ? undefined : axis[start === 'date' || start === 'letter' ? 'date' : 'list'];
   return (
     <RowFrame lineStart={column}>
       <Pulse>
         <View style={styles.row}>
           {column !== undefined && (
             <View style={{ width: column - INSET }}>
-              <View style={[styles.fill, styles[start]]} />
+              {/* Only the first of a group has its letter. */}
+              {(start !== 'letter' || index === 0) && <View style={[styles.fill, styles[start]]} />}
             </View>
           )}
           <View style={[styles.main, { minHeight }]}>
@@ -91,7 +92,7 @@ const breathing = {
   animationTimingFunction: 'ease-in-out',
 } as const;
 
-const usual = { check: 'list', tile: 'home', date: 'meal', none: 'list' } as const;
+const usual = { check: 'list', tile: 'home', date: 'meal', letter: 'recipe', none: 'list' } as const;
 const names = ['58%', '42%', '70%', '50%', '64%', '38%'] as const;
 const details = ['30%', '24%', '36%'] as const;
 const values = [44, 56, 38] as const;
@@ -108,5 +109,6 @@ const useStyles = createStyles((colors) => ({
   check: { width: MARK, height: MARK, borderRadius: MARK / 2 },
   tile: { width: MARK, height: MARK, borderRadius: MARK * 0.3 },
   date: { width: DATE_MARK, height: DATE_MARK - 2, borderRadius: 9 },
+  letter: { width: 14, height: 16, borderRadius: 5 },
   none: {},
 }));

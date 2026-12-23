@@ -55,7 +55,9 @@ export function Pills({ pills }: Props) {
           <Text
             variant="section"
             color={isChosen ? 'onText' : 'label'}
+            numberOfLines={1}
             maxFontSizeMultiplier={2}
+            style={styles.word}
             onLayout={({ nativeEvent: { layout } }) => setWords((all) => ({ ...all, [label]: layout.width }))}
           >
             {label}
@@ -75,5 +77,7 @@ const useStyles = createStyles((colors) => ({
     borderRadius: 22,
     backgroundColor: colors.control,
   },
+  // Never wider than the screen.
+  word: { maxWidth: 260 },
   chosen: { backgroundColor: colors.text },
 }));
