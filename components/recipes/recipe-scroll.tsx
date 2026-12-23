@@ -35,8 +35,14 @@ export function RecipeScroll({
   recipe,
   children,
   onEdit,
+  onPhotoLost,
   ...scroll
-}: PageScroll & { recipe: RecipeDTO; children: ReactNode; onEdit: () => void }) {
+}: PageScroll & {
+  recipe: Pick<RecipeDTO, 'id' | 'name' | 'photo_id'>;
+  children: ReactNode;
+  onEdit: () => void;
+  onPhotoLost?: () => void;
+}) {
   const { t } = useTranslation(['recipes', 'common']);
   const router = useRouter();
   const styles = useStyles();
@@ -97,7 +103,7 @@ export function RecipeScroll({
       <Animated.ScrollView {...scroll} ref={list} {...(hasPhoto && { contentInsetAdjustmentBehavior: 'never' })}>
         {hasPhoto && (
           <>
-            <RecipePhoto recipe={recipe} size="full" style={{ height: photoHeight }} />
+            <RecipePhoto recipe={recipe} size="full" onLost={onPhotoLost} style={{ height: photoHeight }} />
             <View style={[styles.shade, { height: bar }]} />
           </>
         )}
