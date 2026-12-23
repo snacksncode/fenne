@@ -18,7 +18,8 @@ type Props = Pick<ReturnType<typeof useFields>, 'rows' | 'submit' | 'isSending' 
 export const Step = ({ rows, submit, isSending, isFilled, label, other }: Props) => (
   <>
     {rows}
-    <View style={{ gap: 4, paddingTop: 20, paddingHorizontal: FLOATING_MARGIN }}>
+    {/* The keyboard covers a little of the space that a sheet leaves above it. */}
+    <View style={{ gap: 4, paddingTop: 20, paddingBottom: other ? 0 : 6, paddingHorizontal: FLOATING_MARGIN }}>
       <Button variant="main" title={label} isLoading={isSending} isDisabled={!isFilled} onPress={submit} />
       {other && (
         <Touch

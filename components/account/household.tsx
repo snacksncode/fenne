@@ -81,7 +81,7 @@ export function HouseholdSettings({ household, me }: Props) {
       </Section>
       <Section>
         <Row name={t('household_code')} value={code} />
-        <Row name={t('new_code')} onPress={askForNewCode} />
+        <Row name={t('new_code')} isLink onPress={askForNewCode} />
       </Section>
       {isElsewhere && (
         <Section>
@@ -93,7 +93,7 @@ export function HouseholdSettings({ household, me }: Props) {
         </Section>
       )}
       <Section>
-        <Row name={t('other_household')} onPress={() => void present('join-household')} />
+        <Row name={t('other_household')} isLink onPress={() => void present('join-household')} />
       </Section>
       <Section>{members.length > 1 && <Row name={t('leave')} tone="destructive" onPress={askToLeave} />}</Section>
     </>
