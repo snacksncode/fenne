@@ -15,6 +15,7 @@ import { Page } from '@/components/native/page';
 import { Placed, SectionHeader } from '@/components/native/section';
 import { SteadyList } from '@/components/native/steady-list';
 import { Empty, Pending } from '@/components/native/states';
+import { PlanFirst, useIsNothingPlanned } from '@/components/shopping/plan-first';
 import { BAR_GAP } from '@/constants/design';
 import { useCheck, useClearBought, useList, useListSeen, useUncheck, type ListItemDTO } from '@/data/list';
 import { findRow, nameOf } from '@/data/list-rows';
@@ -45,6 +46,13 @@ export default function ListScreen() {
   const clear = useClearBought();
   // The thing whose pack is asked about: always the last one bought.
   const [askedId, setAskedId] = useState('');
+
+  const isNothingPlanned = useIsNothingPlanned();
+  const [isPlanFirst, setIsPlanFirst] = useState(false);
+  const openShopping = () => {
+    if (isNothingPlanned) setIsPlanFirst(true);
+    else router.push('/shopping');
+  };
 
   const rows = list.data ?? [];
   // The names of the aisles come with the catalogue. When it fails, the things are there without them.
@@ -83,13 +91,19 @@ export default function ListScreen() {
     <Page
       isTab
       title={t('tabs.list')}
-      buttons={[{ label: t('list:shopping'), onPress: () => router.push('/shopping') }]}
+      buttons={[{ label: t('list:shopping'), onPress: openShopping }]}
       search={search}
       add={{ label: t('list:add') }}
       question={
         <>
           {isUnsent && <WaitingSign />}
-          {asked?.checked_at && asked.ask_pack ? <PackQuestion row={asked} /> : <NotificationQuestion />}
+          {isPlanFirst && isNothingPlanned ? (
+            <PlanFirst onClose={() => setIsPlanFirst(false)} />
+          ) : asked?.checked_at && asked.ask_pack ? (
+            <PackQuestion row={asked} />
+          ) : (
+            <NotificationQuestion />
+          )}
         </>
       }
     >

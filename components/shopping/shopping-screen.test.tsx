@@ -175,6 +175,11 @@ describe('"Dodaj na Listę"', () => {
     expect(all('BuyRow')).toHaveLength(1);
     expect(only('Button').isLoading).toBe(false);
     expect(mockRouter.dismissTo).not.toHaveBeenCalled();
+    // The server may have saved it after all, and then counts nothing more to buy.
+    jest.mocked(api.post).mockResolvedValue(preview());
+    await act(() => client.invalidateQueries({ queryKey: ['api', 'shopping'] }));
+    await wait();
+    expect(only('BuyRow').item).toMatchObject({ isDone: false });
 
     act(() => only('Button').onPress());
     await wait();
