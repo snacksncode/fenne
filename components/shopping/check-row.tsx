@@ -57,7 +57,7 @@ export function CheckRow({ item, isSure = false }: Props) {
         containerStyle={isLargeText && styles.wide}
         style={[styles.option, isLargeText && styles.wideOption, isChosen && styles.chosen]}
       >
-        <Text variant="section" color={isChosen ? 'onText' : 'label'}>
+        <Text variant={isChosen ? 'section' : 'subheadline'} color={isChosen ? 'onText' : 'label'}>
           {label}
         </Text>
       </Touch>
@@ -111,13 +111,13 @@ const useStyles = createStyles((colors) => ({
   options: { flexDirection: 'row', gap: 6 },
   option: {
     minWidth: 70,
-    height: 38,
+    height: 40,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 12,
-    borderRadius: 19,
+    borderRadius: 20,
     borderCurve: 'continuous',
-    backgroundColor: colors.control,
+    backgroundColor: colors.controlQuiet,
   },
   wide: { flex: 1 },
   wideOption: { height: undefined, minHeight: 50, paddingVertical: 6, borderRadius: 25 },

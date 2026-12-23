@@ -2,11 +2,13 @@ import { Stack, useNavigation, useRouter } from 'expo-router';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ScrollView, View, type TextInputInstance } from 'react-native';
 import { KeyboardStickyView, useKeyboardState } from 'react-native-keyboard-controller';
-import { Edge, KeyboardBack } from '@/components/native/fade';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Edge, Fade, KeyboardBack } from '@/components/native/fade';
+import { Found } from '@/components/native/found';
 import { SearchField } from '@/components/native/search-field';
 import { SheetHeader } from '@/components/native/sheet-header';
 import { MessageBar } from '@/components/ui/message-bar';
-import { MARGIN } from '@/constants/design';
+import { BAR_GAP, FLOATING_MARGIN, MARGIN } from '@/constants/design';
 import { useKeyboardOpen } from '@/hooks/use-keyboard-open';
 import { createStyles } from '@/hooks/use-styles';
 
@@ -17,6 +19,8 @@ type Props = {
   onQueryChange: (query: string) => void;
   /** The key on the keyboard: takes what was typed. */
   onSubmit?: () => void;
+  /** The field stands on the keyboard with what was found right above it, as on the List. */
+  isFieldBelow?: boolean;
   /** Sections with what was found, or a function that is told how much of them is above the keyboard. */
   children: ReactNode | ((visible: number) => ReactNode);
 };
@@ -25,7 +29,7 @@ type Props = {
  * A modal screen for finding things and adding one after another. Everything is saved at once, so there is only one way
  * out. Its route has `presentation: 'modal'` in `app/(app)/_layout.tsx`.
  */
-export function SearchPage({ title, placeholder, query, onQueryChange, onSubmit, children }: Props) {
+export function SearchPage({ title, placeholder, query, onQueryChange, onSubmit, isFieldBelow, children }: Props) {
   const styles = useStyles();
   const router = useRouter();
   const { isKeyboardOpen } = useKeyboardOpen();
@@ -35,26 +39,49 @@ export function SearchPage({ title, placeholder, query, onQueryChange, onSubmit,
   // The system ignores the focus before the screen has slid in.
   const navigation = useNavigation();
   useEffect(() => navigation.addListener('transitionEnd' as never, () => field.current?.focus()), [navigation]);
-  return (
-    <View style={styles.page}>
+  const { bottom } = useSafeAreaInsets();
+  const below = Math.max(bottom, 16);
+  const search = { ref: field, placeholder, value: query, onChange: onQueryChange, onSubmit };
+  const content = typeof children === 'function' ? children(height - keyboardHeight) : children;
+  const header = (
+    <>
       <Stack.Screen options={{ title, headerShown: false }} />
       <SheetHeader isModal title={title} onClose={() => router.back()} />
-      <SearchField
-        ref={field}
-        isFlat
-        symbol="search"
-        placeholder={placeholder}
-        value={query}
-        onChange={onQueryChange}
-        onSubmit={onSubmit}
-        style={styles.field}
-      />
+    </>
+  );
+  if (isFieldBelow) {
+    return (
+      <View style={styles.page}>
+        {header}
+        <View style={styles.found}>
+          <Found below={below}>{content}</Found>
+          <View pointerEvents="none" style={styles.edge}>
+            <Edge />
+          </View>
+        </View>
+        <KeyboardBack />
+        <KeyboardStickyView
+          offset={{ closed: 0, opened: below - BAR_GAP }}
+          pointerEvents="box-none"
+          style={[styles.floating, { paddingBottom: below }]}
+        >
+          <Fade />
+          <MessageBar />
+          <SearchField {...search} />
+        </KeyboardStickyView>
+      </View>
+    );
+  }
+  return (
+    <View style={styles.page}>
+      {header}
+      <SearchField {...search} isFlat symbol="search" style={styles.field} />
       <View onLayout={({ nativeEvent }) => setHeight(nativeEvent.layout.height)} style={styles.found}>
         <ScrollView
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ paddingBottom: isKeyboardOpen ? 380 : 32 }}
         >
-          {typeof children === 'function' ? children(height - keyboardHeight) : children}
+          {content}
         </ScrollView>
         <View pointerEvents="none" style={styles.edge}>
           <Edge />
@@ -73,5 +100,6 @@ const useStyles = createStyles((colors) => ({
   field: { marginTop: 6, marginHorizontal: MARGIN },
   found: { flex: 1 },
   edge: { position: 'absolute', top: 0, left: 0, right: 0 },
+  floating: { position: 'absolute', left: 0, right: 0, bottom: 0, gap: BAR_GAP, paddingHorizontal: FLOATING_MARGIN },
   message: { position: 'absolute', left: MARGIN, right: MARGIN, bottom: 0 },
 }));

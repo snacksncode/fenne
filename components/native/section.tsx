@@ -2,7 +2,8 @@ import { Children, createContext, Fragment, isValidElement, use, type ReactNode 
 import { View } from 'react-native';
 import { AisleTile } from '@/components/native/aisle-tile';
 import { Text } from '@/components/native/text';
-import { axis, CARD_RADIUS, GROUP_SPACE, MARGIN } from '@/constants/design';
+import { axis, CARD_RADIUS, GROUP_SPACE, MARGIN, MARK } from '@/constants/design';
+import { useLargeText } from '@/hooks/use-large-text';
 import { createStyles, SurfaceContext } from '@/hooks/use-styles';
 
 /** From the edge of the screen to everything that is not glass. */
@@ -69,11 +70,12 @@ export function RowFrame({ lineStart = MARGIN, children }: { lineStart?: number;
 /** Above a group. With an aisle, also its colorful tile. */
 export function SectionHeader({ title, aisle }: { title: string; aisle?: string }) {
   const styles = useStyles();
+  const isLargeText = useLargeText();
   return (
     <View accessible accessibilityRole="header" accessibilityLabel={title} style={styles.header}>
       {aisle && (
         <View style={styles.mark}>
-          <AisleTile aisle={aisle} size={TILE} />
+          <AisleTile aisle={aisle} size={isLargeText ? MARK : TILE} />
         </View>
       )}
       <Text variant="section" color="labelMuted" style={styles.title}>
@@ -91,7 +93,7 @@ function flatten(children: ReactNode): ReactNode[] {
 
 const CARD_MARGIN = MARGIN;
 const HEADER = 40;
-/** Larger than a check, so that the aisles are seen first. */
+/** Larger than a check, so that the aisles are seen first. In large text the tile grows by itself. */
 const TILE = 32;
 const useStyles = createStyles((colors) => ({
   untitled: { paddingTop: GROUP_SPACE },
@@ -102,7 +104,8 @@ const useStyles = createStyles((colors) => ({
     marginTop: GROUP_SPACE - (HEADER - TILE) / 2,
     paddingHorizontal: MARGIN,
   },
-  mark: { minWidth: axis.list - MARGIN, paddingRight: 8 },
+  // Exactly to the texts of the rows, also when larger letters make the tile larger.
+  mark: { width: axis.list - MARGIN },
   title: { flexShrink: 1 },
   open: { backgroundColor: colors.cell },
   line: {

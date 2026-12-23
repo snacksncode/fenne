@@ -179,7 +179,7 @@ type NameProps = { query?: string; color: keyof Colors; numberOfLines?: number; 
 
 /**
  * What was typed is marked as with a highlighter: the same words stand under the name, and only their marks can be seen.
- * Marks inside a text could have neither round corners nor space around them.
+ * Marks inside a text could not have round corners.
  */
 function Name({ query, color, numberOfLines, children }: NameProps) {
   const styles = useStyles();
@@ -311,7 +311,7 @@ const useStyles = createStyles((colors) => ({
   main: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, paddingRight: INSET },
   texts: { flex: 1, gap: 1 },
   marks: { ...StyleSheet.absoluteFill, bottom: undefined, flexDirection: 'row', overflow: 'visible' },
-  match: { marginHorizontal: -2, paddingHorizontal: 2, borderRadius: 4, backgroundColor: colors.match },
+  match: { borderRadius: 4, backgroundColor: colors.match },
   unseen: { opacity: 0 },
   expanded: { transform: [{ rotate: '180deg' }] },
   value: { maxWidth: '50%', textAlign: 'right' },

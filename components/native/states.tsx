@@ -13,14 +13,16 @@ type EmptyProps = {
   text: string;
   /** Usually the first step. */
   action?: { label: string; onPress: () => void };
+  /** After a list, so right under it instead of in the middle of the free space. */
+  isAfterList?: boolean;
 };
 
 /** Nothing here yet, or nothing fits. */
-export function Empty({ symbol, text, action }: EmptyProps) {
+export function Empty({ symbol, text, action, isAfterList }: EmptyProps) {
   const styles = useStyles();
   const { height } = useWindowDimensions();
   return (
-    <View style={[styles.container, !symbol && { paddingTop: height * 0.13 }]}>
+    <View style={[styles.container, { paddingTop: height * (isAfterList ? 0.13 : symbol ? 0.18 : action ? 0.2 : 0.23) }]}>
       {symbol ? <SystemIcon of={symbol} size={40} color="labelFaint" /> : <Fox />}
       <Text variant="title2" style={styles.text}>
         {text}

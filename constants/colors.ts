@@ -57,6 +57,8 @@ const light = {
   barMain: '#dd6f20',
   /** A quiet button inside a card. */
   control: '#f5e8d0',
+  /** One of two answers in every row of a list, not chosen. */
+  controlQuiet: '#f9efdc',
   /** Of a switch that is off. */
   knob: '#fffaf0',
   trackOn: '#7a6452',
@@ -87,7 +89,7 @@ const dark: Colors = {
   onText: '#2b1f17',
   line: '#4a392d',
   outline: '#a08a76',
-  track: '#5a4638',
+  track: '#4a392d',
   primary: '#f48c42',
   onPrimary: '#2a1a10',
   primaryOff: '#714526',
@@ -117,10 +119,11 @@ const dark: Colors = {
   tint: '#ffab6e',
   barMain: '#dd6f20',
   control: '#413126',
-  knob: '#c9b39d',
-  trackOn: '#94775f',
-  knobOn: '#fbf0de',
-  match: '#6b4a2c',
+  controlQuiet: '#38291f',
+  knob: '#a08a76',
+  trackOn: '#e8d5bb',
+  knobOn: '#33261d',
+  match: '#573d28',
   good: '#9fd496',
   destructive: '#ffb0a3',
   glass: '#3f3025e0',
@@ -133,7 +136,7 @@ const dark: Colors = {
 
 /** The first three of a sheet and of a card are for V1. */
 const lightRaised = { ...light, fill: '#f3e2c4', line: '#e6d2ae', track: '#e6cfa6' };
-const darkRaised = { ...dark, fill: '#4d3c30', line: '#524033', track: '#614c3d' };
+const darkRaised = { ...dark, fill: '#4d3c30', line: '#524033', track: '#524033' };
 
 export const palettes = {
   light: {

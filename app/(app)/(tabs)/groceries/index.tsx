@@ -95,7 +95,7 @@ export default function ListScreen() {
             ListEmptyComponent={<Empty text={t('list:empty')} />}
             ListFooterComponent={
               !bought ? null : bought === rows.length ? (
-                <Empty text={t('list:done')} action={clearBought} />
+                <Empty isAfterList text={t('list:done')} action={clearBought} />
               ) : (
                 <View style={styles.clear}>
                   <Button title={clearBought.label} onPress={clearBought.onPress} />

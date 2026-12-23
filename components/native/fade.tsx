@@ -47,8 +47,8 @@ export function Edge() {
 
 /** To the lower edge of its buttons. */
 const BAR = 46;
-const BOTTOM = 20;
-const EDGE = 8;
+const BOTTOM = 14;
+const EDGE = 14;
 const useStyles = createStyles(({ page }) => ({
   bottom: {
     ...StyleSheet.absoluteFill,

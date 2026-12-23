@@ -1,21 +1,33 @@
 import { Stack, useIsFocused, useRouter, useScrollToTop } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type ScrollViewProps } from 'react-native';
+import {
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+  type ScrollViewProps,
+} from 'react-native';
 import { KeyboardStickyView } from 'react-native-keyboard-controller';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { initialWindowMetrics, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomBar, type BarProps } from '@/components/native/bottom-bar';
 import { Cover, Fade, KeyboardBack } from '@/components/native/fade';
+import { Found } from '@/components/native/found';
 import { RoundButton } from '@/components/native/round-button';
 import { SystemIcon, icons, type IconName } from '@/components/native/system-icon';
 import { Text } from '@/components/native/text';
+import { Touch } from '@/components/native/touch';
+import { Glass } from '@/components/ui/glass';
 import { MessageBar, RefusedChangeBar } from '@/components/ui/message-bar';
 import type { Colors } from '@/constants/colors';
 import { BAR_GAP, BAR_HEIGHT, FLOATING_MARGIN, MARGIN, type } from '@/constants/design';
 import { useKeyboardOpen } from '@/hooks/use-keyboard-open';
 import { useIsOnline } from '@/hooks/use-is-online';
 import { createStyles, useColors } from '@/hooks/use-styles';
+import { haptics } from '@/lib/haptics';
 import { showMessage } from '@/lib/message';
 import { useSheets } from '@/lib/sheet-context';
 
@@ -155,7 +167,10 @@ export function Page({
     keyboardDismissMode: 'on-drag',
     // The last row can always be moved above the glass.
     contentContainerStyle: {
-      paddingBottom: 32 + Math.max(covered, 0) + (hasBar ? BAR_HEIGHT + BAR_GAP : 0) + (search && isKeyboardOpen ? KEYBOARD : 0),
+      paddingBottom:
+        (footer ? BAR_HEIGHT + 18 + (Platform.OS === 'ios' ? 0 : BAR_GAP) : 32 + (hasBar ? BAR_HEIGHT + BAR_GAP : 0)) +
+        Math.max(covered, 0) +
+        (search && isKeyboardOpen ? KEYBOARD : 0),
     },
     ...((isTab || hasLargeTitle) && {
       onScroll: ({ nativeEvent }) => setIsScrolled(nativeEvent.contentOffset.y > top + (isTab ? 20 : 40)),
@@ -174,7 +189,9 @@ export function Page({
       {isTab && !isFinding && <TabTitle title={title} isSmall={isScrolled} />}
       {!isFinding && <PageButtons right={right} />}
       {/* The list has to stay the first one here, so that the system finds it. */}
-      {typeof children === 'function' ? children(scroll) : (
+      {typeof children === 'function' ? (
+        children(scroll)
+      ) : (
         <ScrollView {...scroll}>
           {hasLargeTitle && <PageTitle>{title}</PageTitle>}
           {children}
@@ -182,17 +199,9 @@ export function Page({
       )}
       {isFinding && (
         <View style={styles.results}>
-          <ScrollView
-            {...scroll}
-            ref={null}
-            accessibilityElementsHidden={false}
-            importantForAccessibility="auto"
-            onScroll={undefined}
-            contentInsetAdjustmentBehavior="never"
-            contentContainerStyle={[scroll.contentContainerStyle, Platform.OS === 'ios' && { paddingTop: insets.top }]}
-          >
+          <Found top={Platform.OS === 'ios' ? insets.top : 0} below={below}>
             {search?.results}
-          </ScrollView>
+          </Found>
         </View>
       )}
       {!isOpenAbove && <Cover isBarHidden={isFinding} />}
@@ -322,21 +331,46 @@ function systemButton({ label, symbol, isMain, isDisabled, onPress, items }: Pag
       </Stack.Toolbar.View>
     );
   }
+  if (!symbol) {
+    return (
+      // The system would draw the words in its own font and color.
+      <Stack.Toolbar.View key={label} hidesSharedBackground>
+        <LabelButton label={label} onPress={onPress} />
+      </Stack.Toolbar.View>
+    );
+  }
   return (
     <Stack.Toolbar.Button
       key={label}
       // Each is a glass circle of its own.
       separateBackground
-      style={BAR_LABEL}
       icon={icon}
       accessibilityLabel={label}
       variant={isMain ? 'prominent' : 'plain'}
       tintColor={isMain ? colors.barMain : colors.label}
       disabled={isDisabled}
       onPress={onPress}
+    />
+  );
+}
+
+/** A button of the bar that is a word or the dates of the shopping. */
+function LabelButton({ label, onPress }: Pick<PageButton, 'label' | 'onPress'>) {
+  const styles = useStyles();
+  return (
+    <Touch
+      accessibilityLabel={label}
+      onPress={() => {
+        haptics.tap();
+        onPress?.();
+      }}
     >
-      {symbol ? undefined : label}
-    </Stack.Toolbar.Button>
+      <Glass style={styles.label}>
+        <Text variant="section" numberOfLines={1} maxFontSizeMultiplier={1.2}>
+          {label}
+        </Text>
+      </Glass>
+    </Touch>
   );
 }
 
@@ -376,12 +410,12 @@ function DrawnButtons({ buttons }: { buttons: PageButton[] }) {
 const SYSTEM_BAR = Number.parseInt(String(Platform.Version), 10) >= 26 ? 54 : 44;
 /** More than any of them. Only so that the last row can be moved above it. */
 const KEYBOARD = 300;
-const BAR_LABEL = { fontFamily: type.section.fontFamily, fontSize: type.section.fontSize };
 const SMALL_TITLE = type.headline.fontSize / type.title.fontSize;
 const useStyles = createStyles((colors) => ({
   results: { ...StyleSheet.absoluteFill, backgroundColor: colors.page },
   floating: { position: 'absolute', left: 0, right: 0, bottom: 0, gap: BAR_GAP, paddingHorizontal: FLOATING_MARGIN },
   title: { paddingTop: 6, paddingHorizontal: MARGIN },
+  label: { height: 44, borderRadius: 22, justifyContent: 'center', paddingHorizontal: 16 },
   footer: { flexDirection: 'row', gap: BAR_GAP },
   drawn: { flexDirection: 'row', alignItems: 'center' },
   off: { opacity: 0.4 },
