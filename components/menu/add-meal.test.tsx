@@ -22,7 +22,7 @@ jest.mock('@/components/native/search-page', () => {
 });
 jest.mock('@/components/native/section', () => ({ Section: 'Section' }));
 jest.mock('@/components/native/row', () => ({ Row: 'Row' }));
-jest.mock('@/components/native/states', () => ({ Pending: 'Pending', Empty: 'Empty' }));
+jest.mock('@/components/native/states', () => ({ Pending: 'Pending', Empty: 'Empty', Failed: 'Failed' }));
 jest.mock('@/components/native/skeleton', () => ({ SkeletonRows: () => null }));
 jest.mock('@/data/meals', () => ({
   CATEGORIES: ['lunch', 'dinner'],

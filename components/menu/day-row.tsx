@@ -46,7 +46,7 @@ export function DayRow({ day: { date, meals, isFailed }, isFirst, failure, onAdd
       {failure && <Failed isSmall error={failure.error} what={t('not_loaded')} onRetry={failure.retry} />}
       <View onLayout={onDayLayout}>
         {/* A list uses its rows again, and another day must not inherit the waiting of the previous one. */}
-        <Waited key={date} isOn={!meals && !isFailed}>
+        <Waited key={date} index={Number(date.slice(-2))} isOn={!meals && !isFailed}>
           {meals?.map((meal, index) => (
             <Placed key={meal.id} isFirst={index === 0} isLast={index === meals.length - 1}>
               <MealRow meal={meal} isPast={date < today} day={day} />
@@ -77,12 +77,12 @@ export function DayRow({ day: { date, meals, isFailed }, isFirst, failure, onAdd
 }
 
 /** The place of the meals until they are here, next to a date that is already known. */
-function Waited({ isOn, children }: { isOn: boolean; children: ReactNode }) {
+function Waited({ index, isOn, children }: { index: number; isOn: boolean; children: ReactNode }) {
   if (!useDelayed(isOn)) return children;
   return (
     <View style={{ paddingLeft: axis.date - INSET }}>
       <Placed isFirst isLast>
-        <RowSkeleton height="empty" />
+        <RowSkeleton height="empty" index={index} />
       </Placed>
     </View>
   );

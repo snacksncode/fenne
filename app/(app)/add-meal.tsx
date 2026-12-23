@@ -5,12 +5,13 @@ import { ActivityIndicator, View } from 'react-native';
 import { sortBy } from 'remeda';
 import { DishPhoto } from '@/components/menu/dish-photo';
 import { MealPlace } from '@/components/menu/meal-place';
+import { useFailure } from '@/components/menu/use-failure';
 import { useMealChanges } from '@/components/menu/use-meal-changes';
 import { Row } from '@/components/native/row';
 import { SearchPage } from '@/components/native/search-page';
 import { Section } from '@/components/native/section';
 import { SkeletonRows } from '@/components/native/skeleton';
-import { Empty, Pending } from '@/components/native/states';
+import { Empty, Failed, Pending } from '@/components/native/states';
 import { useRecipeSearch } from '@/components/recipes/search';
 import { useLikelyCategory, useMealOfDay, useSuggestedRecipes } from '@/data/meals';
 import { useRecipes, type MealCategory } from '@/data/recipes';
@@ -41,6 +42,7 @@ export default function AddMealScreen() {
   const [query, setQuery] = useState(meal && !meal.recipe_id ? meal.name : '');
   const name = query.trim();
   const recipes = useRecipes();
+  const failure = useFailure(recipes);
   const search = useRecipeSearch(recipes.data ?? []);
   const suggested = useSuggestedRecipes(date, category);
   const found = search(query);
@@ -81,6 +83,22 @@ export default function AddMealScreen() {
       onPress={() => void pick(recipe.name, recipe.id)}
     />
   );
+  const own = (
+    <Section>
+      {!!name && (
+        <Row
+          name={t(meal ? 'common:quoted' : 'common:add_named', { name })}
+          trailing={saving === name && <ActivityIndicator />}
+          onPress={() => void pick(name, null)}
+        />
+      )}
+      <Row
+        name={t('new_recipe')}
+        tone="tint"
+        onPress={() => router.push({ pathname: '/new-recipe', params: { name } })}
+      />
+    </Section>
+  );
   return (
     <SearchPage
       title={meal ? t('change') : t('add_dish')}
@@ -97,26 +115,17 @@ export default function AddMealScreen() {
     >
       {/* Until the suggestions are known, so that they never move the rows under a finger. */}
       {(name || suggested) && <Section>{shown.map(row)}</Section>}
-      {!recipes.data && (
-        <Pending query={recipes} what={t('recipes_not_loaded')} skeleton={<SkeletonRows hasPhoto height="list" />} />
+      {/* A dish can be planned by its name also without them, so that way is the closest one then. */}
+      {failure && own}
+      {failure ? (
+        <Failed isSmall error={failure} what={t('recipes_not_loaded')} onRetry={() => recipes.refetch()} />
+      ) : (
+        !recipes.data && <Pending query={recipes} skeleton={<SkeletonRows count={3} />} />
       )}
       {!name && recipes.data?.length === 0 && (
         <Empty isAfterList text={t('no_recipes')} detail={t('no_recipes_detail')} />
       )}
-      <Section>
-        {!!name && (
-          <Row
-            name={t(meal ? 'common:quoted' : 'common:add_named', { name })}
-            trailing={saving === name && <ActivityIndicator />}
-            onPress={() => void pick(name, null)}
-          />
-        )}
-        <Row
-          name={t('new_recipe')}
-          tone="tint"
-          onPress={() => router.push({ pathname: '/new-recipe', params: { name } })}
-        />
-      </Section>
+      {!failure && own}
     </SearchPage>
   );
 }
