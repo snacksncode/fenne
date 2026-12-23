@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
-import { unique } from 'remeda';
+import { uniqueBy } from 'remeda';
 import { AmountDial } from '@/components/native/amount-dial';
 import { Pills } from '@/components/native/pills';
 import { Row } from '@/components/native/row';
 import { Section } from '@/components/native/section';
 import { Sheet } from '@/components/native/sheet';
-import { useAmounts, useMeasureName } from '@/components/products/amounts';
+import { isOffered, useAmounts, useMeasureName } from '@/components/products/amounts';
 import { useCatalog, useConversions, useProducts } from '@/data/products';
 import { haptics } from '@/lib/haptics';
 import type { DraftIngredient } from '@/lib/recipe-draft';
@@ -22,7 +22,7 @@ const LIKELY = 6;
 export function IngredientSheet({ data: { ingredient, isNew } }: SheetProps<'recipe-ingredient'>) {
   const { t } = useTranslation(['recipes', 'home']);
   const { dismiss } = useSheets();
-  const { format } = useAmounts();
+  const { format, measure } = useAmounts();
   const measureName = useMeasureName();
   const { units, isKnown } = useUnits(ingredient);
 
@@ -75,7 +75,7 @@ export function IngredientSheet({ data: { ingredient, isNew } }: SheetProps<'rec
         label={t('how_much')}
         value={isToTaste ? null : quantity}
         // "3 łyżki", but never "1,5 kg" for 1500 g.
-        unit={!unit || isWeighed ? (unit ?? '') : format(isWrong ? 1 : (quantity ?? 1), unit).replace(/^\S+\s/, '')}
+        unit={!unit || isWeighed ? (unit ?? '') : measure(isWrong ? 1 : (quantity ?? 1), unit)}
         step={isWeighed ? 50 : 1}
         onChange={change}
         onType={change}
@@ -129,6 +129,7 @@ function useUnits({ product_id, name, unit }: DraftIngredient) {
   const catalog = useCatalog();
   const product = products.data?.find(({ id }) => id === product_id);
   const entry = catalog.data?.produkty.find(({ pl, en }) => [pl, en].includes(name));
+  const measureName = useMeasureName();
   const conversions = useConversions({
     conversions: product?.conversions ?? [],
     catalog_id: product?.catalog_id ?? entry?.id ?? null,
@@ -138,15 +139,16 @@ function useUnits({ product_id, name, unit }: DraftIngredient) {
   // Without a connection there is nothing to wait for.
   const isKnown = [products, catalog].every(({ isPending, isPaused }) => !isPending || isPaused);
   if (!units && isKnown) {
-    const known = unique([
-      ...(unit ? [unit] : []),
+    const offered = [
       // "Do smaku" and "szczypta" first.
       ...(isSpice ? KITCHEN.toReversed() : []),
       product?.unit ?? entry?.baza ?? 'szt.',
-      ...conversions.flatMap(({ miara, baza }) => [miara, baza]).filter((id) => id !== 'cup' || i18n.language === 'en'),
+      ...conversions.flatMap(({ miara, baza }) => [miara, baza]),
       ...KITCHEN,
       ...(catalog.data?.miary ?? []).map(({ id }) => id),
-    ]);
+    ].filter((id) => isOffered(id, i18n.language));
+    // Never two with the same name.
+    const known = uniqueBy([...(unit ? [unit] : []), ...offered], measureName);
     setUnits(known);
     return { units: known, isKnown };
   }

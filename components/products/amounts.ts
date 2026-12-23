@@ -2,6 +2,9 @@ import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { useCatalog, type BaseUnit } from '@/data/products';
 
+/** The things whose halves are said in words: "pół pęczka" and "półtorej sztuki", but "0,5 łyżki". */
+const HALVED = ['szt.', 'pęczek'];
+
 type Counted = { unit: BaseUnit; pack_size: number | null };
 
 /** Amounts in words. The functions belong to one language, so they come from a hook. */
@@ -9,19 +12,21 @@ export function createAmounts(t: TFunction<any, any>, language: string) {
   const say = t as unknown as (key: string, values?: object) => string;
   const number = (value: number) => new Intl.NumberFormat(language, { maximumFractionDigits: 2 }).format(value);
 
-  /** "1,5 kg", "6 sztuk", "2 łyżki", "do smaku"; `unit` is a measure from the catalogue. */
+  const nameOf = (unit: string | null) => `products:measures.${unit === 'szt.' ? 'sztuka' : unit}`;
+
+  /** The words after a number: "łyżki", "pęczka", "g". */
+  const measure = (quantity: number, unit: string) => say(nameOf(unit), { count: quantity, number: '', defaultValue: unit }).trim();
+
+  /** "1,5 kg", "6 sztuk", "2 łyżki", "pół pęczka", "do smaku"; `unit` is a measure from the catalogue. */
   function format(quantity: number | null, unit: string | null): string {
     if (unit === 'do smaku') return say('products:measures.to_taste');
     if (quantity === null) return '';
-    if (unit === 'szt.' && quantity === 0.5) return say('products:piece_half');
+    if (HALVED.includes(unit ?? '') && quantity === 0.5) return say(`${nameOf(unit)}_half`);
+    if (HALVED.includes(unit ?? '') && quantity === 1.5) return say(`${nameOf(unit)}_and_half`);
     if (unit === 'g' && quantity >= 1000) return format(quantity / 1000, 'kg');
     if (unit === 'ml' && quantity >= 1000) return format(quantity / 1000, 'l');
     const plain = [number(quantity), unit].filter(Boolean).join(' ');
-    return say(`products:measures.${unit === 'szt.' ? 'sztuka' : unit}`, {
-      count: quantity,
-      number: number(quantity),
-      defaultValue: plain,
-    });
+    return say(nameOf(unit), { count: quantity, number: number(quantity), defaultValue: plain });
   }
 
   /**
@@ -30,10 +35,11 @@ export function createAmounts(t: TFunction<any, any>, language: string) {
    */
   function formatWhole(amount: number, unit: string | null): string {
     if (unit !== 'szt.') return format(amount < 10 ? amount : Math.round(amount), unit);
+    if (amount === 1.5) return format(amount, unit);
     const pieces = Math.round(amount);
     if (amount === 0 || (pieces > 0 && Math.abs(amount - pieces) < 0.01)) return format(pieces, unit);
     if (amount < 0.4) return say('products:piece_bit');
-    if (amount < 0.75) return say('products:piece_half');
+    if (amount < 0.75) return format(0.5, unit);
     return say('products:about', { amount: format(pieces, unit) });
   }
 
@@ -72,7 +78,7 @@ export function createAmounts(t: TFunction<any, any>, language: string) {
     return say('products:after_days', { count: days });
   }
 
-  return { format, formatWhole, estimate, describe, shelfTime };
+  return { format, formatWhole, measure, estimate, describe, shelfTime };
 }
 
 export function useAmounts() {
@@ -82,18 +88,22 @@ export function useAmounts() {
 
 /** "łyżka", "g" or "sztuka", without a number. */
 export function useMeasureName() {
-  const { format } = useAmounts();
-  return (unit: string) => format(1, unit).slice(1).trim();
+  const { measure } = useAmounts();
+  return (unit: string) => measure(1, unit);
 }
+
+/** A cup is a glass in Polish. A recipe that has it says so, but only the real glass can be chosen. */
+export const isOffered = (unit: string, language: string) => unit !== 'cup' || language !== 'pl';
 
 /** The ways every measure is written in the current language, e.g. "łyżka", "łyżki" and "łyżek", with its id. */
 export function useWrittenMeasures() {
-  const { format } = useAmounts();
+  const { i18n } = useTranslation();
+  const { measure } = useAmounts();
   const { data: catalog } = useCatalog();
-  const ids = catalog?.miary.filter((measure) => measure.id !== 'do smaku').map(({ id }) => id) ?? [];
+  const ids = catalog?.miary.map(({ id }) => id).filter((id) => id !== 'do smaku') ?? [];
   return ids.flatMap((id) => [
     [id, id] as [string, string],
-    ...[1, 2, 5, 1.5].map((count): [string, string] => [format(count, id).replace(/^\S+\s/, ''), id]),
+    ...(isOffered(id, i18n.language) ? [1, 2, 5, 1.5] : []).map((count): [string, string] => [measure(count, id), id]),
   ]);
 }
 

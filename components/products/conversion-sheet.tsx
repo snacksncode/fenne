@@ -5,7 +5,7 @@ import { Field } from '@/components/native/field';
 import { Row } from '@/components/native/row';
 import { Section } from '@/components/native/section';
 import { Sheet } from '@/components/native/sheet';
-import { amountText, parseAmount, useAmounts, useMeasureName } from '@/components/products/amounts';
+import { amountText, isOffered, parseAmount, useAmounts, useMeasureName } from '@/components/products/amounts';
 import { useSaveAndClose, useSaveProduct } from '@/components/products/use-changes';
 import { useCatalog, type ConversionDTO } from '@/data/products';
 import { useSheets, type SheetProps } from '@/lib/sheet-context';
@@ -25,7 +25,7 @@ export function ConversionSheet({ data: { product, conversion } }: SheetProps<'p
   const { save } = useSaveProduct(product);
   const { run, error, setError, isSaving } = useSaveAndClose();
   const measures = (catalog?.miary ?? [])
-    .filter(({ id, nie_liczy_sie }) => !nie_liczy_sie && !FIXED.includes(id) && id !== product.unit)
+    .filter(({ id, nie_liczy_sie }) => !nie_liczy_sie && !FIXED.includes(id) && id !== product.unit && isOffered(id, i18n.language))
     .map(({ id }) => id);
 
   const [measure, setMeasure] = useState(conversion?.miara ?? 'łyżka');

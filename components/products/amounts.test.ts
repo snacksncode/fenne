@@ -29,7 +29,7 @@ it('gives numbers where packs are unknown or things are counted one by one', asy
 
 it.each([
   [0.1, 'mniej niż pół sztuki'], [0.6, 'pół sztuki'], [0.9, 'ok. 1 sztuka'], [1.2, 'ok. 1 sztuka'], [1.7, 'ok. 2 sztuki'],
-  [2, '2 sztuki'], [4.6, 'ok. 5 sztuk'],
+  [1.5, 'półtorej sztuki'], [2, '2 sztuki'], [4.6, 'ok. 5 sztuk'],
 ])('says %s of a counted piece without a fraction', async (amount, text) => {
   const { describe, formatWhole } = await inLanguage('pl');
   expect([describe(amount, eggs), formatWhole(amount, 'szt.')]).toEqual([text, text]);
@@ -43,8 +43,25 @@ it('formats measures of recipes in both languages', async () => {
   expect([pl.format(null, 'do smaku'), pl.format(null, null), pl.format(2, null)]).toEqual(['do smaku', '', '2']);
   const en = await inLanguage('en');
   expect([en.format(1.5, 'szt.'), en.format(2, 'garść'), en.describe(300, butter)]).toEqual([
-    '1.5 pieces', '2 handfuls', 'one and a half packs',
+    'one and a half pieces', '2 handfuls', 'one and a half packs',
   ]);
+});
+
+it('says halves of pieces and bunches in words and the rest in numbers', async () => {
+  const pl = await inLanguage('pl');
+  expect([0.5, 1.5, 2.5].map((amount) => pl.format(amount, 'szt.'))).toEqual(['pół sztuki', 'półtorej sztuki', '2,5 sztuki']);
+  expect([0.5, 1.5, 2.5].map((amount) => pl.format(amount, 'pęczek'))).toEqual(['pół pęczka', 'półtora pęczka', '2,5 pęczka']);
+  expect([pl.format(0.5, 'łyżka'), pl.format(0.5, null), pl.measure(0.5, 'pęczek')]).toEqual(['0,5 łyżki', '0,5', 'pęczka']);
+  const en = await inLanguage('en');
+  expect([en.format(0.5, 'pęczek'), en.format(1.5, 'pęczek'), en.measure(0.5, 'pęczek')]).toEqual([
+    'half a bunch', 'one and a half bunches', 'bunches',
+  ]);
+});
+
+it('calls a cup a glass in Polish', async () => {
+  const pl = await inLanguage('pl');
+  expect([1, 2, 5, 0.25].map((amount) => pl.format(amount, 'cup'))).toEqual(['1 szklanka', '2 szklanki', '5 szklanek', '0,25 szklanki']);
+  expect((await inLanguage('en')).format(2, 'cup')).toBe('2 cups');
 });
 
 it('says when something disappears', async () => {

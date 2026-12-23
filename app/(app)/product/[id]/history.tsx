@@ -46,7 +46,7 @@ const ICONS = {
 
 function Entry({ movement }: { movement: MovementDTO }) {
   const { t } = useTranslation(['common', 'home']);
-  const { formatWhole } = useAmounts();
+  const { format, formatWhole } = useAmounts();
   const attempt = useAttempt();
   const undo = useUndoMovement();
   const { id, kind, amount, unit, frozen, label, meal } = movement;
@@ -59,8 +59,10 @@ function Entry({ movement }: { movement: MovementDTO }) {
     : kind === 'set' && frozen ? t('home:kinds.set_frozen')
     : t(`home:kinds.${kind}`));
   const sign = kind === 'cook' ? '−' : kind === 'purchase' || kind === 'added' ? '+' : '';
-  // A meal with a measure that cannot be converted keeps the recipe's words.
-  const change = amount === null ? (kind === 'cook' && label) || '' : isGone ? '' : sign + formatWhole(amount, unit);
+  // A meal with a measure that cannot be converted keeps the recipe's words. The server says them as "0.5 pęczek".
+  const [, number, measure = null] = label?.match(/^([\d.]+)(?: (.+))?$/) ?? [];
+  const words = number ? format(Number(number), measure) : label;
+  const change = amount === null ? (kind === 'cook' && words) || '' : isGone ? '' : sign + formatWhole(amount, unit);
   return (
     <Row
       name={name}

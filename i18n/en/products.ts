@@ -48,7 +48,6 @@ export default {
 
   about: 'about {{amount}}',
   piece_bit: 'less than half a piece',
-  piece_half: 'half a piece',
   packs_bit: 'a bit of a pack',
   packs_quarter: 'a quarter of a pack',
   packs_half: 'half a pack',
@@ -63,6 +62,7 @@ export default {
   packs_other: '{{count}} packs',
 
   measures: {
+    sztuka_half: 'half a piece', sztuka_and_half: 'one and a half pieces', pęczek_half: 'half a bunch', pęczek_and_half: 'one and a half bunches',
     sztuka_one: '{{number}} piece', sztuka_other: '{{number}} pieces',
     łyżeczka_one: '{{number}} tsp', łyżeczka_other: '{{number}} tsp',
     łyżka_one: '{{number}} tbsp', łyżka_other: '{{number}} tbsp',
