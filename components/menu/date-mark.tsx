@@ -4,6 +4,7 @@ import { Text } from '@/components/native/text';
 import { DATE_MARK } from '@/constants/design';
 import { getWeekday } from '@/date-tools';
 import { createStyles } from '@/hooks/use-styles';
+import { useLargeText } from '@/hooks/use-large-text';
 import { useToday } from '@/hooks/use-today';
 
 /** The day in the left column: "śr" and a large 24. */
@@ -12,16 +13,23 @@ export function DateMark({ date }: { date: string }) {
   const styles = useStyles();
   const today = useToday();
   const isToday = date === today;
+  const isLargeText = useLargeText();
   return (
-    <View style={styles.mark}>
-      <Text variant="footnote" color={isToday ? 'label' : 'labelMuted'} numberOfLines={1} maxFontSizeMultiplier={1.15}>
+    <View style={[styles.mark, isToday && styles.raised, isLargeText && styles.narrow]}>
+      <Text
+        variant="footnote"
+        color={isToday ? 'label' : 'labelMuted'}
+        numberOfLines={1}
+        maxFontSizeMultiplier={1.1}
+        style={styles.name}
+      >
         {isToday ? t('today') : t('weekdays').split(' ')[getWeekday(date)]}
       </Text>
       <View style={[styles.number, isToday && styles.today]}>
         <Text
           variant="date"
           color={isToday ? 'onText' : date < today ? 'labelMuted' : 'label'}
-          maxFontSizeMultiplier={1.3}
+          maxFontSizeMultiplier={1.2}
         >
           {Number(date.slice(-2))}
         </Text>
@@ -32,6 +40,12 @@ export function DateMark({ date }: { date: string }) {
 
 const useStyles = createStyles((colors) => ({
   mark: { width: DATE_MARK, alignItems: 'center' },
+  // The stamp ends where the small line under the name of a dish does.
+  raised: { marginBottom: 3 },
+  // Leaves more air before larger names.
+  narrow: { width: DATE_MARK - 6 },
+  // A long name of a day stays whole in a narrow column.
+  name: { marginHorizontal: -6 },
   number: { alignSelf: 'stretch', alignItems: 'center' },
-  today: { marginTop: 2, paddingVertical: 4, borderRadius: 10, borderCurve: 'continuous', backgroundColor: colors.text },
+  today: { paddingVertical: 2, borderRadius: 9, borderCurve: 'continuous', backgroundColor: colors.text },
 }));

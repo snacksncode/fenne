@@ -3,7 +3,7 @@ import { StyleSheet, useColorScheme, type TextStyle, type ViewStyle } from 'reac
 import { palettes, type Colors } from '@/constants/colors';
 
 /** Set by `Sheet`, so that the same components also look right inside it. */
-export const SurfaceContext = createContext<'screen' | 'sheet'>('screen');
+export const SurfaceContext = createContext<'screen' | 'sheet' | 'openSheet'>('screen');
 
 export function useColors(): Colors {
   const surface = useContext(SurfaceContext);

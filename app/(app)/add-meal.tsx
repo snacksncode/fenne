@@ -1,7 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 import { partition, sortBy } from 'remeda';
 import { DishPhoto } from '@/components/menu/dish-photo';
 import { MealPlace } from '@/components/menu/meal-place';
@@ -11,6 +11,7 @@ import { SearchPage } from '@/components/native/search-page';
 import { Section } from '@/components/native/section';
 import { Pending } from '@/components/native/states';
 import { useRecipeSearch } from '@/components/recipes/search';
+import { GROUP_SPACE } from '@/constants/design';
 import { useDayMeals, useLikelyCategory, useSuggestedRecipes } from '@/data/meals';
 import { useRecipes, type MealCategory } from '@/data/recipes';
 import { useToday } from '@/hooks/use-today';
@@ -60,10 +61,9 @@ export default function AddMealScreen() {
   const row = ({ recipe }: (typeof found)[number]) => (
     <Row
       key={recipe.id}
-      height="recipe"
       name={recipe.name.trim()}
       query={query}
-      trailing={saving === recipe.id ? <ActivityIndicator /> : <DishPhoto recipeId={recipe.id} />}
+      trailing={saving === recipe.id ? <ActivityIndicator /> : <DishPhoto recipeId={recipe.id} isSmall />}
       onPress={() => void pick(recipe.name, recipe.id)}
     />
   );
@@ -80,11 +80,11 @@ export default function AddMealScreen() {
       )}
       {/* Until the suggestions are known, so that they never move the rows under a finger. */}
       {(name || suggested) && (
-        <>
+        // Closer to the day and the time than groups are to each other.
+        <View style={!meal && { marginTop: 14 - GROUP_SPACE }}>
           <Section>
             {!!name && (
               <Row
-                height="recipe"
                 name={t('common:quoted', { name })}
                 trailing={saving === name && <ActivityIndicator />}
                 onPress={() => void pick(name, null)}
@@ -93,7 +93,7 @@ export default function AddMealScreen() {
             {(name ? fitting : first).map(row)}
           </Section>
           {!name && <Section title={first.length ? t('common:tabs.recipes') : undefined}>{fitting.map(row)}</Section>}
-        </>
+        </View>
       )}
       {!recipes.data && <Pending query={recipes} />}
       <Section>

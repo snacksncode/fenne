@@ -126,6 +126,8 @@ export const palettes = {
       separator: '#efdfc4',
       control: '#f1e0c2',
     },
+    /** A sheet with rows that are not on a card. */
+    openSheet: light,
   },
   dark: {
     screen: dark,
@@ -140,6 +142,7 @@ export const palettes = {
       separator: '#524033',
       control: '#523f32',
     },
+    openSheet: { ...dark, page: '#33261d', cell: '#33261d', cellPressed: '#3f3025', separator: '#524033' },
   },
 };
 
