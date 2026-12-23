@@ -25,3 +25,16 @@ export function errorMessage(error: Error, t: AnyT) {
 /** For forms: a sentence for every field, with `base` for the whole form. */
 export const errorMessages = ({ errors }: ApiError, t: AnyT) =>
   Object.fromEntries(Object.entries(errors).map(([field, [code]]) => [field, describe(field, code, t)]));
+
+/** Whose fault it is that nothing came: the connection, us, or it cannot be told. */
+export function failureReason(error: Error, isOnline: boolean, t: AnyT) {
+  if (error instanceof ApiError) return errorMessage(error, t);
+  return say(t, isOnline ? 'errors:unreachable' : 'errors:no_internet');
+}
+
+/** Finds the request in the logs of the server. Nothing when the server has not answered. */
+export function errorNumber(error: Error) {
+  if (!(error instanceof ApiError)) return null;
+  const { status, requestId } = error as ApiError & { requestId?: string | null };
+  return [status, requestId?.slice(0, 8)].filter(Boolean).join('-');
+}

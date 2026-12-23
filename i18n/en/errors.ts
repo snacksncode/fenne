@@ -1,6 +1,8 @@
 /** The server's codes. `fields` has the ones that need other words in a certain field. */
 export default {
   offline: 'No connection. Check the internet and try again.',
+  no_internet: 'You are offline. Check your connection.',
+  unreachable: 'We cannot reach Fenne. Check the internet or try again in a moment.',
   server: 'Something broke on our side. Try again in a moment.',
   session_expired: 'Your session expired. Log in again.',
 

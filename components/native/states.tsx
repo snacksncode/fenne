@@ -1,16 +1,25 @@
 import type { UseQueryResult } from '@tanstack/react-query';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Image, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Clipboard, Image, useWindowDimensions, View } from 'react-native';
 import { Button } from '@/components/native/button';
 import { SystemIcon, type IconName } from '@/components/native/system-icon';
 import { Text } from '@/components/native/text';
+import { Touch } from '@/components/native/touch';
+import { MARGIN } from '@/constants/design';
+import { useDelayed } from '@/hooks/use-delayed';
+import { useIsOnline } from '@/hooks/use-is-online';
 import { createStyles } from '@/hooks/use-styles';
-import { errorMessage } from '@/i18n/error-messages';
+import { errorNumber, failureReason } from '@/i18n/error-messages';
+import { ApiError } from '@/lib/errors';
+import { haptics } from '@/lib/haptics';
 
 type EmptyProps = {
   /** Without it the fox is there: only where there is really nothing yet, or where everything is done. */
   symbol?: IconName;
   text: string;
+  /** One sentence: what will be here and where it comes from. */
+  detail?: string;
   /** Never what the plus of the page already does. */
   action?: { label: string; onPress: () => void };
   /** After a list, so right under it instead of in the middle of the free space. */
@@ -18,15 +27,22 @@ type EmptyProps = {
 };
 
 /** Nothing here yet, or nothing fits. */
-export function Empty({ symbol, text, action, isAfterList }: EmptyProps) {
+export function Empty({ symbol, text, detail, action, isAfterList }: EmptyProps) {
   const styles = useStyles();
   const { height } = useWindowDimensions();
   return (
     <View style={[styles.container, { paddingTop: height * (isAfterList ? 0.13 : symbol ? 0.18 : 0.23) }]}>
       {symbol ? <SystemIcon of={symbol} size={40} color="labelFaint" /> : <Fox />}
-      <Text variant="title2" style={styles.text}>
-        {text}
-      </Text>
+      <View style={styles.words}>
+        <Text variant="title2" style={styles.text}>
+          {text}
+        </Text>
+        {!!detail && (
+          <Text color="labelMuted" style={styles.text}>
+            {detail}
+          </Text>
+        )}
+      </View>
       {action && <Button title={action.label} onPress={action.onPress} />}
     </View>
   );
@@ -41,24 +57,120 @@ export const Fox = ({ width = 148 }: { width?: number }) => (
   />
 );
 
-/** For a query without data: loading, no connection or an error. Trying again never signs anybody out. */
-export function Pending({ query }: { query: Pick<UseQueryResult, 'error' | 'fetchStatus' | 'refetch'> }) {
+type PendingProps = {
+  query: Pick<UseQueryResult, 'error' | 'fetchStatus' | 'refetch'> & { errorUpdateCount?: number };
+  /** A whole sentence for when it fails: "Nie udało się wczytać przepisów." */
+  what?: string;
+  /** Rows as in what is being fetched. */
+  skeleton?: ReactNode;
+};
+
+/**
+ * For a query without data, in the place of that data only. It waits before showing the skeleton. A screen that also
+ * wants it to stay long enough not to blink keeps it for as long as its own `useDelayed(!query.data)`.
+ */
+export function Pending({ query, what, skeleton }: PendingProps) {
+  const { t } = useTranslation('common');
+  const styles = useStyles();
+  // The query forgets its error as soon as it tries again, but until that ends the person still sees what has failed.
+  const [last, setLast] = useState<Error | null>(null);
+  if (query.error && query.error !== last) setLast(query.error);
+  const isPaused = query.fetchStatus === 'paused';
+  const failure = query.error ?? (query.errorUpdateCount === 0 ? null : last) ?? (isPaused ? NO_CONNECTION : null);
+  const isLate = useDelayed(!failure);
+
+  if (failure) return <Failed error={failure} what={what ?? t('not_loaded')} onRetry={() => query.refetch()} />;
+  if (!isLate) return null;
+  return (
+    skeleton ?? (
+      <View style={styles.container}>
+        <ActivityIndicator accessibilityLabel={t('loading')} />
+      </View>
+    )
+  );
+}
+
+type FailedProps = {
+  error: Error;
+  /** A whole sentence: "Nie udało się wczytać przepisów." */
+  what: string;
+  /** With a promise the button waits until it ends. Trying again never signs anybody out. */
+  onRetry: () => unknown;
+  /** In the place of one part of a screen, while the rest works. */
+  isSmall?: boolean;
+};
+
+/** What has failed, whose fault it is and another try. When that fails too, also the number to give to us. */
+export function Failed({ error, what, onRetry, isSmall }: FailedProps) {
   const { t } = useTranslation(['common', 'errors']);
   const styles = useStyles();
-  const retry = { label: t('try_again'), onPress: () => void query.refetch() };
-
-  if (query.fetchStatus === 'paused') return <Empty symbol="offline" text={t('offline')} action={retry} />;
-  if (query.error && query.fetchStatus === 'idle') {
-    return <Empty symbol="warning" text={errorMessage(query.error, t)} action={retry} />;
-  }
+  const { height } = useWindowDimensions();
+  const isOnline = useIsOnline();
+  const [tries, setTries] = useState(0);
+  const [isTrying, setIsTrying] = useState(false);
+  const isOffline = !isOnline && !(error instanceof ApiError);
+  const number = tries > 0 && !isTrying && !isOffline && errorNumber(error);
+  const retry = async () => {
+    setIsTrying(true);
+    try {
+      await onRetry();
+    } catch {
+      // The new error comes from above.
+    } finally {
+      setIsTrying(false);
+      setTries((count) => count + 1);
+    }
+  };
   return (
-    <View style={styles.container}>
-      <ActivityIndicator accessibilityLabel={t('loading')} />
+    <View
+      accessibilityLiveRegion="polite"
+      style={isSmall ? styles.small : [styles.container, { paddingTop: height * 0.18 }]}
+    >
+      <SystemIcon of={isOffline ? 'offline' : 'warning'} size={isSmall ? 24 : 40} color="labelFaint" />
+      <View style={styles.words}>
+        <Text variant={isSmall ? 'headline' : 'title2'} style={styles.text}>
+          {what}
+        </Text>
+        <Text variant={isSmall ? 'subheadline' : 'body'} color="labelMuted" style={styles.text}>
+          {failureReason(error, isOnline, t)}
+        </Text>
+      </View>
+      {/* Without a connection the query waits for it by itself, so the button must not. */}
+      <Button title={t('try_again')} isLoading={isTrying && isOnline} onPress={() => void retry()} />
+      {number && <ErrorNumber>{number}</ErrorNumber>}
     </View>
   );
 }
 
+/** Small, for the one who will look for the cause. A touch copies it. */
+function ErrorNumber({ children }: { children: string }) {
+  const { t } = useTranslation('common');
+  const [isCopied, setIsCopied] = useState(false);
+  return (
+    <Touch
+      accessibilityLabel={`${t('error_number', { number: children })}, ${t('copy')}`}
+      onPress={() => {
+        haptics.tap();
+        Clipboard.setString(children);
+        setIsCopied(true);
+      }}
+      style={numberStyle}
+    >
+      <Text variant="footnote" color="labelMuted">
+        {t('error_number', { number: children })}
+      </Text>
+      <Text variant="footnote" accessibilityLiveRegion="polite">
+        {t(isCopied ? 'copied' : 'copy')}
+      </Text>
+    </Touch>
+  );
+}
+
+const NO_CONNECTION = new Error('No connection');
+const numberStyle = { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6 } as const;
 const useStyles = createStyles(() => ({
   container: { alignItems: 'center', gap: 16, paddingVertical: 90, paddingHorizontal: 40 },
+  small: { alignItems: 'center', gap: 12, paddingVertical: 24, paddingHorizontal: MARGIN },
+  words: { alignItems: 'center', gap: 6 },
   text: { textAlign: 'center' },
 }));
