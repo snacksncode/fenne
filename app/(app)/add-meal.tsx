@@ -13,6 +13,7 @@ import { Pending } from '@/components/native/states';
 import { useRecipeSearch } from '@/components/recipes/search';
 import { useDayMeals, useLikelyCategory, useSuggestedRecipes } from '@/data/meals';
 import { useRecipes, type MealCategory } from '@/data/recipes';
+import { useLargeText } from '@/hooks/use-large-text';
 import { useToday } from '@/hooks/use-today';
 import { useSheets } from '@/lib/sheet-context';
 
@@ -23,6 +24,7 @@ export default function AddMealScreen() {
   const [date, setDate] = useState(firstDate);
   const router = useRouter();
   const { present } = useSheets();
+  const isLargeText = useLargeText();
   const { data: ofDay } = useDayMeals(date);
   const [meal] = useState(ofDay?.find(({ id }) => id === Number(mealId)));
   const { add, changeDish } = useMealChanges();
@@ -80,7 +82,7 @@ export default function AddMealScreen() {
       onQueryChange={setQuery}
       top={
         !meal && (
-          <View style={{ paddingBottom: 8 }}>
+          <View style={{ paddingBottom: isLargeText ? 0 : 8 }}>
             <MealPlace date={date} category={category} onMove={() => void chooseDay()} onCategoryChange={setChosen} />
           </View>
         )

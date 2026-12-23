@@ -1,6 +1,7 @@
 import { Platform, StyleSheet, View } from 'react-native';
 import { KeyboardStickyView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useLargeText } from '@/hooks/use-large-text';
 import { createStyles } from '@/hooks/use-styles';
 
 /**
@@ -44,10 +45,14 @@ export function KeyboardBack() {
   );
 }
 
-/** Under anything that a list goes behind. `isLong` over what was found, which always ends at the top with half a row. */
+/**
+ * Under anything that a list goes behind. `isLong` over what was found, which always ends at the top with half a row. In
+ * large text that would reach the letters of a row that fits.
+ */
 export function Edge({ isLong }: { isLong?: boolean }) {
   const styles = useStyles();
-  return <View pointerEvents="none" style={[styles.edge, isLong && styles.long]} />;
+  const isLargeText = useLargeText();
+  return <View pointerEvents="none" style={[styles.edge, isLong && !isLargeText && styles.long]} />;
 }
 
 /** A little below its buttons, so that nothing of a row sticks out between them and the edge. */
