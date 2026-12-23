@@ -11,6 +11,7 @@ import { Sheet } from '@/components/native/sheet';
 import { Text } from '@/components/native/text';
 import { useAmounts, useMeasureName } from '@/components/products/amounts';
 import { useCatalog, useConversions, useProducts } from '@/data/products';
+import { useLargeText } from '@/hooks/use-large-text';
 import { haptics } from '@/lib/haptics';
 import type { DraftIngredient } from '@/lib/recipe-draft';
 import { useSheets, type SheetProps } from '@/lib/sheet-context';
@@ -26,6 +27,7 @@ export function IngredientSheet({ data: { ingredient, isNew } }: SheetProps<'rec
   const { dismiss } = useSheets();
   const { format } = useAmounts();
   const measureName = useMeasureName();
+  const isLargeText = useLargeText();
   const units = useUnits(ingredient);
 
   const [quantity, setQuantity] = useState(ingredient.quantity);
@@ -89,10 +91,11 @@ export function IngredientSheet({ data: { ingredient, isNew } }: SheetProps<'rec
       </View>
       {!isNew && (
         <>
-          <Section>
+          <Section title={isLargeText ? t('own_name') : undefined}>
             <Field
               isOpen
-              label={t('own_name')}
+              // Beside a name this big there is no room left for writing.
+              label={isLargeText ? undefined : t('own_name')}
               accessibilityLabel={t('own_name')}
               placeholder={ingredient.name}
               returnKeyType="done"
