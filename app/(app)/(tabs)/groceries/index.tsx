@@ -66,6 +66,7 @@ export default function ListScreen() {
   const search = useAddSearch();
   const clearBought = {
     label: t('list:clear_bought'),
+    isLoading: clear.isPending,
     onPress: () => {
       if (clear.isPending) return;
       clear.mutate(undefined, {
@@ -135,7 +136,7 @@ export default function ListScreen() {
                 )}
                 {bought > 0 && bought < rows.length && (
                   <View style={styles.clear}>
-                    <Button title={clearBought.label} isLoading={clear.isPending} onPress={clearBought.onPress} />
+                    <Button title={clearBought.label} isLoading={clearBought.isLoading} onPress={clearBought.onPress} />
                   </View>
                 )}
                 {/* The last row can also be moved above the sign. */}

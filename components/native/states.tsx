@@ -22,7 +22,7 @@ type EmptyProps = {
   /** One sentence: what will be here and where it comes from. */
   detail?: string;
   /** Never what the plus of the page already does. */
-  action?: { label: string; onPress: () => void };
+  action?: { label: string; onPress: () => unknown; isLoading?: boolean };
   /** Everything is bought or already at home. */
   isDone?: boolean;
   /** An empty filter or something that is gone, and not a place that waits for its first thing. */
@@ -48,7 +48,7 @@ export function Empty({ symbol, text, detail, action, isDone, isQuiet = symbol =
           </Text>
         )}
       </View>
-      {action && <Button title={action.label} onPress={action.onPress} />}
+      {action && <Button title={action.label} isLoading={action.isLoading} onPress={action.onPress} />}
     </View>
   );
 }
