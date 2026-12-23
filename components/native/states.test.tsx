@@ -13,7 +13,7 @@ jest.mock('@/components/native/touch', () => ({ Touch: 'Touch' }));
 jest.mock('@/lib/haptics', () => ({ haptics: {} }));
 
 type Query = Parameters<typeof Pending>[0]['query'];
-const failed = Object.assign(new ApiError(500, {}), { requestId: 'ab12cd34-ffff' });
+const failed = new ApiError(500, {}, 'ab12cd34-ffff');
 let app: ReactTestRenderer;
 let end: () => void;
 const refetch = jest.fn(() => new Promise<never>((resolve) => (end = resolve as () => void)));

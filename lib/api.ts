@@ -50,7 +50,7 @@ export async function request<T, M = undefined>(
       throw new SessionChangedError();
     }
     if (status !== 304) {
-      if (!response.ok) throw new ApiError(status, json?.errors ?? {});
+      if (!response.ok) throw new ApiError(status, json?.errors ?? {}, response.headers.get('x-request-id') ?? undefined);
       // Not an answer from our server, e.g. a hotel's sign-in page or a connection lost half way.
       if (json?.status !== 'success') throw new Error('Unreadable answer');
     }

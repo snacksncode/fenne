@@ -2,7 +2,9 @@
 export class ApiError extends Error {
   constructor(
     readonly status: number,
-    readonly errors: Record<string, string[]>
+    readonly errors: Record<string, string[]>,
+    /** The number of the request in the logs of the server. */
+    readonly requestId?: string
   ) {
     super(`${status} ${JSON.stringify(errors)}`);
     this.name = 'ApiError';
@@ -18,8 +20,8 @@ export class SessionChangedError extends Error {
 
 /** The server broke down on the same request again and again. */
 export class RepeatedCrashError extends ApiError {
-  constructor({ status, errors }: ApiError) {
-    super(status, errors);
+  constructor({ status, errors, requestId }: ApiError) {
+    super(status, errors, requestId);
     this.name = 'RepeatedCrashError';
   }
 }

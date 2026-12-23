@@ -33,8 +33,5 @@ export function failureReason(error: Error, isOnline: boolean, t: AnyT) {
 }
 
 /** Finds the request in the logs of the server. Nothing when the server has not answered. */
-export function errorNumber(error: Error) {
-  if (!(error instanceof ApiError)) return null;
-  const { status, requestId } = error as ApiError & { requestId?: string | null };
-  return [status, requestId?.slice(0, 8)].filter(Boolean).join('-');
-}
+export const errorNumber = (error: Error) =>
+  error instanceof ApiError ? error.requestId?.slice(0, 8) || String(error.status) : null;

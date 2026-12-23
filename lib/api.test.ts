@@ -3,7 +3,7 @@ import { QueryClient } from '@tanstack/react-query';
 import { changeLanguage, t } from 'i18next';
 import { catalogQuery } from '@/data/products';
 import pl from '@/i18n/pl';
-import { errorMessage } from '@/i18n/error-messages';
+import { errorMessage, errorNumber } from '@/i18n/error-messages';
 import '@/i18n';
 import { api } from './api';
 import { ApiError, isFinalError, SessionChangedError } from './errors';
@@ -93,4 +93,14 @@ it('keeps the catalogue when the server has the same one', async () => {
   expect(await client.fetchQuery({ ...catalogQuery, staleTime: 0 })).toEqual({ wersja: 1, etag: 'W/"a"' });
   expect(jest.mocked(fetch).mock.calls[1][1]?.headers).toMatchObject({ 'If-None-Match': 'W/"a"' });
   client.clear();
+});
+
+it('keeps the number of a failed request', async () => {
+  const failed = (requestId: string | null) => ({
+    ...answer(500, '{"status":"error"}'),
+    headers: { get: (name: string) => (name === 'x-request-id' ? requestId : null) },
+  }) as unknown as Response;
+  respond(failed('ab12cd34-ffff-0000'), failed(null));
+  expect(errorNumber(await failure(api.get('/me')))).toBe('ab12cd34');
+  expect(errorNumber(await failure(api.get('/me')))).toBe('500');
 });
