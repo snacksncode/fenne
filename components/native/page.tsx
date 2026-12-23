@@ -63,6 +63,8 @@ export type PageScroll = Pick<
   | 'onScroll'
   | 'scrollEventThrottle'
   | 'scrollToOverflowEnabled'
+  | 'accessibilityElementsHidden'
+  | 'importantForAccessibility'
 > & {
   /** For a second touch of the tab. */
   ref: (list: any) => void;
@@ -145,6 +147,9 @@ export function Page({
     ref: setList,
     // The very top is a place before the beginning, because of the bar.
     scrollToOverflowEnabled: true,
+    // What was found lies over it.
+    accessibilityElementsHidden: isFinding,
+    importantForAccessibility: isFinding ? 'no-hide-descendants' : 'auto',
     contentInsetAdjustmentBehavior: 'automatic',
     keyboardShouldPersistTaps: 'handled',
     keyboardDismissMode: 'on-drag',
@@ -180,6 +185,8 @@ export function Page({
           <ScrollView
             {...scroll}
             ref={null}
+            accessibilityElementsHidden={false}
+            importantForAccessibility="auto"
             onScroll={undefined}
             contentInsetAdjustmentBehavior="never"
             contentContainerStyle={[scroll.contentContainerStyle, Platform.OS === 'ios' && { paddingTop: insets.top }]}
