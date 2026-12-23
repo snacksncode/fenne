@@ -40,14 +40,16 @@ export function Step({ step, number, isWide, title, isCurrent, onSelect, onTimer
         </Text>
       )}
       <Pressable
+        accessibilityRole="button"
         accessibilityState={{ selected: isCurrent }}
         accessibilityActions={step.timers.map(({ text }) => ({ name: text, label: t('timer_start', { time: text }) }))}
         onAccessibilityAction={({ nativeEvent }) => {
           const timer = step.timers.find(({ text }) => text === nativeEvent.actionName);
           if (timer) onTimer(timer);
         }}
-        disabled={isCurrent}
+        // Not `disabled` when it is the current one, or a screen reader would call it unavailable.
         onPress={() => {
+          if (isCurrent) return;
           haptics.select();
           onSelect();
         }}
