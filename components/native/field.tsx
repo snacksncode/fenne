@@ -2,7 +2,7 @@ import { use, useContext, useEffect, useImperativeHandle, useRef, type Component
 import { TextInput, View, type TextInputInstance } from 'react-native';
 import { INSET, PlaceContext, RowFrame } from '@/components/native/section';
 import { ErrorLine } from '@/components/native/error-line';
-import { Text } from '@/components/native/text';
+import { MOST, Text } from '@/components/native/text';
 import { CARD_RADIUS, MARGIN, rowHeight, inField, type } from '@/constants/design';
 import { createStyles, SurfaceContext, useColors } from '@/hooks/use-styles';
 import { SheetPresentedContext } from '@/lib/sheet-context';
@@ -43,6 +43,7 @@ export function Field({ label, suffix, error, isOpen, ref, autoFocus, ...props }
           ref={input}
           placeholderTextColor={colors.labelMuted}
           selectionColor={colors.primary}
+          maxFontSizeMultiplier={MOST.body}
           {...props}
           style={[styles.input, !!label && styles.right]}
         />

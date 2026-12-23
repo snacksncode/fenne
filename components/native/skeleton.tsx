@@ -5,6 +5,7 @@ import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { INSET, Placed, RowFrame } from '@/components/native/section';
 import { Text } from '@/components/native/text';
 import { axis, DATE_MARK, MARK, PHOTO, rowHeight } from '@/constants/design';
+import { useLargeText } from '@/hooks/use-large-text';
 import { createStyles } from '@/hooks/use-styles';
 
 type Props = {
@@ -25,6 +26,9 @@ export function RowSkeleton({ hasDetail, hasValue, start = 'none', hasPhoto, hei
   const styles = useStyles();
   const minHeight = rowHeight[height ?? (start === 'none' && hasPhoto ? 'recipe' : usual[start])];
   const column = start === 'none' ? undefined : axis[start === 'date' || start === 'letter' ? 'date' : 'list'];
+  // Under the name in large text, as in `Row`.
+  const isLargeText = useLargeText();
+  const value = hasValue && <Bar variant="subheadline" width={values[index % values.length]!} />;
   return (
     <RowFrame lineStart={column}>
       <Pulse>
@@ -39,8 +43,10 @@ export function RowSkeleton({ hasDetail, hasValue, start = 'none', hasPhoto, hei
             <View style={styles.texts}>
               <Bar variant="headline" width={names[index % names.length]!} />
               {hasDetail && <Bar variant="footnote" width={details[index % details.length]!} />}
+              {isLargeText && value}
             </View>
-            {hasValue && <Bar variant="subheadline" width={values[index % values.length]!} />}
+            {/* In a column of its own, or its height would be counted from the whole row. */}
+            {!isLargeText && <View>{value}</View>}
             {hasPhoto && (
               <View style={[styles.fill, PHOTO, { marginVertical: (minHeight - PHOTO.height) / 2 - PADDING }]} />
             )}
