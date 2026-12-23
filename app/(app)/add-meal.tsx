@@ -2,7 +2,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, View } from 'react-native';
-import { partition, sortBy } from 'remeda';
+import { sortBy } from 'remeda';
 import { DishPhoto } from '@/components/menu/dish-photo';
 import { MealPlace } from '@/components/menu/meal-place';
 import { useMealChanges } from '@/components/menu/use-meal-changes';
@@ -42,10 +42,13 @@ export default function AddMealScreen() {
   const search = useRecipeSearch(recipes.data ?? []);
   const suggested = useSuggestedRecipes(date, category);
   const found = search(query);
-  const [first, others] = name
-    ? [[], found]
-    : partition(found, ({ recipe }) => !!suggested?.some(({ id }) => id === recipe.id));
-  const fitting = name ? others : sortBy(others, [({ recipe }) => recipe.meal_types.includes(category), 'desc']);
+  const shown = name
+    ? found
+    : sortBy(
+        found,
+        [({ recipe }) => !!suggested?.some(({ id }) => id === recipe.id), 'desc'],
+        [({ recipe }) => recipe.meal_types.includes(category), 'desc']
+      );
 
   /** What is being saved: the id of a recipe or what was typed. */
   const [saving, setSaving] = useState<number | string | null>(null);
@@ -84,12 +87,7 @@ export default function AddMealScreen() {
       }
     >
       {/* Until the suggestions are known, so that they never move the rows under a finger. */}
-      {(name || suggested) && (
-        <>
-          <Section>{first.map(row)}</Section>
-          <Section title={first.length ? t('common:tabs.recipes') : undefined}>{fitting.map(row)}</Section>
-        </>
-      )}
+      {(name || suggested) && <Section>{shown.map(row)}</Section>}
       {!recipes.data && <Pending query={recipes} />}
       <Section>
         {!!name && (

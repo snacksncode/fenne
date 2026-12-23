@@ -44,9 +44,10 @@ export function KeyboardBack() {
   );
 }
 
-/** Under anything that a list goes behind. */
-export function Edge() {
-  return <View pointerEvents="none" style={useStyles().edge} />;
+/** Under anything that a list goes behind. `isLong` under buttons, where half a name would look cut off. */
+export function Edge({ isLong }: { isLong?: boolean }) {
+  const styles = useStyles();
+  return <View pointerEvents="none" style={[styles.edge, isLong && styles.long]} />;
 }
 
 /** A little below its buttons, so that nothing of a row sticks out between them and the edge. */
@@ -63,4 +64,5 @@ const useStyles = createStyles(({ page }) => ({
   cover: { position: 'absolute', top: 0, left: 0, right: 0 },
   solid: { backgroundColor: page },
   edge: { height: EDGE, experimental_backgroundImage: `linear-gradient(to bottom, ${page}, ${page}00)` },
+  long: { height: 2 * EDGE },
 }));
