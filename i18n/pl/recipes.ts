@@ -16,6 +16,7 @@ export default {
   effort: { quick: 'szybkie', normal: 'zwykłe', long: 'długie' },
 
   change: 'Edytuj',
+  fill_in: 'Uzupełnij przepis',
   to_menu: 'Do Menu',
   change_in_menu: 'Zmień w Menu',
   later_days: 'Kolejne dni',

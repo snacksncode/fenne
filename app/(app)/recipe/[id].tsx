@@ -58,10 +58,11 @@ function Recipe({ recipe, mealId, date }: { recipe: RecipeDTO; mealId: number; d
   const steps = recipeSteps(notes);
   const source = recipe.source_url ?? linkInNotes(notes);
   const canCook = ingredients.length > 0 || steps.length > 0;
+  const edit = () => router.push({ pathname: '/edit-recipe/[id]', params: { id } });
   return (
     <Page
       title=""
-      buttons={[{ label: t('change'), symbol: 'edit', onPress: () => router.push({ pathname: '/edit-recipe/[id]', params: { id } }) }]}
+      buttons={[{ label: t('change'), symbol: 'edit', onPress: edit }]}
       footer={
         <View style={[styles.footer, isLargeText && styles.stacked]}>
           <Button
@@ -86,6 +87,11 @@ function Recipe({ recipe, mealId, date }: { recipe: RecipeDTO; mealId: number; d
           <Ingredients title={t('ingredients')} of={ingredients.filter((ingredient) => !isSpice(ingredient))} />
           <Ingredients title={t('spices')} of={ingredients.filter(isSpice)} />
           <Steps title={t('preparation')} steps={steps} />
+          {!canCook && (
+            <Section>
+              <Row name={t('fill_in')} tone="tint" onPress={edit} />
+            </Section>
+          )}
           {source && (
             <Section>
               <Row name={t('source')} tone="tint" onPress={() => void openBrowserAsync(source)} />

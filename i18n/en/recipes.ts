@@ -16,6 +16,7 @@ export default {
   effort: { quick: 'quick', normal: 'regular', long: 'long' },
 
   change: 'Edit',
+  fill_in: 'Fill in the recipe',
   to_menu: 'Add to Menu',
   change_in_menu: 'Change in Menu',
   later_days: 'More days',
