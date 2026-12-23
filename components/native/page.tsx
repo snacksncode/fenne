@@ -242,7 +242,8 @@ function TabTitle({ title, isSmall }: { title: string; isSmall: boolean }) {
   const text = (
     <Animated.View
       style={{
-        height: 44,
+        // In large text the letters need more, or their ends are cut off.
+        minHeight: 44,
         justifyContent: 'center',
         // On smaller phones the system's bar starts closer to the edge than the marks.
         marginLeft: width < 414 ? 4 : 0,
@@ -253,13 +254,7 @@ function TabTitle({ title, isSmall }: { title: string; isSmall: boolean }) {
         transitionTimingFunction: 'ease-out',
       }}
     >
-      <Text
-        variant="title"
-        accessibilityRole="header"
-        numberOfLines={1}
-        maxFontSizeMultiplier={1.2}
-        style={{ maxWidth: 230 }}
-      >
+      <Text variant="title" accessibilityRole="header" numberOfLines={1} style={{ maxWidth: 230 }}>
         {title}
       </Text>
     </Animated.View>
