@@ -14,12 +14,13 @@ type Entry = {
   /** Keys of all its names, the shown one first, and the words of each. */
   names: string[];
   words: string[][];
+  /** How many of them the household gave. The rest are from the catalogue. */
+  given: number;
 };
 
 /**
- * Finds products of the household and of the catalogue on the phone, by any of their names. Those chosen before come
- * first, the most often chosen at the top. Those found only by a part of
- * another of their names come after the names that can be seen.
+ * Finds products of the household and of the catalogue on the phone, by any of their names, the best first. A name that
+ * begins with what was written comes before one that has it further on, and only then what is chosen most often counts.
  */
 export function createProductSearch({ products, catalog, language }: {
   products: ProductDTO[];
@@ -28,13 +29,13 @@ export function createProductSearch({ products, catalog, language }: {
 }) {
   const catalogued = new Map(catalog?.produkty.map((entry) => [entry.id, entry]));
   const entries = products.map(({ id, name, names, aisle, unit, pack_size, catalog_id, picks_count, last_bought_at }) =>
-    toEntry({ id, name, aisle, unit, pack_size }, [...names, ...catalogueNames(catalogued.get(catalog_id ?? ''))], picks_count, last_bought_at)
+    toEntry({ id, name, aisle, unit, pack_size }, names, catalogueNames(catalogued.get(catalog_id ?? '')), picks_count, last_bought_at)
   );
   const owned = new Set(products.map(({ catalog_id }) => catalog_id));
   for (const entry of catalogued.values()) {
     if (owned.has(entry.id)) continue;
     const name = language === 'pl' ? entry.pl : entry.en;
-    entries.push(toEntry({ id: null, name, aisle: entry.dzial, unit: entry.baza ?? 'szt.', pack_size: null }, catalogueNames(entry)));
+    entries.push(toEntry({ id: null, name, aisle: entry.dzial, unit: entry.baza ?? 'szt.', pack_size: null }, [], catalogueNames(entry)));
   }
   const recent = sortBy(entries.filter(({ boughtAt }) => boughtAt), [({ boughtAt }) => boughtAt!, 'desc']);
 
@@ -45,11 +46,19 @@ export function createProductSearch({ products, catalog, language }: {
 
     const tokens = toWords(key);
     const exact = entries.filter(({ names }) => names.includes(key));
-    let found = entries.filter((entry) => matches(entry, tokens, startsWith));
-    if (!found.length) found = entries.filter((entry) => matches(entry, tokens, startsAlmostWith));
-    const isHidden = ({ names, words }: Entry) =>
-      names.includes(key) || tokens.every((token) => words[0].some((word) => word.startsWith(token))) ? 0 : 1;
-    const sorted = sortBy(found, isHidden, [({ picks }) => picks, 'desc'], (entry) => rank(entry, key), ({ option }) => (option.id === null ? 1 : 0));
+    const find = (fits: Fits) => entries.map((entry) => ({ ...entry, place: placeOf(entry, key, tokens, fits) }));
+    let found = find(startsWith).filter(({ place }) => place < NOWHERE);
+    if (!found.length) found = find(startsAlmostWith).filter(({ place }) => place < NOWHERE);
+    // "her" is herbata. A herring only when no name that can be seen fits.
+    const isSeen = ({ place, names }: (typeof found)[number]) => place < IN_OTHER_NAME && !names.slice(1).includes(key);
+    if (found.some(isSeen)) found = found.filter(({ place }) => place < IN_CATALOGUE);
+    const sorted = sortBy(
+      found,
+      ({ place }) => place,
+      [({ picks }) => picks, 'desc'],
+      ({ names, words }) => (names.includes(key) ? 0 : words[0][0] === tokens[0] ? 1 : 2),
+      ({ option }) => (option.id === null ? 1 : 0)
+    );
 
     const known = exact.find(({ option }) => option.id !== null) ?? exact[0];
     return {
@@ -67,14 +76,25 @@ const toWords = (key: string) => key.split(/[\s,()/-]+/).filter(Boolean);
 const catalogueNames = (entry: CatalogDTO['produkty'][number] | undefined) =>
   entry ? [entry.pl, entry.en, ...entry.synonimy_pl, ...entry.synonimy_en] : [];
 
-function toEntry(option: ProductOption, otherNames: string[], picks = 0, boughtAt: string | null = null): Entry {
-  const names = [...new Set([option.name, ...otherNames].map(nameKey))];
-  return { option, picks, boughtAt, names, words: names.map(toWords) };
+function toEntry(option: ProductOption, given: string[], others: string[], picks = 0, boughtAt: string | null = null): Entry {
+  const own = new Set([option.name, ...given].map(nameKey));
+  const names = [...new Set([...own, ...others.map(nameKey)])];
+  return { option, picks, boughtAt, names, words: names.map(toWords), given: own.size };
 }
 
-/** All words of the query have to be in one name, in any order. */
-const matches = ({ words }: Entry, tokens: string[], fits: (word: string, token: string) => boolean) =>
-  words.some((name) => tokens.every((token) => name.some((word) => fits(word, token))));
+type Fits = (word: string, token: string) => boolean;
+
+const [AT_START, FURTHER, IN_OTHER_NAME, IN_CATALOGUE, NOWHERE] = [0, 1, 2, 3, 4];
+
+/** Where what was written is found. All its words have to be in one name, in any order. */
+function placeOf({ option, names, words, given }: Entry, key: string, tokens: string[], fits: Fits) {
+  const isIn = (name: string[]) => tokens.every((token) => name.some((word) => fits(word, token)));
+  if (isIn(words[0])) return fits(words[0][0], tokens[0]) ? AT_START : FURTHER;
+  // Written in full, it is that very product, whatever the household calls it.
+  if (names.includes(key)) return option.id === null ? IN_OTHER_NAME : AT_START;
+  if (words.slice(1, given).some(isIn)) return IN_OTHER_NAME;
+  return words.slice(given).some(isIn) ? IN_CATALOGUE : NOWHERE;
+}
 
 const startsWith = (word: string, token: string) => word.startsWith(token);
 
@@ -91,13 +111,6 @@ function startsAlmostWith(word: string, token: string) {
     word.startsWith(rest, i) ||
     (word[i] === token[i + 1] && word[i + 1] === token[i] && word.startsWith(token.slice(i + 2), i + 2))
   );
-}
-
-/** The whole name, the beginning of the shown name, a word of it, and then its other names. */
-function rank({ names, words }: Entry, key: string) {
-  if (names.includes(key)) return 0;
-  if (names[0].startsWith(key)) return 1;
-  return words[0].some((word) => word.startsWith(key)) ? 2 : 3;
 }
 
 // The search of V1, until its screens are gone.

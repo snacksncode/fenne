@@ -81,11 +81,26 @@ describe('V2', () => {
   const names = (products: Product[], query: string, language = 'pl') =>
     createProductSearch({ products, catalog: catalogue, language }).search(query).options.map(({ name }) => name);
 
-  it('puts first what the household chose most often, but after the names that can be seen', () => {
+  it('puts first what the household chose most often', () => {
     const products = [own(1, 'Kurczak', 'kurczak-caly', 2), own(2, 'Pierś z kurczaka', 'piers-z-kurczaka', 9), own(3, 'Chipsy', null)];
-    expect(names(products, 'chi')).toEqual(['Chipsy', 'Pierś z kurczaka', 'Kurczak']);
+    expect(names(products, 'chicken')).toEqual(['Kurczak', 'Pierś z kurczaka']);
     expect(names([own(1, 'Pieprz czarny', 'pieprz-czarny', 1), own(2, 'Papryka', 'papryka')], 'pepper')).toEqual(['Pieprz czarny', 'Papryka']);
     expect(names([own(1, 'Masło orzechowe', 'maslo-orzechowe', 3)], 'masło')).toEqual(['Masło orzechowe', 'masło']);
+  });
+
+  it('puts a name that begins with the query before one that has it further on, whatever was chosen', () => {
+    expect(names([own(1, 'Pierś z kurczaka', 'piers-z-kurczaka', 9)], 'kurcz')).toEqual(['kurczak cały', 'Pierś z kurczaka']);
+    expect(names([own(1, 'Serek wiejski', null), own(2, 'Ser żółty', null), own(3, 'Zupa serowa', null, 5)], 'ser')).toEqual([
+      'Ser żółty', 'Serek wiejski', 'Zupa serowa',
+    ]);
+  });
+
+  it('looks into names of the catalogue that cannot be seen only when nothing else fits', () => {
+    const products = [own(1, 'Kurczak', 'kurczak-caly', 2), own(2, 'Chipsy', null)];
+    expect(names(products, 'chi')).toEqual(['Chipsy']);
+    expect(names(products, 'chic')).toEqual(['Kurczak', 'pierś z kurczaka']);
+    // The names of the household stay, at the end.
+    expect(names([own(1, 'Babcine', null, 9, { names: ['Babcine', 'Papka'] })], 'pap')).toEqual(['papryka', 'papier toaletowy', 'Babcine']);
   });
 
   it('then the whole name, its beginning and other words', () => {
