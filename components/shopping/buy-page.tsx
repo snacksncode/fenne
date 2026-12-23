@@ -1,34 +1,42 @@
-import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useNavigation, useRouter } from 'expo-router';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, StyleSheet } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { sortBy } from 'remeda';
 import { arrange } from '@/components/list/arrange';
 import { showListFromTop } from '@/components/list/list-top';
 import { Button } from '@/components/native/button';
 import { Page, PageTitle } from '@/components/native/page';
 import { Placed, SectionHeader } from '@/components/native/section';
+import { SkeletonRows } from '@/components/native/skeleton';
 import { SteadyList } from '@/components/native/steady-list';
 import { Empty, Pending } from '@/components/native/states';
 import { BuyRow } from '@/components/shopping/buy-row';
 import { asListRow } from '@/components/shopping/as-list-row';
 import { useDayButton } from '@/components/shopping/use-day-button';
+import { GROUP_SPACE } from '@/constants/design';
 import { useCatalog } from '@/data/products';
 import { useSaveShopping, type useShopping } from '@/data/shopping';
 import { useAisles } from '@/hooks/use-aisles';
+import { useDelayed } from '@/hooks/use-delayed';
 import { useToday } from '@/hooks/use-today';
-import { hideMessage, showError } from '@/lib/message';
+import { errorMessage } from '@/i18n/error-messages';
+import { ApiError } from '@/lib/errors';
+import { hideMessage, showMessage } from '@/lib/message';
 
 type Props = {
   shopping: ReturnType<typeof useShopping>;
   /** There was nothing to look at in the kitchen, so the days are chosen here. */
   isFirst?: boolean;
+  /** The screen around it must not go to another step in the meantime. */
+  onSaving?: (isSaving: boolean) => void;
 };
 
 /** What is missing for the meals, as on the List. Nothing is saved before "Dodaj na Listę". */
-export function BuyPage({ shopping, isFirst = false }: Props) {
+export function BuyPage({ shopping, isFirst = false, onSaving }: Props) {
   const { t } = useTranslation('shopping');
   const router = useRouter();
+  const navigation = useNavigation();
   const today = useToday();
   const catalog = useCatalog();
   // There are many spices and all of them are small, so they do not stand between the other things.
@@ -36,24 +44,39 @@ export function BuyPage({ shopping, isFirst = false }: Props) {
   const save = useSaveShopping();
   // Saving counts everything again and starts a new shopping, which must not flash on the way out.
   const [saved, setSaved] = useState<typeof shopping | null>(null);
-  const { until, buy, canSave, isUnfinished, query } = saved ?? shopping;
+  // Two quick touches come before the button is drawn as busy.
+  const isSending = useRef(false);
+  const { until, planned, check, buy, canSave, isUnfinished, query } = saved ?? shopping;
 
   const days = useDayButton(isFirst ? until : null);
 
   const addToList = async () => {
-    setSaved(shopping);
+    if (isSending.current) return;
+    const hold = (isSaving: boolean) => {
+      isSending.current = isSaving;
+      setSaved(isSaving ? shopping : null);
+      onSaving?.(isSaving);
+    };
+    hold(true);
     hideMessage();
     try {
       await save.mutateAsync();
       showListFromTop();
-      router.dismissTo('/groceries');
+      // Somebody who has gone elsewhere in the meantime stays there.
+      if (navigation.isFocused()) router.dismissTo('/groceries');
+      else hold(false);
     } catch (error) {
-      setSaved(null);
-      showError(error as Error, t);
+      hold(false);
+      const text = `${t('not_saved')} ${errorMessage(error as Error, t)}`;
+      showMessage({ text, isOffline: !(error instanceof ApiError) });
     }
   };
 
   const isReady = !!buy && aisles.length > 0;
+  const isWaiting = useDelayed(!isReady);
+  const isOnList = Object.values(check ?? {})
+    .flat()
+    .some(({ missing, answer, reminder }) => missing || answer?.answer === 'gone' || reminder);
   const items = new Map(buy?.map((item) => [String(item.product.id), item]));
   const entries = isReady ? arrange(buy.map(asListRow), aisles, today) : [];
   return (
@@ -62,20 +85,18 @@ export function BuyPage({ shopping, isFirst = false }: Props) {
       title={t('buy')}
       buttons={days}
       footer={
-        isReady && (
-          <Button
-            variant="main"
-            title={buy.length || isUnfinished ? t('add') : t('finish')}
-            isLoading={!!saved}
-            isDisabled={!canSave}
-            onPress={() => void addToList()}
-            style={styles.main}
-          />
-        )
+        <Button
+          variant="main"
+          title={!isReady || buy.length || isUnfinished ? t('add') : t('finish')}
+          isLoading={!!saved}
+          isDisabled={!isReady || !canSave}
+          onPress={() => void addToList()}
+          style={styles.main}
+        />
       }
     >
       {(scroll, top) =>
-        isReady ? (
+        isReady && !isWaiting ? (
           <SteadyList
             scroll={scroll}
             top={top}
@@ -92,12 +113,24 @@ export function BuyPage({ shopping, isFirst = false }: Props) {
               )
             }
             ListHeaderComponent={<PageTitle>{t('buy')}</PageTitle>}
-            ListEmptyComponent={<Empty text={t('nothing_to_buy')} />}
+            ListEmptyComponent={
+              <Empty text={t(planned !== 'here' ? 'nothing_to_buy' : isOnList ? 'all_on_list' : 'all_at_home')} />
+            }
           />
         ) : (
           <ScrollView {...scroll}>
             <PageTitle>{t('buy')}</PageTitle>
-            <Pending query={buy ? catalog : query} />
+            <Pending
+              // Another day starts without the failure of the previous one.
+              key={until}
+              query={buy ? catalog : query}
+              what={t('not_loaded')}
+              skeleton={
+                <View style={styles.skeleton}>
+                  <SkeletonRows start="check" hasValue />
+                </View>
+              }
+            />
           </ScrollView>
         )
       }
@@ -105,4 +138,8 @@ export function BuyPage({ shopping, isFirst = false }: Props) {
   );
 }
 
-const styles = StyleSheet.create({ main: { flex: 1 } });
+const styles = StyleSheet.create({
+  main: { flex: 1 },
+  // As much as the name of the first aisle takes.
+  skeleton: { paddingTop: GROUP_SPACE + 36 },
+});

@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { capitalize } from 'remeda';
 import { useStockWords } from '@/components/home/use-stock-words';
 import { MealSection } from '@/components/list/meal-section';
 import { packOf } from '@/components/list/quantity';
@@ -9,6 +10,7 @@ import { AmountDial } from '@/components/native/amount-dial';
 import { Row } from '@/components/native/row';
 import { Section } from '@/components/native/section';
 import { Sheet } from '@/components/native/sheet';
+import { Pending } from '@/components/native/states';
 import { SwitchRow } from '@/components/native/switch-row';
 import { useAmounts } from '@/components/products/amounts';
 import { asListRow } from '@/components/shopping/as-list-row';
@@ -18,15 +20,27 @@ import { useSheets, type SheetProps } from '@/lib/sheet-context';
 
 /** Something to look at in the kitchen. An amount corrected here counts only in this shopping until it is saved. */
 export function CheckSheet({ data: { id, frozen, name } }: SheetProps<'shopping-check'>) {
-  const { check } = useShopping({ isSheet: true });
+  const { check, query } = useShopping({ isSheet: true });
   const item = Object.values(check ?? {})
     .flat()
     .find((other) => other.product.id === id && other.frozen === frozen);
   return (
     <Sheet title={name}>
+      {!item && <Missing isKnown={!!check} query={query} />}
       {item && <AtHome item={item} />}
       {item && <Facts item={item} />}
     </Sheet>
+  );
+}
+
+/** The other person has taken care of it while the row was on the screen, or it is still being fetched. */
+function Missing({ isKnown, query }: { isKnown: boolean; query: ReturnType<typeof useShopping>['query'] }) {
+  const { t } = useTranslation('shopping');
+  if (!isKnown) return <Pending query={query} what={t('not_loaded')} />;
+  return (
+    <Section>
+      <Row name={capitalize(t('done'))} isMuted />
+    </Section>
   );
 }
 
@@ -50,11 +64,12 @@ function AtHome({ item }: { item: CheckItem }) {
 export function BuySheet({ data: { id, name } }: SheetProps<'shopping-buy'>) {
   const { t } = useTranslation(['shopping', 'list']);
   const { describe } = useAmounts();
-  const { buy } = useShopping({ isSheet: true });
+  const { buy, query } = useShopping({ isSheet: true });
   const item = buy?.find(({ product }) => product.id === id);
   return (
     <Sheet title={name}>
-      {item && <ToBuy item={item} />}
+      {(!item || item.isDone) && <Missing isKnown={!!buy} query={query} />}
+      {item && !item.isDone && <ToBuy item={item} />}
       {item && (
         <Facts item={item}>
           {!!item.at_home && <Row name={t('list:at_home')} value={describe(item.at_home, item.product)} />}

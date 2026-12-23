@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Calendar } from '@/components/native/calendar';
 import { Sheet } from '@/components/native/sheet';
-import { Pending } from '@/components/native/states';
+import { Failed } from '@/components/native/states';
 import { mealsAheadQuery } from '@/data/meals';
 import { useShopping, useShoppingChanges } from '@/data/shopping';
 import { useMealMarks } from '@/hooks/use-meal-marks';
@@ -20,23 +20,26 @@ export function DaySheet() {
   const meals = useQuery(mealsAheadQuery(today));
   const [month, setMonth] = useState(until ?? today);
   const marks = useMealMarks(meals.data);
+  // The query forgets it as soon as it tries again.
+  const [failure, setFailure] = useState<Error | null>(null);
+  if (meals.error && meals.error !== failure) setFailure(meals.error);
   return (
     <Sheet title={t('until_when')}>
-      {meals.data ? (
-        <Calendar
-          month={month}
-          onMonthChange={setMonth}
-          from={today}
-          selected={until ?? undefined}
-          marks={marks}
-          min={today}
-          onSelect={(day) => {
-            setUntil(day);
-            void dismiss('shopping-day');
-          }}
-        />
-      ) : (
-        <Pending query={meals} />
+      {/* A day can be chosen also without the dots. */}
+      <Calendar
+        month={month}
+        onMonthChange={setMonth}
+        from={today}
+        selected={until ?? undefined}
+        marks={marks}
+        min={today}
+        onSelect={(day) => {
+          setUntil(day);
+          void dismiss('shopping-day');
+        }}
+      />
+      {!meals.data && failure && (
+        <Failed isSmall error={failure} what={t('menu_not_loaded')} onRetry={meals.refetch} />
       )}
     </Sheet>
   );

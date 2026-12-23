@@ -9,11 +9,12 @@ import { Row } from '@/components/native/row';
 import { Section } from '@/components/native/section';
 import { Empty, Pending } from '@/components/native/states';
 import { BuyPage } from '@/components/shopping/buy-page';
-import { CheckRow } from '@/components/shopping/check-row';
+import { CheckRow, CheckSkeleton } from '@/components/shopping/check-row';
 import { useDayButton } from '@/components/shopping/use-day-button';
 import { useCatalog } from '@/data/products';
 import { useShopping, type CheckItem } from '@/data/shopping';
 import { useAisles } from '@/hooks/use-aisles';
+import { useDelayed } from '@/hooks/use-delayed';
 
 const keyOf = ({ product, frozen }: CheckItem) => `${product.id}-${frozen}`;
 
@@ -24,18 +25,25 @@ export default function ShoppingScreen() {
   const catalog = useCatalog();
   const aisles = useAisles().map(({ id }) => id);
   const shopping = useShopping();
-  const { until, check, buy, canSave, query, count } = shopping;
+  const { until, planned, check, buy, canSave, query, count } = shopping;
   const days = useDayButton(until);
   const [isHaveOpen, setIsHaveOpen] = useState(false);
 
   // Decided once for the chosen days, so that the screen does not change under a finger when something is counted again.
-  const [step, setStep] = useState<{ until: string | null; isCheck: boolean }>();
-  if (check && canSave && step?.until !== until)
+  const [step, setStep] = useState<{ until?: string | null; isCheck: boolean }>();
+  // Also not while it is being saved, because that starts a new shopping.
+  const [isSaving, setIsSaving] = useState(false);
+  if (check && canSave && !isSaving && step?.until !== until)
     setStep({ until, isCheck: check.review.length + check.spices.length > 0 });
 
   const isReady = !!check && !!step && aisles.length > 0;
-  const isNothingPlanned = isReady && !until && !buy?.length;
-  if (isReady && !isNothingPlanned && !step.isCheck) return <BuyPage shopping={shopping} isFirst />;
+  const isWaiting = useDelayed(!isReady);
+  // Something with "przypomnij" can be here also without meals.
+  const isNoMeals = !!check && planned !== 'here' && !buy?.length && !check.review.length && !check.spices.length;
+  // It also waits for another day by itself, so that the title stays.
+  if (isSaving || (step && !step.isCheck && !isNoMeals)) {
+    return <BuyPage shopping={shopping} isFirst onSaving={setIsSaving} />;
+  }
 
   const byAisle = (items: CheckItem[]) => sortBy(items, ({ product }) => aisles.indexOf(product.aisle));
   const next = () => {
@@ -45,21 +53,33 @@ export default function ShoppingScreen() {
   return (
     <Page
       hasLargeTitle
-      title={isNothingPlanned ? t('buy') : t('check')}
-      barTitle={isNothingPlanned ? undefined : t('check_bar')}
-      buttons={isReady ? days : []}
+      title={isNoMeals ? t('buy') : t('check')}
+      barTitle={isNoMeals ? undefined : t('check_bar')}
+      buttons={days}
       footer={
-        isReady && !isNothingPlanned && <Button variant="main" title={t('next')} onPress={next} style={styles.main} />
+        !isNoMeals && (
+          <Button variant="main" title={t('next')} isDisabled={!isReady} onPress={next} style={styles.main} />
+        )
       }
     >
-      {!isReady && <Pending query={check ? catalog : query} />}
-      {isNothingPlanned && (
+      {!isNoMeals && (!isReady || isWaiting) && (
+        <Pending
+          // Another day starts without the failure of the previous one.
+          key={until}
+          query={check ? catalog : query}
+          what={t('not_loaded')}
+          skeleton={<CheckSkeleton />}
+        />
+      )}
+      {isNoMeals && (
         <Empty
-          text={t('nothing_planned')}
+          symbol={planned === 'later' ? 'calendar' : undefined}
+          text={t(planned === 'later' ? 'no_meals' : 'nothing_planned')}
+          detail={planned === 'later' ? undefined : t('nothing_planned_more')}
           action={{ label: t('common:tabs.menu'), onPress: () => router.dismissTo('/') }}
         />
       )}
-      {isReady && !isNothingPlanned && (
+      {isReady && !isWaiting && !isNoMeals && (
         <>
           <Section>
             {byAisle(check.review).map((item) => (

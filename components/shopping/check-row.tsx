@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
-import { RowFrame } from '@/components/native/section';
+import { Placed, RowFrame, Section } from '@/components/native/section';
+import { RowSkeleton } from '@/components/native/skeleton';
 import { SystemIcon } from '@/components/native/system-icon';
 import { Text } from '@/components/native/text';
 import { Touch } from '@/components/native/touch';
@@ -101,10 +102,50 @@ export function CheckRow({ item, isSure = false }: Props) {
   );
 }
 
+/** Rows that are still being counted, with the same columns. */
+export function CheckSkeleton() {
+  const { t } = useTranslation(['home', 'common']);
+  const styles = useStyles();
+  const isLargeText = useLargeText();
+  const option = (label: string) => (
+    <View style={isLargeText && styles.wide}>
+      <View style={[styles.option, isLargeText && styles.wideOption]}>
+        <Text variant="subheadline" color="labelMuted">
+          {label}
+        </Text>
+      </View>
+    </View>
+  );
+  return (
+    <View accessible accessibilityRole="progressbar" accessibilityLabel={t('common:loading')}>
+      <Section>
+        {Array.from({ length: 6 }, (_, index) => (
+          <RowFrame key={index}>
+            <View style={[styles.row, isLargeText && styles.tall]}>
+              <View style={[styles.words, styles.unknown]}>
+                {/* The line under the row is already here. */}
+                <Placed isFirst isLast>
+                  <RowSkeleton hasDetail index={index} />
+                </Placed>
+              </View>
+              <View style={styles.options}>
+                {option(t('have'))}
+                {option(t('not_have'))}
+              </View>
+            </View>
+          </RowFrame>
+        ))}
+      </Section>
+    </View>
+  );
+}
+
 const useStyles = createStyles((colors) => ({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: MARGIN, backgroundColor: colors.cell },
   tall: { flexDirection: 'column', alignItems: 'stretch', gap: 8, paddingVertical: 12 },
   words: { flex: 1, minHeight: 60, justifyContent: 'center' },
+  // A skeleton has margins of its own.
+  unknown: { marginHorizontal: -MARGIN },
   pressed: { opacity: 0.6 },
   amount: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   shrunk: { flexShrink: 1 },

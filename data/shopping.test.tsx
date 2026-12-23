@@ -8,7 +8,7 @@ import { useMessage } from '@/lib/message';
 import { keys } from './keys';
 import { useSaveShopping, useShopping, useShoppingChanges, type CheckItemDTO } from './shopping';
 
-jest.mock('@/lib/api', () => ({ api: { post: jest.fn(), put: jest.fn(), delete: jest.fn() } }));
+jest.mock('@/lib/api', () => ({ api: { get: jest.fn(), post: jest.fn(), put: jest.fn(), delete: jest.fn() } }));
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 
 const NOW = '2026-12-04T17:00:00.000Z';
@@ -58,6 +58,7 @@ const asked = () => jest.mocked(api.post).mock.calls.map(([, body]) => body);
 beforeEach(async () => {
   jest.useFakeTimers({ now: new Date(NOW) });
   jest.clearAllMocks();
+  jest.mocked(api.get).mockResolvedValue([]);
   jest.mocked(api.post).mockResolvedValue(preview);
   jest.mocked(api.put).mockImplementation(async (path) => ({ id: path.split('/').at(-1), undone: false }) as never);
   client = new QueryClient({ defaultOptions: { queries: { gcTime: Infinity }, mutations: { networkMode: 'always' } } });
@@ -216,4 +217,45 @@ it('waits for the same evening, but not for the next shopping', async () => {
   await open();
   expect(screen.shopping.buy?.[0].isChosen).toBe(true);
   expect(client.getQueryData(keys.shoppingDraft)).toMatchObject({ answers: [] });
+});
+
+it('tells days without meals from a Menu without any', async () => {
+  const nothing = { check: { review: [], spices: [], have: [] }, buy: [] };
+  jest.mocked(api.post).mockResolvedValue({ ...nothing, last_planned_date: '2026-12-10' });
+  await open();
+  expect(screen.shopping.planned).toBe('here');
+  await run(() => screen.change.setUntil('2026-12-06'));
+  expect(screen.shopping).toMatchObject({ planned: 'later', until: '2026-12-06' });
+
+  jest.mocked(api.post).mockResolvedValue({ ...nothing, last_planned_date: null });
+  await run(() => screen.shopping.count());
+  expect(screen.shopping.planned).toBe('none');
+});
+
+it('counts a meal that needs nothing to buy', async () => {
+  jest.mocked(api.get).mockResolvedValue([{ id: 1, date: '2026-12-05' }]);
+  jest.mocked(api.post).mockResolvedValue({ last_planned_date: '2026-12-10', check: { review: [], spices: [], have: [] }, buy: [] });
+  client.clear();
+  await open();
+  await run(() => screen.change.setUntil('2026-12-06'));
+  expect(screen.shopping.planned).toBe('here');
+});
+
+it('knows the last day from the Menu when the shopping cannot be counted', async () => {
+  client.clear();
+  jest.mocked(api.get).mockResolvedValue([{ id: 1, date: '2026-12-08' }]);
+  jest.mocked(api.post).mockRejectedValue(new TypeError('Network request failed'));
+  await open();
+  expect(screen.shopping).toMatchObject({ until: '2026-12-08', check: undefined, canSave: false });
+});
+
+it('does not bring back the previous day while a failed one is tried again', async () => {
+  jest.mocked(api.post).mockRejectedValue(new ApiError(422, {}));
+  await run(() => screen.change.setUntil('2026-12-06'));
+  await act(async () => { await jest.advanceTimersByTimeAsync(60_000); });
+  expect(screen.shopping.buy).toBeUndefined();
+  jest.mocked(api.post).mockReturnValue(new Promise(() => {}));
+  await run(() => screen.shopping.count());
+  expect(screen.shopping.query.fetchStatus).toBe('fetching');
+  expect(screen.shopping.buy).toBeUndefined();
 });

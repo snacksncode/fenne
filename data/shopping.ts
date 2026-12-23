@@ -4,8 +4,9 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { mapValues, omit } from 'remeda';
 import { keys, refresh } from '@/data/keys';
-import type { MealDTO } from '@/data/meals';
+import { mealsAheadQuery, type MealDTO } from '@/data/meals';
 import type { BaseUnit, ProductOption } from '@/data/products';
+import { useToday } from '@/hooks/use-today';
 import { api } from '@/lib/api';
 import { isFinalError } from '@/lib/errors';
 import { showMessage } from '@/lib/message';
@@ -159,6 +160,17 @@ const decideBuy = (draft: Draft, { buy }: Counted) =>
     };
   });
 
+function plannedIn({ until, last_planned_date: last, check, buy }: Counted, meals: MealDTO[] = []) {
+  if (!last) return 'none';
+  const hasMeals =
+    !until ||
+    until >= last ||
+    [...Object.values(check).flat(), ...buy].some((item) => item.meals.length > 0) ||
+    // A meal can also need nothing that is ever bought.
+    meals.some(({ date }) => date <= until);
+  return hasMeals ? 'here' : 'later';
+}
+
 /**
  * Both steps of the shopping from the Menu, together with what was decided on this phone. Every screen that opens with it
  * asks the server to count again and shows nothing older. A sheet above such a screen only reads.
@@ -166,7 +178,7 @@ const decideBuy = (draft: Draft, { buy }: Counted) =>
 export function useShopping({ isSheet = false } = {}) {
   const { data: draft, isFetchedAfterMount: isDraftReady } = useQuery(draftQuery);
   const until = draft?.until ?? null;
-  const { data, error, fetchStatus, isSuccess, isFetchedAfterMount, refetch } = useQuery({
+  const { data, error, dataUpdatedAt, errorUpdatedAt, fetchStatus, isSuccess, isFetchedAfterMount, refetch } = useQuery({
     queryKey: keys.shoppingPreview(until),
     queryFn: async ({ client }): Promise<Counted> => {
       // "Mamy w domu" only matters when it is saved. Until then the row has to stay, so that it can be taken back.
@@ -182,12 +194,21 @@ export function useShopping({ isSheet = false } = {}) {
     setCounted({ from: data, shown: keepPlaces(counted.shown, data) });
   }
 
-  // While another day is being counted, the previous one stays on the screen.
+  // While another day is being counted, the previous one stays on the screen. Once that has failed, trying again does
+  // not bring it back.
   const isCounted = !!counted.shown && counted.shown.until === until;
-  const shown = isCounted || fetchStatus === 'fetching' ? counted.shown : undefined;
+  const isFirstTry = fetchStatus === 'fetching' && errorUpdatedAt <= dataUpdatedAt;
+  const shown = isCounted || isFirstTry ? counted.shown : undefined;
+
+  const { data: meals } = useQuery(mealsAheadQuery(useToday()));
+  // Known also when the shopping itself is not: from an older answer or from the Menu.
+  const known = counted.shown ?? data;
+  const lastPlanned = known ? known.last_planned_date : meals && (meals.at(-1)?.date ?? null);
   return {
-    /** The last day to shop for: the chosen one or the last planned one. Empty when nothing is planned. */
-    until: until ?? shown?.last_planned_date ?? null,
+    /** The last day to shop for: the chosen one or the last planned one. Null when nothing is planned, undefined when unknown. */
+    until: until ?? lastPlanned,
+    /** Are there meals in the days on the screen: yes, only on later days or none at all. */
+    planned: shown && plannedIn(shown, meals),
     check: draft && shown && mapValues(shown.check, (items) => decideCheck(draft, shown, items)),
     buy: draft && shown && decideBuy(draft, shown),
     /** Everything on the screen is counted for the chosen day. */
