@@ -22,7 +22,7 @@ jest.mock('@/hooks/use-notifications', () => ({
 }));
 jest.mock('@/components/ui/glass', () => ({ Glass: 'Glass' }));
 jest.mock('@/components/ui/text', () => ({ Text: 'Text' }));
-jest.mock('@/components/native/button', () => ({ Button: 'Button' }));
+jest.mock('@/components/native/touch', () => ({ Touch: 'Touch' }));
 
 beforeEach(() => {
   mockSession = { revision: 0 };
@@ -63,7 +63,7 @@ test('does not ask without a reason, just after logging in or when the system wo
 
 test('asks only once', () => {
   question();
-  act(() => screen.root.findByProps({ title: 'no' }).props.onPress());
+  act(() => screen.root.findByProps({ accessibilityLabel: 'no' }).props.onPress());
   expect(screen.toJSON()).toBeNull();
   expect(question()).toBeNull();
   expect(mockAllow).not.toHaveBeenCalled();

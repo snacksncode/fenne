@@ -28,8 +28,8 @@ export function PackQuestion({ row }: { row: ListItemDTO }) {
       answers={[
         ...SIZES.map((size) => ({ label: format(size, unit), onPress: () => answer(row.id, size) })),
         { label: t('list:other'), onPress: () => void askForOther() },
-        { label: t('list:do_not_ask'), onPress: () => stopAsking(row.id) },
       ]}
+      refusal={{ label: t('list:do_not_ask'), onPress: () => stopAsking(row.id) }}
     >
       {t('list:pack_question', { name: nameOf(row) })}
     </Question>
