@@ -160,7 +160,7 @@ const useStyles = createStyles((colors) => ({
     top: 0,
     left: 0,
     right: 0,
-    experimental_backgroundImage: 'linear-gradient(#0000008c, #00000073 45%, #00000000)',
+    experimental_backgroundImage: 'linear-gradient(#00000094, #00000084 35%, #00000000)',
   },
   bar: {
     position: 'absolute',

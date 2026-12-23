@@ -32,7 +32,7 @@ export function PhotoGlass({ symbol, size }: { symbol: IconName; size: number })
   return (
     <GlassView style={shape}>
       {/* The glass itself would turn this color into yellow. */}
-      <View style={[StyleSheet.absoluteFill, shape, { backgroundColor: `${glass.slice(0, 7)}a6` }]} />
+      <View style={[StyleSheet.absoluteFill, shape, { backgroundColor: `${glass.slice(0, 7)}bd` }]} />
       {icon}
     </GlassView>
   );
