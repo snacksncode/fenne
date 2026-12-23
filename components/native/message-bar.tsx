@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo, Platform, Pressable } from 'react-native';
 import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 import { Text } from '@/components/native/text';
+import { useLargeText } from '@/hooks/use-large-text';
 import { createStyles } from '@/hooks/use-styles';
 import { useReconnect } from '@/hooks/use-reconnect';
 import { errorMessage } from '@/i18n/error-messages';
@@ -14,6 +15,7 @@ import { hideMessage, showError, useMessage } from '@/lib/message';
 export function MessageBar() {
   const { t } = useTranslation();
   const message = useMessage();
+  const isLargeText = useLargeText();
   const since = useRef(0);
   useEffect(() => {
     since.current = Date.now();
@@ -33,7 +35,7 @@ export function MessageBar() {
       showError(error as Error, t);
     }
   };
-  return <Bar key={text} text={text} action={undo && { label: t('undo'), onPress: runUndo }} />;
+  return <Bar key={text} text={text} lines={undo && !isLargeText ? 2 : undefined} action={undo && { label: t('undo'), onPress: runUndo }} />;
 }
 
 /** A change made earlier, perhaps without a connection, that the server has refused in the end. */
@@ -51,7 +53,14 @@ export function RefusedChangeBar() {
   return <Bar text={text} action={{ label: t('ok'), onPress: refused.dismiss }} />;
 }
 
-function Bar({ text, action }: { text: string; action?: { label: string; onPress: () => void } }) {
+type BarProps = {
+  text: string;
+  /** Fewer for what only names a thing, because its name can be very long. An error has to be read whole. */
+  lines?: number;
+  action?: { label: string; onPress: () => void };
+};
+
+function Bar({ text, lines = 4, action }: BarProps) {
   const styles = useStyles();
   useEffect(() => {
     // Android reads the live region by itself.
@@ -59,7 +68,7 @@ function Bar({ text, action }: { text: string; action?: { label: string; onPress
   }, [text]);
   return (
     <Animated.View entering={FadeInDown.duration(200)} exiting={FadeOutDown.duration(200)} style={styles.bar}>
-      <Text variant="subheadline" accessibilityLiveRegion="polite" color="onMessage" numberOfLines={4} style={[styles.text, !action && styles.textAlone]}>
+      <Text variant="subheadline" accessibilityLiveRegion="polite" color="onMessage" numberOfLines={lines} style={[styles.text, !action && styles.textAlone]}>
         {text}
       </Text>
       {action && (
