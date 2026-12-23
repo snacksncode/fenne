@@ -5,11 +5,14 @@ import { useTranslation } from 'react-i18next';
 import type { TextInputInstance } from 'react-native';
 import { capitalize } from 'remeda';
 import { SearchPage } from '@/components/native/search-page';
+import { SkeletonRows } from '@/components/native/skeleton';
+import { Pending } from '@/components/native/states';
 import { useAmounts } from '@/components/products/amounts';
 import { FoundProducts } from '@/components/products/found-products';
 import { useWrittenProduct } from '@/components/products/use-written-product';
 import { addingAtom } from '@/components/recipes/adding';
-import type { ProductOption } from '@/data/products';
+import { useProducts, type ProductOption } from '@/data/products';
+import { useDelayed } from '@/hooks/use-delayed';
 import type { DraftIngredient } from '@/lib/recipe-draft';
 import { useSheets } from '@/lib/sheet-context';
 
@@ -25,6 +28,10 @@ export default function AddIngredientsScreen() {
   const [query, setQuery] = useState('');
   const [added, setAdded] = useState<Added[]>([]);
   const read = useWrittenProduct(query);
+  const products = useProducts();
+  const isPending = useDelayed(!products.data) || !products.data;
+  // Until they are here, nobody knows whether what was written is new. When they fail, it can still be added.
+  const isWaiting = isPending && products.fetchStatus === 'fetching';
   const { options, foundBy } = read.found;
 
   const field = useRef<TextInputInstance>(null);
@@ -35,13 +42,19 @@ export default function AddIngredientsScreen() {
   // "Do smaku" is a unit without a quantity.
   const amountOf = ({ unit }: ProductOption) => ({ quantity: read.quantity, unit: read.quantity === null ? read.unit : (read.unit ?? unit) });
 
+  const isLeaving = useRef(false);
   const pick = async (found: ProductOption) => {
+    if (isLeaving.current) return;
     // A new product gets its name from here.
     const option = found.id === null ? { ...found, name: capitalize(found.name) } : found;
     const ingredient = { product_id: option.id, name: option.name, label: null, ...amountOf(option) };
     const others = added.filter((other) => other.option.name !== option.name);
     keep([...others, { option, ingredient }]);
-    if (isOne) return router.back();
+    if (isOne) {
+      // A second touch would close the form too.
+      isLeaving.current = true;
+      return router.back();
+    }
     setQuery('');
     // Nobody measures spices, and an amount that was written is already there.
     if (ingredient.quantity === null && !ingredient.unit && option.aisle !== 'przyprawy') {
@@ -73,12 +86,15 @@ export default function AddIngredientsScreen() {
       <FoundProducts
         query={read.name}
         added={isQueried ? [] : newest}
-        found={isQueried ? found : []}
-        typed={read.created}
+        found={isQueried && !isWaiting ? found : []}
+        typed={isWaiting ? null : read.created}
         onPick={(option) =>
           isQueried ? void pick(option) : keep(added.filter((other) => other.option !== option))
         }
       />
+      {isQueried && isPending && (
+        <Pending query={products} what={t('products_not_loaded')} skeleton={<SkeletonRows start="tile" height="list" />} />
+      )}
     </SearchPage>
   );
 }
