@@ -20,9 +20,10 @@ type Entry = { option: ProductOption; picks: number; boughtAt: string | null; na
 type Found = { entry: Entry; place: number; name: Name };
 
 /**
- * Finds products of the household and of the catalogue on the phone, by any of their names, the best first. A name that
- * begins with what was written comes before one that has it further on, and what the household has before what it does
- * not. Only then what is chosen most often counts. A product called "Milk" is just as well "Mleko" from the catalogue.
+ * Finds products of the household and of the catalogue on the phone, by any of their names, the best first. The very name
+ * that was written comes first, then what the household has already chosen, from the most often. Among the rest a name
+ * that begins with what was written comes before one that has it further on, and what the household has before what it
+ * does not. A product called "Milk" is just as well "Mleko" from the catalogue.
  */
 export function createProductSearch({ products, catalog, language }: {
   products: ProductDTO[];
@@ -113,7 +114,7 @@ function toEntry(option: ProductOption, given: string[], others: Name[], picks =
 type Fits = (word: string, token: string) => boolean;
 type Query = { key: string; forms: Forms; tokens: string[]; fits: Fits };
 
-const [AT_START, AT_FOREIGN_START, IN_CHOSEN, AT_START_OF_NEW, FURTHER, IN_OTHER_NAME, IN_CATALOGUE] = [0, 1, 2, 3, 4, 5, 6];
+const [SAME, IN_FULL, CHOSEN, AT_START, AT_FOREIGN_START, AT_START_OF_NEW, FURTHER, IN_OTHER_NAME, IN_CATALOGUE] = [0, 1, 2, 3, 4, 5, 6, 7, 8];
 
 const isSeen = ({ place }: Found) => place <= FURTHER;
 /** Written in full, it is also a name of this product that nobody can see. */
@@ -123,27 +124,31 @@ const isHidden = ({ entry, name }: Found, key: string) =>
 /** Where what was written is found. All its words have to be in one name, in any order. */
 function placeOf(entry: Entry, { key, forms, tokens, fits }: Query): Found | null {
   const isOwn = entry.option.id !== null;
-  // "pepper" is rather the black pepper that is always bought than a pepperoni.
-  const further = isOwn && entry.picks > 0 ? IN_CHOSEN : FURTHER;
+  const isChosen = isOwn && entry.picks > 0;
   const found: Found[] = [];
   for (const name of entry.names) {
     const { kind, words } = name;
     const isIn = tokens.every((token) => words.some((word) => fits(word, token)));
     const isFull = name.key === key || isForm(name, forms);
     if (!isIn && !isFull) continue;
-    // Written in full, it is that very product, whatever the household calls it.
     const isStart = isFull || fits(words[0], tokens[0]);
     let place = kind === 'given' ? IN_OTHER_NAME : IN_CATALOGUE;
-    if (kind === 'shown') place = !isStart ? further : isOwn ? AT_START : AT_START_OF_NEW;
-    else if (isFull) place = isOwn ? AT_START : IN_OTHER_NAME;
-    else if (isOwn && kind === 'main') place = isStart ? AT_START : further;
+    if (isOwn && kind === 'shown' && name.key === key) place = SAME;
+    // Written in full, it is that very product, whatever the household calls it.
+    else if (isOwn && isFull) place = IN_FULL;
+    // "pepper" is rather the black pepper that is always bought than a pepperoni.
+    else if (isChosen && (kind === 'shown' || kind === 'main')) place = CHOSEN;
+    else if (kind === 'shown') place = !isStart ? FURTHER : isOwn ? AT_START : AT_START_OF_NEW;
+    else if (isFull) place = IN_OTHER_NAME;
+    else if (isOwn && kind === 'main') place = isStart ? AT_START : FURTHER;
     else if (isOwn && kind === 'foreign' && isStart) place = AT_FOREIGN_START;
     found.push({ entry, place, name });
   }
   if (!found.length) return null;
   const [best] = sortBy(found, ({ place }) => place);
-  // A name that can be seen explains itself.
-  return { ...best, name: found[0].name.kind === 'shown' ? found[0].name : best.name };
+  // A name that can be seen explains itself, and the main one of the catalogue says more than one of its other names.
+  const { name } = found.find(({ name: { kind } }) => kind === 'shown') ?? found.find(({ name: { kind } }) => kind === 'main') ?? best;
+  return { ...best, name };
 }
 
 const nearest = (found: Found[]) => uniqueBy(sortBy(found, ({ place }) => place), ({ entry }) => entry);

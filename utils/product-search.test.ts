@@ -25,6 +25,12 @@ describe('V2', () => {
   it('puts first what the household chose most often', () => {
     const products = [own(1, 'Kurczak', 'kurczak-caly', 2), own(2, 'Pierś z kurczaka', 'piers-z-kurczaka', 9), own(3, 'Chipsy', null)];
     expect(names(products, 'chicken')).toEqual(['Kurczak', 'Pierś z kurczaka']);
+    expect(names(products, 'kurcz')).toEqual(['Pierś z kurczaka', 'Kurczak']);
+    // Never chosen is after chosen, unless it is exactly what was written.
+    const english = [own(1, 'Chicken', 'kurczak-caly'), own(2, 'Chicken Breast', 'piers-z-kurczaka', 17), own(3, 'Red Chicken Curry', null, 1)];
+    expect(names(english, 'kurcz')).toEqual(['Chicken Breast', 'Chicken']);
+    expect(names(english, 'chick')).toEqual(['Chicken Breast', 'Red Chicken Curry', 'Chicken']);
+    expect(names(english, 'chicken')).toEqual(['Chicken', 'Chicken Breast', 'Red Chicken Curry']);
     expect(names([own(1, 'Pieprz czarny', 'pieprz-czarny', 1), own(2, 'Papryka', 'papryka')], 'pepper')).toEqual(['Pieprz czarny', 'Papryka']);
     expect(names([own(1, 'Masło orzechowe', 'maslo-orzechowe', 3)], 'masło')).toEqual(['Masło orzechowe', 'masło']);
   });
@@ -32,8 +38,11 @@ describe('V2', () => {
   it('puts a name that begins with the query before one that has it further on, but what was chosen before what is not at home', () => {
     expect(names([own(1, 'Pierś z kurczaka', 'piers-z-kurczaka', 9)], 'kurcz')).toEqual(['Pierś z kurczaka', 'kurczak cały']);
     expect(names([own(1, 'Pierś z kurczaka', 'piers-z-kurczaka')], 'kurcz')).toEqual(['kurczak cały', 'Pierś z kurczaka']);
-    expect(names([own(1, 'Serek wiejski', null), own(2, 'Ser żółty', null), own(3, 'Zupa serowa', null, 5)], 'ser')).toEqual([
+    expect(names([own(1, 'Serek wiejski', null), own(2, 'Ser żółty', null), own(3, 'Zupa serowa', null)], 'ser')).toEqual([
       'Ser żółty', 'Serek wiejski', 'Zupa serowa',
+    ]);
+    expect(names([own(1, 'Serek wiejski', null), own(2, 'Ser żółty', null, 1), own(3, 'Zupa serowa', null, 5)], 'ser')).toEqual([
+      'Zupa serowa', 'Ser żółty', 'Serek wiejski',
     ]);
   });
 
@@ -70,6 +79,12 @@ describe('V2', () => {
       expect(search('mlek', [], 'en').names[0]).toBe('Milk');
       expect(search('kurcz')).toMatchObject({ names: ['Kurczak pieczony', 'Chicken Breast'], foundBy: [undefined, 'Pierś z kurczaka'] });
       expect(search('milk')).toMatchObject({ names: ['Milk'], foundBy: [undefined] });
+    });
+
+    it('says by which name it was found, the main one first', () => {
+      const eggs = { produkty: [entry('jajka', 'Jajka', 'Eggs', ['jaja'])] } as unknown as CatalogDTO;
+      const { options, foundBy } = createProductSearch({ products: [own(1, 'Eggs', 'jajka', 3)], catalog: eggs, language: 'pl' }).search('jaj');
+      expect(foundBy.get(options[0])).toBe('Jajka');
     });
 
     it('does not take a herring for tea', () => {
