@@ -1,9 +1,11 @@
 import { useTranslation } from 'react-i18next';
 import { AisleTile } from '@/components/native/aisle-tile';
+import { Mark } from '@/components/native/mark';
 import { Row } from '@/components/native/row';
 import { Section } from '@/components/native/section';
 import { SystemIcon } from '@/components/native/system-icon';
 import type { ProductOption } from '@/data/products';
+import { useColors } from '@/hooks/use-styles';
 
 /** More would only push away what was typed. */
 const MOST = 8;
@@ -19,6 +21,15 @@ type Props = {
   typed: ProductOption | null;
   onPick: (option: ProductOption) => void;
 };
+
+/** In the place of the tile of an aisle, because nobody knows yet where the new product belongs. */
+export function AddTile() {
+  return (
+    <Mark background={useColors().control}>
+      <SystemIcon isFixed of="add" size={18} color="labelMuted" />
+    </Mark>
+  );
+}
 
 /** The content of a `SearchPage` that adds products, from the best. A new product is the last one. */
 export function FoundProducts({ query, added, found, typed, onPick }: Props) {
@@ -43,12 +54,7 @@ export function FoundProducts({ query, added, found, typed, onPick }: Props) {
       </Section>
       <Section>
         {typed && (
-          <Row
-            name={t('quoted', { name: typed.name })}
-            leading={<AisleTile aisle={typed.aisle} />}
-            trailing={<SystemIcon of="add" size={22} color="labelMuted" />}
-            onPress={() => onPick(typed)}
-          />
+          <Row name={t('add_named', { name: typed.name })} leading={<AddTile />} onPress={() => onPick(typed)} />
         )}
       </Section>
     </>

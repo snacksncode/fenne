@@ -29,6 +29,7 @@ export default {
   ok: 'OK',
   try_again: 'Spróbuj ponownie',
   quoted: '„{{name}}”',
+  add_named: 'Dodaj „{{name}}”',
   loading: 'Wczytywanie',
   less: 'Mniej',
   more: 'Więcej',
