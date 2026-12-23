@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View, type TextInputInstance } from 'react-native';
 import { RoundButton } from '@/components/native/round-button';
@@ -32,13 +32,8 @@ type Props = BarProps & { isOpen: boolean; onOpenChange: (isOpen: boolean) => vo
 export function BottomBar({ search, add, isOpen, onOpenChange }: Props) {
   const { t } = useTranslation('common');
   const field = useRef<TextInputInstance>(null);
-  const [typed, setTyped] = useState('');
-  const text = search?.query ?? typed;
-
-  const change = (next: string) => {
-    setTyped(next);
-    search?.onChange(next);
-  };
+  const text = search?.query ?? '';
+  const change = (next: string) => search?.onChange(next);
   const submit = search?.onSubmit;
   const take = () => {
     if (!text.trim()) return;

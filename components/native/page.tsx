@@ -127,6 +127,8 @@ export function Page({
   const { isKeyboardOpen } = useKeyboardOpen();
   const [isScrolled, setIsScrolled] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [typed, setTyped] = useState('');
+  const query = search?.query ?? typed;
 
   const right: PageButton[] = [
     ...(isOnline
@@ -199,7 +201,7 @@ export function Page({
       )}
       {isFinding && (
         <View style={styles.results}>
-          <Found top={Platform.OS === 'ios' ? insets.top : 0} below={below}>
+          <Found query={query} top={Platform.OS === 'ios' ? insets.top : 0} below={below}>
             {search?.results}
           </Found>
         </View>
@@ -219,7 +221,16 @@ export function Page({
         {footer && <View style={styles.footer}>{footer}</View>}
         {(search || add) && (
           <BottomBar
-            search={search}
+            search={
+              search && {
+                ...search,
+                query,
+                onChange: (next) => {
+                  setTyped(next);
+                  search.onChange(next);
+                },
+              }
+            }
             add={add}
             isOpen={isSearchOpen}
             onOpenChange={(isOpen) => {

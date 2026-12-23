@@ -14,6 +14,9 @@ type Place = { isFirst: boolean; isLast: boolean };
 /** Where a row is in its group. */
 export const PlaceContext = createContext<Place>({ isFirst: true, isLast: true });
 
+/** Inside `Found` the best row is the last one that can be seen, right above the field. */
+export const UpwardContext = createContext(false);
+
 type Props = {
   title?: string;
   /** On a card of its own. Only for the ingredients, everything else lies on the page, also in a sheet. */
@@ -25,16 +28,19 @@ type Props = {
 /** A group of rows. A long list of rows puts each in `Placed` instead. */
 export function Section({ title, isCard, children }: Props) {
   const styles = useStyles();
+  const isUpward = use(UpwardContext);
   const rows = flatten(children);
   if (!rows.length) return null;
+  const [top, bottom] = isUpward ? [rows.length - 1, 0] : [0, rows.length - 1];
+  const placed = rows.map((row, index) => (
+    <Placed key={index} isFirst={index === top} isLast={index === bottom} isCard={isCard}>
+      {row}
+    </Placed>
+  ));
   return (
     <View style={!title && styles.untitled}>
       {title && <SectionHeader title={title} />}
-      {rows.map((row, index) => (
-        <Placed key={index} isFirst={index === 0} isLast={index === rows.length - 1} isCard={isCard}>
-          {row}
-        </Placed>
-      ))}
+      {isUpward ? <View style={styles.upward}>{placed}</View> : placed}
     </View>
   );
 }
@@ -96,6 +102,7 @@ const HEADER = 40;
 /** Larger than a check, so that the aisles are seen first. In large text the tile grows by itself. */
 const TILE = 32;
 const useStyles = createStyles((colors) => ({
+  upward: { flexDirection: 'column-reverse' },
   untitled: { paddingTop: GROUP_SPACE },
   header: {
     minHeight: HEADER,

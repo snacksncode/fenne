@@ -40,9 +40,10 @@ export default function HomeScreen() {
   ).map(([aisle, data]) => ({ key: aisle, aisle, name: aisles.find(({ id }) => id === aisle)?.name ?? '', part: 'fresh', data }));
   if (frozen.length) groups.push({ key: 'frozen', aisle: 'mrozonki', name: t('frozen'), part: 'frozen', data: frozen });
 
-  // The whole home, whatever the filter.
-  const found = all.filter(({ product }) => matching.includes(product.id));
-  const parts = (['fresh', 'frozen'] as const).flatMap((part) => found.filter(isThere(part)).map((item) => ({ item, part })));
+  // The whole home, whatever the filter, the best first.
+  const parts = matching
+    .flatMap((id) => all.find(({ product }) => product.id === id) ?? [])
+    .flatMap((item) => (['fresh', 'frozen'] as const).filter((part) => isThere(part)(item)).map((part) => ({ item, part })));
   const results = parts.length ? (
     <Section>
       {parts.map(({ item, part }) => (

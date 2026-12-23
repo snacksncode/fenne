@@ -5,9 +5,9 @@ import { FlatList } from 'react-native';
 import { AisleTile } from '@/components/native/aisle-tile';
 import { Page } from '@/components/native/page';
 import { Row } from '@/components/native/row';
-import { Placed } from '@/components/native/section';
+import { Placed, Section } from '@/components/native/section';
 import { Empty, Pending } from '@/components/native/states';
-import { useOwnProducts, useProducts } from '@/data/products';
+import { useOwnProducts, useProducts, type ProductDTO } from '@/data/products';
 
 /** Everything the household has ever bought or written in a recipe, also when it is not at home. */
 export default function ProductsScreen() {
@@ -15,9 +15,20 @@ export default function ProductsScreen() {
   const router = useRouter();
   const [search, setSearch] = useState('');
   const query = useProducts();
-  const products = useOwnProducts(search);
+  const products = useOwnProducts('');
+  const found = useOwnProducts(search);
+  const row = ({ id, name, aisle }: ProductDTO) => (
+    <Row
+      key={id}
+      name={name.trim()}
+      query={search}
+      leading={<AisleTile aisle={aisle} />}
+      onPress={() => router.push({ pathname: '/product/[id]', params: { id } })}
+    />
+  );
+  const results = found.length ? <Section>{found.map(row)}</Section> : <Empty symbol="search" text={t('no_match')} />;
   return (
-    <Page title={t('all')} search={{ placeholder: t('search'), onChange: setSearch }}>
+    <Page title={t('all')} search={{ placeholder: t('search'), onChange: setSearch, results: !!search.trim() && results }}>
       {(scroll) => (
         <FlatList
           {...scroll}
@@ -25,18 +36,13 @@ export default function ProductsScreen() {
           data={products}
           keyExtractor={({ id }) => String(id)}
           initialNumToRender={14}
-          renderItem={({ item: { id, name, aisle }, index }) => (
+          renderItem={({ item, index }) => (
             <Placed isFirst={index === 0} isLast={index === products.length - 1}>
-              <Row
-                name={name.trim()}
-                query={search}
-                leading={<AisleTile aisle={aisle} />}
-                onPress={() => router.push({ pathname: '/product/[id]', params: { id } })}
-              />
+              {row(item)}
             </Placed>
           )}
           ListEmptyComponent={
-            query.data ? <Empty symbol="product" text={search.trim() ? t('no_match') : t('none')} /> : <Pending query={query} />
+            query.data ? <Empty symbol="product" text={t('none')} /> : <Pending query={query} />
           }
         />
       )}

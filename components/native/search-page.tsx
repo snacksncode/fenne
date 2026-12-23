@@ -1,5 +1,5 @@
 import { Stack, useNavigation, useRouter } from 'expo-router';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from 'react';
 import { ScrollView, View, type TextInputInstance } from 'react-native';
 import { KeyboardStickyView, useKeyboardState } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -13,6 +13,8 @@ import { useKeyboardOpen } from '@/hooks/use-keyboard-open';
 import { createStyles } from '@/hooks/use-styles';
 
 type Props = {
+  /** The field, to come back to it after a sheet. */
+  ref?: Ref<TextInputInstance>;
   title: string;
   placeholder: string;
   query: string;
@@ -21,7 +23,9 @@ type Props = {
   onSubmit?: () => void;
   /** The field stands on the keyboard with what was found right above it, as on the List. */
   isFieldBelow?: boolean;
-  /** Sections with what was found, or a function that is told how much of them is above the keyboard. */
+  /** Under the title, where it stays while what was found moves. Only with `isFieldBelow`. */
+  top?: ReactNode;
+  /** Sections with what was found, from the best, or a function that is told how much of them is above the keyboard. */
   children: ReactNode | ((visible: number) => ReactNode);
 };
 
@@ -29,13 +33,24 @@ type Props = {
  * A modal screen for finding things and adding one after another. Everything is saved at once, so there is only one way
  * out. Its route has `presentation: 'modal'` in `app/(app)/_layout.tsx`.
  */
-export function SearchPage({ title, placeholder, query, onQueryChange, onSubmit, isFieldBelow, children }: Props) {
+export function SearchPage({
+  ref,
+  title,
+  placeholder,
+  query,
+  onQueryChange,
+  onSubmit,
+  isFieldBelow,
+  top,
+  children,
+}: Props) {
   const styles = useStyles();
   const router = useRouter();
   const { isKeyboardOpen } = useKeyboardOpen();
   const keyboardHeight = useKeyboardState((state) => state.height);
   const [height, setHeight] = useState(0);
   const field = useRef<TextInputInstance>(null);
+  useImperativeHandle(ref, () => field.current!);
   // The system ignores the focus before the screen has slid in.
   const navigation = useNavigation();
   useEffect(() => navigation.addListener('transitionEnd' as never, () => field.current?.focus()), [navigation]);
@@ -53,8 +68,11 @@ export function SearchPage({ title, placeholder, query, onQueryChange, onSubmit,
     return (
       <View style={styles.page}>
         {header}
+        {top}
         <View style={styles.found}>
-          <Found below={below}>{content}</Found>
+          <Found query={query} below={below}>
+            {content}
+          </Found>
           <View pointerEvents="none" style={styles.edge}>
             <Edge />
           </View>

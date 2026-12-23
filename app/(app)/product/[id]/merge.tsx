@@ -33,10 +33,12 @@ export default function MergeScreen() {
         path: `/product/${id}/settings`,
       });
     });
+  // Without a query there is nothing to begin from in a long list by name.
+  const isQueried = !!query.trim();
   return (
-    <SearchPage title={t('merge')} placeholder={t('search')} query={query} onQueryChange={setQuery}>
+    <SearchPage isFieldBelow title={t('merge')} placeholder={t('search')} query={query} onQueryChange={setQuery}>
       <Section>
-        {others.slice(0, MOST).map((other) => (
+        {isQueried && others.slice(0, MOST).map((other) => (
           <Row
             key={other.id}
             name={other.name.trim()}
@@ -45,7 +47,7 @@ export default function MergeScreen() {
             onPress={merge.isPending ? undefined : () => void combine(other)}
           />
         ))}
-        {!others.length && <Row name={t('no_match')} isMuted />}
+        {isQueried && !others.length && <Row name={t('no_match')} isMuted />}
       </Section>
     </SearchPage>
   );
