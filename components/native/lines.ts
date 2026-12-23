@@ -1,24 +1,25 @@
 import { createContext, use, useEffect, useRef, useState } from 'react';
 import type { ViewInstance } from 'react-native';
 
-type Lines = Map<ViewInstance, boolean>;
+type Lines = Map<ViewInstance, (isAlone: boolean) => void>;
 
-/** Lines between the rows of a list, and whether each of them is shown. */
+/** Lines between the rows of a list, each with what hides it. */
 export const LinesContext = createContext<Lines | null>(null);
 
-/** The `ref` of a line between rows. */
+/** The `ref` of a line between rows, and whether to hide it. */
 export function useLine() {
   const lines = use(LinesContext);
   const line = useRef<ViewInstance>(null);
+  const [isAlone, setIsAlone] = useState(false);
   useEffect(() => {
     const view = line.current;
     if (!view || !lines) return;
-    lines.set(view, true);
+    lines.set(view, setIsAlone);
     return () => {
       lines.delete(view);
     };
   }, [lines]);
-  return line;
+  return { line, isAlone };
 }
 
 /**
@@ -34,13 +35,7 @@ export function useLonelyLines() {
     requestAnimationFrame(() => {
       isWaiting.current = false;
       const from = edge();
-      for (const [line, isShown] of lines) {
-        const { top } = line.getBoundingClientRect();
-        const isAlone = top < from + TEXT_TO_LINE;
-        if (isAlone !== isShown) continue;
-        lines.set(line, !isAlone);
-        line.setNativeProps({ style: { opacity: isAlone ? 0 : 1 } });
-      }
+      for (const [line, setIsAlone] of lines) setIsAlone(line.getBoundingClientRect().top < from + TEXT_TO_LINE);
     });
   };
   return { lines, check };

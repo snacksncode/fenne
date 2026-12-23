@@ -75,7 +75,8 @@ export function RowFrame({ lineStart = MARGIN, children }: { lineStart?: number;
 }
 
 function Line({ start }: { start: number }) {
-  return <View ref={useLine()} style={[useStyles().line, { left: start }]} />;
+  const { line, isAlone } = useLine();
+  return <View ref={line} style={[useStyles().line, { left: start }, isAlone && { opacity: 0 }]} />;
 }
 
 /** Above a group. With an aisle, also its colorful tile. */
