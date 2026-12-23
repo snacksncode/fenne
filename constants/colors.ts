@@ -63,8 +63,6 @@ const light = {
   knob: '#fffaf0',
   trackOn: '#7a6452',
   knobOn: '#fffaf0',
-  /** Under what was typed in the search. */
-  match: '#f3d9ab',
   good: '#2e6b34',
   destructive: '#a32a2a',
   /** What tints the glass above the content. */
@@ -123,7 +121,6 @@ const dark: Colors = {
   knob: '#a08a76',
   trackOn: '#e8d5bb',
   knobOn: '#33261d',
-  match: '#573d28',
   good: '#9fd496',
   destructive: '#ffb0a3',
   glass: '#3f3025e0',

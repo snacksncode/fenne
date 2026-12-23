@@ -177,44 +177,24 @@ const Checked = ({ isStruck, ...props }: CheckedProps) => <Strike progress={useC
 
 type NameProps = { query?: string; color: keyof Colors; numberOfLines?: number; children: string };
 
-/**
- * What was typed is marked as with a highlighter: the same words stand under the name, and only their marks can be seen.
- * Marks inside a text could not have round corners.
- */
+/** What was typed stands out from the quieter rest. It keeps the shape of the letters, so nothing moves while typing. */
 function Name({ query, color, numberOfLines, children }: NameProps) {
-  const styles = useStyles();
-  /** Where the first line ends. In the next ones nothing is marked. */
-  const [end, setEnd] = useState(Infinity);
-  const parts = query ? matchingParts(children, query) : [];
-  const starts = parts.map((_, index) => parts.slice(0, index).reduce((length, { text }) => length + text.length, 0));
+  const parts = query && color === 'label' ? matchingParts(children, query) : [];
+  const isMarked = parts.some(({ isMatch }) => isMatch);
   return (
-    <View>
-      <View
-        pointerEvents="none"
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-        style={styles.marks}
-      >
-        {parts.map(({ text, isMatch }, index) => (
-          <View key={index} style={isMatch && starts[index] < end && styles.match}>
-            <Text variant="headline" numberOfLines={1} style={styles.unseen}>
-              {/* A space at the end of a text has no width. */}
-              {text.replace(/ /g, '\u00a0')}
-            </Text>
-          </View>
-        ))}
-      </View>
-      <Text
-        variant="headline"
-        color={color}
-        numberOfLines={numberOfLines}
-        onTextLayout={
-          query ? ({ nativeEvent: { lines } }) => setEnd(lines.length > 1 ? lines[0].text.length : Infinity) : undefined
-        }
-      >
-        {children}
-      </Text>
-    </View>
+    <Text variant="headline" color={isMarked ? 'labelMuted' : color} numberOfLines={numberOfLines}>
+      {isMarked
+        ? parts.map(({ text, isMatch }, index) =>
+            isMatch ? (
+              <Text key={index} variant="headline">
+                {text}
+              </Text>
+            ) : (
+              text
+            )
+          )
+        : children}
+    </Text>
   );
 }
 
@@ -310,9 +290,6 @@ const useStyles = createStyles((colors) => ({
   pressed: { backgroundColor: colors.cellPressed },
   main: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, paddingRight: INSET },
   texts: { flex: 1, gap: 1 },
-  marks: { ...StyleSheet.absoluteFill, bottom: undefined, flexDirection: 'row', overflow: 'visible' },
-  match: { borderRadius: 4, backgroundColor: colors.match },
-  unseen: { opacity: 0 },
   expanded: { transform: [{ rotate: '180deg' }] },
   value: { maxWidth: '50%', textAlign: 'right' },
   actions: { flexDirection: 'row' },
