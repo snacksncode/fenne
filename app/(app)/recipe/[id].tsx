@@ -18,7 +18,7 @@ import { useLost } from '@/components/recipes/recipe-photo';
 import { RecipeScroll } from '@/components/recipes/recipe-scroll';
 import { Steps } from '@/components/recipes/steps';
 import { BAR_GAP } from '@/constants/design';
-import { useDayMeals, type MealDTO } from '@/data/meals';
+import { useMealOfDay, type MealDTO } from '@/data/meals';
 import { useRecipe, useRecipes, useRestoreRecipe, type RecipeDTO } from '@/data/recipes';
 import { useDelayed } from '@/hooks/use-delayed';
 import { useLargeText } from '@/hooks/use-large-text';
@@ -34,7 +34,7 @@ export default function RecipeScreen() {
   const today = useToday();
   const recipes = useRecipes();
   const { data: recipe } = useRecipe(id);
-  const meal = useDayMeals(params.date ?? today).data?.find((other) => other.id === mealId);
+  const meal = useMealOfDay(params.date ?? today, mealId);
   const restore = useRestoreRecipe();
   const attempt = useAttempt();
   const isRestoring = useRef(false);

@@ -4,7 +4,7 @@ import type { ComponentProps, ReactNode } from 'react';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import RecipeScreen from '@/app/(app)/recipe/[id]';
 import type { Page } from '@/components/native/page';
-import type { MealDTO } from '@/data/meals';
+import { useCreateMeal, useDayMeals, type MealDTO } from '@/data/meals';
 import type { RecipeDTO } from '@/data/recipes';
 import { api } from '@/lib/api';
 import { ApiError } from '@/lib/errors';
@@ -64,6 +64,7 @@ const refresh = async () => {
 
 beforeEach(() => {
   jest.useFakeTimers();
+  jest.mocked(api.post).mockReset();
   mockParams = { id: '7' };
   client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
   answer = [pancakes];
@@ -99,6 +100,34 @@ it('has the name from the Menu while the ingredients are still on their way', as
   expect(texts()).toEqual(['ingredients']);
   expect(buttons()).toEqual(['change_in_menu', '(cook_start)']);
   expect(page().buttons).toMatchObject([{ label: 'change', isDisabled: true }]);
+});
+
+it('keeps a meal that was opened before the server gave it an id', async () => {
+  let isSaved = false;
+  jest.mocked(api.get).mockImplementation((path) => Promise.resolve(path === '/recipes' ? [pancakes] : isSaved ? [meal] : []) as never);
+  let save!: () => void;
+  jest.mocked(api.post).mockReturnValue(new Promise((resolve) => { save = () => { isSaved = true; resolve(meal as never); }; }) as never);
+  let added: MealDTO | undefined;
+  let send!: ReturnType<typeof useCreateMeal>['mutateAsync'];
+  function Adding() {
+    send = useCreateMeal().mutateAsync;
+    added = useDayMeals(meal.date).data?.[0];
+    return null;
+  }
+  let adding!: ReactTestRenderer;
+  act(() => { adding = create(<QueryClientProvider client={client}><Adding /></QueryClientProvider>); });
+  await wait(10);
+  await act(async () => void send({ name: meal.name, date: meal.date, category: meal.category, recipe_id: 7 }));
+  await wait(10);
+  expect(added!.id).toBeLessThan(0);
+  mockParams = { id: '7', meal: String(added!.id), date: meal.date };
+  await open();
+  expect(buttons()).toEqual(['change_in_menu', 'cook_start']);
+  await act(async () => save());
+  await wait(50);
+  expect(added!.id).toBe(meal.id);
+  expect(buttons()).toEqual(['change_in_menu', 'cook_start']);
+  act(() => adding.unmount());
 });
 
 it('keeps the name and says what has failed', async () => {
