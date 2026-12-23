@@ -34,7 +34,12 @@ function Screen() {
   });
   return null;
 }
-const run = (task: () => unknown) => act(async () => void task());
+const run = (task: () => unknown) =>
+  act(async () => {
+    task();
+    // The queries tell about changes a moment later.
+    await new Promise((done) => setTimeout(done));
+  });
 const enter = async (text: string) => {
   await run(() => search.onChange(text));
   await run(() => search.onSubmit!(text));
@@ -101,4 +106,14 @@ it('gives back the number from before', async () => {
 it('knows a thing in another form', async () => {
   await enter('jajek');
   expect(onList()).toEqual([['Jajka', null]]);
+});
+
+it('adds a thing once also when the List could not be fetched', async () => {
+  await run(() => queryClient.removeQueries({ queryKey: keys.list }));
+  await run(() => app.update(<QueryClientProvider client={queryClient}><Screen key="again" /></QueryClientProvider>));
+  await enter('masło');
+  await enter('masło');
+  await enter('masło 2');
+  await run(() => queryClient.setQueryData(keys.list, []));
+  expect(onList()).toEqual([['Masło', 2]]);
 });

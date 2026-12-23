@@ -10,6 +10,8 @@ import { addRow, findOpenRow, isSameProduct } from '@/data/list-rows';
 import type { ProductOption } from '@/data/products';
 
 type Added = {
+  /** Of its row on the list. */
+  id: string;
   option: ProductOption;
   undo: () => void;
   /** What was on the list before, when it was there already. */
@@ -23,7 +25,8 @@ export function useAddSearch(): BarProps['search'] & object {
   const [query, setQuery] = useState('');
   const read = useWrittenProduct(query);
   const { options, foundBy } = read.found;
-  const { data: rows = [] } = useList();
+  const list = useList();
+  const rows = list.data ?? [];
   const add = useAddToList();
   const setQuantity = useSetListQuantity();
   // Recently bought things that already wait on the list are of no use, but those added now stay in their places.
@@ -34,20 +37,21 @@ export function useAddSearch(): BarProps['search'] & object {
   const pick = (option: ProductOption, isTouch: boolean) => {
     const quantity = writtenQuantity(option, read);
     const row = findOpenRow(rows, option);
-    const earlier = row && added.find((other) => isSameProduct(other.option, option));
+    // Bought or removed since then, it is written anew. While the List is not there, nobody knows that.
+    const earlier = row || !list.data ? added.find((other) => isSameProduct(other.option, option)) : undefined;
     if (earlier && !quantity && isTouch) {
       earlier.undo();
       return setAdded(added.filter((other) => other !== earlier));
     }
     if (earlier && quantity) {
-      setQuantity(row.id, quantity);
+      setQuantity(earlier.id, quantity);
       const { previous } = earlier;
       // Taking away only what was added first would leave a part of the new number.
-      const undo = previous ? () => setQuantity(row.id, previous) : earlier.undo;
+      const undo = previous ? () => setQuantity(earlier.id, previous) : earlier.undo;
       setAdded(added.map((other) => (other === earlier ? { ...earlier, undo } : other)));
     } else if (!earlier) {
-      const { undo } = add(option, quantity);
-      setAdded([{ option, undo, previous: row && quantityOf(row) }, ...added.filter((other) => !isSameProduct(other.option, option))]);
+      const { row: made, undo } = add(option, quantity);
+      setAdded([{ id: made.id, option, undo, previous: row && quantityOf(row) }, ...added.filter((other) => !isSameProduct(other.option, option))]);
     }
     setQuery('');
   };
@@ -63,7 +67,8 @@ export function useAddSearch(): BarProps['search'] & object {
     const quantity = writtenQuantity(option, read);
     const listed = quantity ? undefined : findOpenRow(rows, option);
     const row = quantity ? addRow([], { id: '', product: option, at: '', quantity })[0] : listed;
-    return { option, isPicked: !!listed, value: row && rowQuantity(row, amounts, t('pieces')), foundBy: foundBy.get(option) };
+    const isPicked = list.data ? !!listed : !quantity && added.some((other) => isSameProduct(other.option, option));
+    return { option, isPicked, value: row && rowQuantity(row, amounts, t('pieces')), foundBy: foundBy.get(option) };
   };
   const found = (isQueried ? options : recent).map(toFound);
   const isEmpty = !isQueried && !added.length && !found.length;
