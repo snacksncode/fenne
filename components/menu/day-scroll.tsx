@@ -13,7 +13,7 @@ import {
   type SharedValue,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BAR_GAP, BAR_HEIGHT, PHOTO, rowHeight } from '@/constants/design';
+import { BAR_GAP, BAR_HEIGHT, MEAL_PHOTO, rowHeight } from '@/constants/design';
 
 /** The navigation bar with a small title. */
 const BAR = 44;
@@ -105,4 +105,4 @@ export function useAbovePlus(day: SharedValue<DayPlace>) {
 }
 
 /** In its row. */
-const PHOTO_BOTTOM = (rowHeight.meal + PHOTO.height) / 2;
+const PHOTO_BOTTOM = (rowHeight.meal + MEAL_PHOTO.height) / 2;

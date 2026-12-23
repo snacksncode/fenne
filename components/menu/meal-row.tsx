@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import type { SharedValue } from 'react-native-reanimated';
 import { useAbovePlus, type DayPlace } from '@/components/menu/day-scroll';
-import { DishPhoto } from '@/components/menu/dish-photo';
+import { MealPicture } from '@/components/menu/meal-picture';
 import { useMealActions } from '@/components/menu/use-meal-actions';
 import { useMealChanges } from '@/components/menu/use-meal-changes';
 import { Row } from '@/components/native/row';
@@ -25,21 +25,23 @@ export function MealRow({ meal, isPast, day }: Props) {
   const { present } = useSheets();
   const { move, swap, changeDish, remove } = useMealActions(meal);
   const { changeCategory } = useMealChanges();
-  // A deleted recipe leaves its name in the Menu, but there is nothing to open.
-  const { data: recipe } = useRecipe(meal.recipe_id ?? 0);
+  const { data: recipe, dataUpdatedAt } = useRecipe(meal.recipe_id ?? 0);
+  // A deleted recipe leaves its name in the Menu, but there is nothing to open. Before the recipes are on the phone it is
+  // not known to be deleted, and its screen waits for them.
+  const isDeleted = dataUpdatedAt > 0 && !recipe;
   const { style, onRowLayout } = useAbovePlus(day);
   return (
     <View onLayout={onRowLayout}>
       <Row
         name={meal.name.trim()}
-        detail={t(`categories.${meal.category}`).toLocaleLowerCase()}
+        spoken={t(`categories.${meal.category}`).toLocaleLowerCase()}
         start="date"
         height="meal"
         isMuted={isPast}
-        trailing={<DishPhoto recipeId={meal.recipe_id} style={style} />}
+        trailing={<MealPicture meal={meal} isMuted={isPast} style={style} />}
         onPress={() =>
-          recipe
-            ? router.push({ pathname: '/recipe/[id]', params: { id: recipe.id, meal: meal.id, date: meal.date } })
+          meal.recipe_id && !isDeleted
+            ? router.push({ pathname: '/recipe/[id]', params: { id: meal.recipe_id, meal: meal.id, date: meal.date } })
             : void present('meal', { data: { meal } })
         }
         actions={[

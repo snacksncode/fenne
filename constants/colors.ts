@@ -1,3 +1,5 @@
+import type { MealCategory } from '@/data/recipes';
+
 /** `sheet` is for everything inside a sheet, where the background is a little lighter in the dark mode. */
 const light = {
   background: '#fef7ea',
@@ -173,4 +175,13 @@ export const aisleColors: Record<string, { light: [string, string]; dark: [strin
   higiena: { light: ['#c9e8dc', '#246652'], dark: ['#22463a', '#98dac2'] },
   'dla-zwierzat': { light: ['#e7d8cb', '#6b4c39'], dark: ['#43352b', '#d9bba5'] },
   inne: { light: ['#e3dbd0', '#5d544c'], dark: ['#3f3731', '#cabfb3'] },
+};
+
+/** The tile with the symbol of a time of the day: its background and the symbol. From the same family as the aisles. */
+export const mealColors: Record<MealCategory, { light: [string, string]; dark: [string, string] }> = {
+  breakfast: { light: ['#fae3a4', '#7d5a0c'], dark: ['#55401a', '#f8d578'] },
+  lunch: { light: ['#fad3bd', '#96421a'], dark: ['#58321f', '#fbb48b'] },
+  dinner: { light: ['#d6daf3', '#454f8c'], dark: ['#333a5e', '#bac4f6'] },
+  snack: { light: ['#d2e5c5', '#3a6233'], dark: ['#33482e', '#b5dba6'] },
+  baking: { light: ['#f3d2dd', '#843c5c'], dark: ['#512f3e', '#edb3cb'] },
 };

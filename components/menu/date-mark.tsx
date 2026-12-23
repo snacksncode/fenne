@@ -27,7 +27,7 @@ export function DateMark({ date }: { date: string }) {
       </Text>
       <View style={[styles.number, isToday && styles.today]}>
         <Text
-          variant="date"
+          variant="day"
           color={isToday ? 'onText' : date < today ? 'labelMuted' : 'label'}
           maxFontSizeMultiplier={1.2}
         >
@@ -47,5 +47,5 @@ const useStyles = createStyles((colors) => ({
   // A long name of a day stays whole in a narrow column.
   name: { marginHorizontal: -6 },
   number: { alignSelf: 'stretch', alignItems: 'center' },
-  today: { marginTop: 1, paddingVertical: 2, borderRadius: 9, borderCurve: 'continuous', backgroundColor: colors.text },
+  today: { marginTop: 1, marginHorizontal: -2, paddingTop: 3, paddingBottom: 1, borderRadius: 12, borderCurve: 'continuous', backgroundColor: colors.text },
 }));

@@ -11,6 +11,8 @@ export const type = {
   /** The name of a sheet. */
   title2: { ...bold, fontSize: 22, lineHeight: 26, letterSpacing: -0.3 },
   /** The number of a day in the Menu. */
+  day: { ...bold, fontSize: 28, lineHeight: 30, letterSpacing: -0.5 },
+  /** The number of a step. */
   date: { ...bold, fontSize: 20, lineHeight: 22 },
   /** A name in a row, a button. */
   headline: { ...bold, fontSize: 17, lineHeight: 22 },
@@ -38,13 +40,16 @@ export const inField = <T extends { lineHeight: number }>({ lineHeight: _, ...fo
 export const MARGIN = 20;
 /** From the edge of the screen to the texts, next to marks. */
 export const axis = { list: 60, date: 72 };
-export const rowHeight = { list: 52, home: 48, meal: 62, recipe: 56, empty: 48 };
+export const rowHeight = { list: 52, home: 48, meal: 68, recipe: 56, empty: 56 };
 
 /** The tile of an aisle, a letter, the number of a step, a check. */
 export const MARK = 28;
 export const DATE_MARK = 42;
 /** The photo of a dish in a row. */
 export const PHOTO = { width: 44, height: 44, borderRadius: 11 };
+
+/** The picture of a planned dish: its photo or the tile of the time of the day. */
+export const MEAL_PHOTO = { width: 52, height: 52, borderRadius: 14 };
 
 /** Glass above the content. */
 export const FLOATING_MARGIN = 20;

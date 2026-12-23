@@ -43,6 +43,8 @@ type Props = {
   height?: keyof typeof rowHeight;
   /** At the end: a photo, a switch or a check. */
   trailing?: ReactNode;
+  /** What a picture in the row says, for a screen reader. */
+  spoken?: string;
   /** What a touch does, when the name does not say it. */
   action?: string;
   /** Leads further, so it gets an arrow. */
@@ -83,6 +85,7 @@ function Content({ actions, ...props }: Props & { actions: RowAction[] }) {
     start = leading ? 'list' : undefined,
     height = 'list',
     trailing,
+    spoken,
     action,
     isLink,
     tone,
@@ -94,8 +97,8 @@ function Content({ actions, ...props }: Props & { actions: RowAction[] }) {
   } = props;
   const styles = useStyles();
   const isLargeText = useLargeText();
-  // In the Menu every row is equally high.
-  const lines = isLargeText ? 4 : height === 'meal' ? 1 : 2;
+  // In the Menu every row is equally high, so a second line under the name leaves room for only one line of it.
+  const lines = isLargeText ? 4 : height === 'meal' && detail ? 1 : 2;
   const direct = actions.filter((action) => action.onPress);
   // Not the style of `Pressable`, because the link of the menu can only pass a plain one.
   const [isPressed, setIsPressed] = useState(false);
@@ -112,7 +115,7 @@ function Content({ actions, ...props }: Props & { actions: RowAction[] }) {
       // Stronger than the role of the link that the menu needs.
       role={isChecked === undefined ? (onPress ? 'button' : undefined) : role}
       accessibilityState={{ checked: isChecked, expanded: isExpanded }}
-      accessibilityLabel={[name, value, note, detail, action].filter(Boolean).join(', ')}
+      accessibilityLabel={[name, value, note, detail, spoken, action].filter(Boolean).join(', ')}
       accessibilityActions={direct.map(({ label }) => ({ name: label, label }))}
       onAccessibilityAction={({ nativeEvent }) =>
         direct.find(({ label }) => label === nativeEvent.actionName)?.onPress?.()
