@@ -31,6 +31,7 @@ jest.mock('@/components/native/text', () => ({ Text: 'Text' }));
 jest.mock('@/components/native/touch', () => ({ Touch: 'Touch' }));
 jest.mock('@/components/native/system-icon', () => ({ SystemIcon: 'SystemIcon' }));
 jest.mock('@/components/native/aisle-tile', () => ({ AisleTile: 'AisleTile' }));
+jest.mock('@/components/native/empty-tile', () => ({ EmptyTile: 'EmptyTile', DoneTile: 'DoneTile' }));
 jest.mock('@/lib/sheet-context', () => ({ useSheets: () => ({ present: jest.fn() }) }));
 
 const flour = { id: 1, label: null, quantity: 200, unit: 'g', product: { id: 5, name: 'Mąka', aisle: 'sypkie' } };

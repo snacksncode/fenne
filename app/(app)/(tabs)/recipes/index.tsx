@@ -95,9 +95,11 @@ export default function RecipesScreen() {
             )}
             ListEmptyComponent={
               hasNothing ? (
-                <Empty text={t('empty')} detail={t('empty_detail')} />
+                <Empty symbol="recipe" text={t('empty')} detail={t('empty_detail')} />
               ) : (
                 <Empty
+                  symbol="recipe"
+                  isQuiet
                   text={t(filter.value === 'home' ? 'empty_home' : 'empty_filter')}
                   action={{ label: t('show_all'), onPress: () => setChosen('all') }}
                 />

@@ -73,7 +73,7 @@ export default function ShoppingScreen() {
       )}
       {isNoMeals && (
         <Empty
-          symbol={planned === 'later' ? 'calendar' : undefined}
+          symbol="calendar"
           text={t(planned === 'later' ? 'no_meals' : 'nothing_planned')}
           detail={planned === 'later' ? undefined : t('nothing_planned_more')}
           action={{ label: t('common:tabs.menu'), onPress: () => router.dismissTo('/') }}

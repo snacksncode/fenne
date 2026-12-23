@@ -56,6 +56,7 @@ export default function RecipeScreen() {
       <Page title={t('recipe')}>
         <Empty
           symbol="recipe"
+          isQuiet
           text={t('gone')}
           action={{
             label: t('bring_back'),

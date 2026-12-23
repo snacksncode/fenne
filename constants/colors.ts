@@ -50,6 +50,12 @@ const light = {
   knobOn: '#fffaf0',
   good: '#2e6b34',
   destructive: '#a32a2a',
+  /** The large tile of an empty screen and its symbol: nothing yet, everything done (with `good`), nothing fits. */
+  newTile: '#fbdcc0',
+  newSymbol: '#b9520f',
+  doneTile: '#d3e6c8',
+  quietTile: '#f3e4ca',
+  quietSymbol: '#8a7460',
   /** What tints the glass above the content. */
   glass: '#fffdf9e6',
   /** The tabs that are not chosen, and what the chosen one stands on. */
@@ -98,6 +104,11 @@ const dark: Colors = {
   knobOn: '#33261d',
   good: '#9fd496',
   destructive: '#ffb0a3',
+  newTile: '#55331c',
+  newSymbol: '#ffab6e',
+  doneTile: '#2f4a2e',
+  quietTile: '#46372c',
+  quietSymbol: '#b49c87',
   glass: '#3f3025e0',
   tabQuiet: '#b49c87',
   tabChosen: '#5c493b',

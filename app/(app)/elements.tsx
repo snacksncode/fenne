@@ -5,6 +5,7 @@ import { AmountDial } from '@/components/native/amount-dial';
 import { Button } from '@/components/native/button';
 import { Calendar } from '@/components/native/calendar';
 import { Check } from '@/components/native/check';
+import { DoneTile, EmptyTile } from '@/components/native/empty-tile';
 import { ErrorLine } from '@/components/native/error-line';
 import { Field } from '@/components/native/field';
 import { Page } from '@/components/native/page';
@@ -34,6 +35,7 @@ const actions: RowAction[] = [
 const broken = Object.assign(new ApiError(500, {}), { requestId: 'ab12cd34-0000' });
 const lost = new Error('Network request failed');
 const wait = () => new Promise((resolve) => setTimeout(resolve, 1500));
+const tiles = { flexDirection: 'row', flexWrap: 'wrap', gap: 20, marginHorizontal: INSET, marginTop: 8 } as const;
 const LONG = 'Makaron pełnoziarnisty świderki z mąki orkiszowej z upraw ekologicznych bez dodatku soli';
 const WORD = 'Konstantynopolitańczykowianeczkowatościowy';
 const sizes = ['250 g', '500 g', '1 kg'].map((label) => ({ value: label, label }));
@@ -167,7 +169,26 @@ export default function ElementsScreen() {
       <SkeletonRows count={2} hasDetail />
       <Failed isSmall error={broken} what="Nie udało się wczytać historii." onRetry={wait} />
       <Failed error={lost} what="Nie udało się wczytać przepisów." onRetry={wait} />
-      <Empty text="Nie ma jeszcze przepisów" detail="Dodaj pierwszy, a potem wybierzesz go do Menu." />
+      <SectionHeader title="Jeszcze pusto" />
+      <View style={tiles}>
+        {(['list', 'home', 'recipe', 'calendar', 'product', 'history'] as const).map((symbol) => (
+          <EmptyTile key={symbol} symbol={symbol} tone="new" />
+        ))}
+      </View>
+      <SectionHeader title="Zrobione" />
+      <View style={tiles}>
+        <DoneTile symbol="list" />
+        <DoneTile symbol="home" />
+      </View>
+      <SectionHeader title="Nie pasuje, zniknęło, błąd" />
+      <View style={tiles}>
+        {(['search', 'freeze', 'reminder', 'product', 'warning', 'offline'] as const).map((symbol) => (
+          <EmptyTile key={symbol} symbol={symbol} tone="quiet" />
+        ))}
+      </View>
+      <Empty isDone symbol="list" text="Wszystko kupione" detail="To, co odhaczyliście, jest już w domu." action={{ label: 'Wyczyść kupione', onPress: () => {} }} />
+      <Empty isQuiet symbol="freeze" text="Nic nie jest zamrożone" action={{ label: 'Pokaż wszystko', onPress: () => {} }} />
+      <Empty symbol="recipe" text="Nie ma jeszcze przepisów" detail="Dodaj pierwszy, a potem wybierzesz go do Menu." />
       <Empty symbol="search" text="Nic nie pasuje do „papryczki”" action={{ label: 'Wyczyść', onPress: () => {} }} />
       <Empty symbol="list" text="Pusta Lista" action={{ label: 'Dodaj', onPress: () => {} }} />
       {Object.keys(aisleColors).map((id) => (

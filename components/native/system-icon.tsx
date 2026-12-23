@@ -129,19 +129,20 @@ type Props = {
   /** A color that is not one of the names, e.g. of an aisle. */
   tint?: string;
   weight?: SymbolWeight;
+  strokeWidth?: number;
   /** In a circle, which does not grow with the text. */
   isFixed?: boolean;
 };
 
 /** Only a picture, as large as the text around it. */
-export function SystemIcon({ of, size = 20, color = 'label', tint, weight = 'regular', isFixed }: Props) {
+export function SystemIcon({ of, size = 20, color = 'label', tint, weight = 'regular', strokeWidth = 2, isFixed }: Props) {
   const colors = useColors();
   const { fontScale } = useWindowDimensions();
   const scaled = isFixed ? size : Math.round(size * Math.min(Math.max(fontScale, 1), 1.6));
   const tintColor = tint ?? colors[color];
   if (typeof of === 'string') {
     const Drawn = icons[of].drawn;
-    return <Drawn size={scaled} color={tintColor} strokeWidth={2} />;
+    return <Drawn size={scaled} color={tintColor} strokeWidth={strokeWidth} />;
   }
   return (
     <SymbolView

@@ -123,15 +123,15 @@ export default function ListScreen() {
             }
             ListEmptyComponent={
               hasShopped ? (
-                <Empty text={t('list:all_bought')} detail={t('list:all_bought_detail')} />
+                <Empty isDone symbol="list" text={t('list:all_bought')} detail={t('list:all_bought_detail')} />
               ) : (
-                <Empty text={t('list:empty')} detail={t('list:empty_detail')} />
+                <Empty symbol="list" text={t('list:empty')} detail={t('list:empty_detail')} />
               )
             }
             ListFooterComponent={
               <>
                 {bought > 0 && bought === rows.length && (
-                  <Empty isAfterList text={t('list:done')} detail={t('list:done_detail')} action={clearBought} />
+                  <Empty isDone isAfterList symbol="list" text={t('list:done')} detail={t('list:done_detail')} action={clearBought} />
                 )}
                 {bought > 0 && bought < rows.length && (
                   <View style={styles.clear}>

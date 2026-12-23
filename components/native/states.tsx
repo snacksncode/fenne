@@ -3,7 +3,8 @@ import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Clipboard, Image, useWindowDimensions, View } from 'react-native';
 import { Button } from '@/components/native/button';
-import { SystemIcon, type IconName } from '@/components/native/system-icon';
+import { DoneTile, EmptyTile } from '@/components/native/empty-tile';
+import type { IconName } from '@/components/native/system-icon';
 import { Text } from '@/components/native/text';
 import { Touch } from '@/components/native/touch';
 import { MARGIN } from '@/constants/design';
@@ -15,24 +16,28 @@ import { ApiError } from '@/lib/errors';
 import { haptics } from '@/lib/haptics';
 
 type EmptyProps = {
-  /** Without it the fox is there: only where there is really nothing yet, or where everything is done. */
-  symbol?: IconName;
+  /** The one of the screen, e.g. `recipe`, or of its filter. */
+  symbol: IconName;
   text: string;
   /** One sentence: what will be here and where it comes from. */
   detail?: string;
   /** Never what the plus of the page already does. */
   action?: { label: string; onPress: () => void };
+  /** Everything is bought or already at home. */
+  isDone?: boolean;
+  /** An empty filter or something that is gone, and not a place that waits for its first thing. */
+  isQuiet?: boolean;
   /** After a list, so right under it instead of in the middle of the free space. */
   isAfterList?: boolean;
 };
 
 /** Nothing here yet, or nothing fits. */
-export function Empty({ symbol, text, detail, action, isAfterList }: EmptyProps) {
+export function Empty({ symbol, text, detail, action, isDone, isQuiet = symbol === 'search', isAfterList }: EmptyProps) {
   const styles = useStyles();
   const { height } = useWindowDimensions();
   return (
-    <View style={[styles.container, { paddingTop: height * (isAfterList ? 0.13 : symbol ? 0.18 : 0.23) }]}>
-      {symbol ? <SystemIcon of={symbol} size={40} color="labelFaint" /> : <Fox />}
+    <View style={[styles.container, { paddingTop: height * (isAfterList ? 0.13 : TOP) }]}>
+      {isDone ? <DoneTile symbol={symbol} /> : <EmptyTile symbol={symbol} tone={isQuiet ? 'quiet' : 'new'} />}
       <View style={styles.words}>
         <Text variant="title2" style={styles.text}>
           {text}
@@ -48,7 +53,7 @@ export function Empty({ symbol, text, detail, action, isAfterList }: EmptyProps)
   );
 }
 
-/** The fox from the logo. Only at the start, on an empty screen and at the end of the shopping. */
+/** The fox from the logo. Only at the start. */
 export const Fox = ({ width = 148 }: { width?: number }) => (
   <Image
     source={require('@/assets/images/fox.png')}
@@ -130,9 +135,9 @@ export function Failed({ error, what, onRetry, isSmall }: FailedProps) {
   return (
     <View
       accessibilityLiveRegion="polite"
-      style={isSmall ? styles.small : [styles.container, { paddingTop: height * 0.18 }]}
+      style={isSmall ? styles.small : [styles.container, { paddingTop: height * TOP }]}
     >
-      <SystemIcon of={isOffline ? 'offline' : 'warning'} size={isSmall ? 24 : 40} color="labelFaint" />
+      <EmptyTile symbol={isOffline ? 'offline' : 'warning'} tone="quiet" size={isSmall ? 48 : undefined} />
       <View style={styles.words}>
         <Text variant={isSmall ? 'headline' : 'title2'} style={styles.text}>
           {what}
@@ -172,6 +177,8 @@ function ErrorNumber({ children }: { children: string }) {
   );
 }
 
+/** Of the screen, the same everywhere. */
+const TOP = 0.2;
 const NO_CONNECTION = new Error('No connection');
 const numberStyle = { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6 } as const;
 const useStyles = createStyles(() => ({

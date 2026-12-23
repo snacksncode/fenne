@@ -114,7 +114,11 @@ export function BuyPage({ shopping, isFirst = false, onSaving }: Props) {
             }
             ListHeaderComponent={<PageTitle>{t('buy')}</PageTitle>}
             ListEmptyComponent={
-              <Empty text={t(planned !== 'here' ? 'nothing_to_buy' : isOnList ? 'all_on_list' : 'all_at_home')} />
+              <Empty
+                symbol={planned !== 'here' ? 'calendar' : isOnList ? 'list' : 'home'}
+                isDone={planned === 'here'}
+                text={t(planned !== 'here' ? 'nothing_to_buy' : isOnList ? 'all_on_list' : 'all_at_home')}
+              />
             }
           />
         ) : (

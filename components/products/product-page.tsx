@@ -64,13 +64,15 @@ function Gone({ id, above }: { id: number; above: number }) {
   if (kept === undefined) return <Pending query={query} what={t('not_loaded')} />;
   return kept ? (
     <Empty
-      symbol="gone"
+      symbol="product"
+      isQuiet
       text={t('merge_done', { name: kept.name.trim() })}
       action={{ label: t('open_kept'), onPress: () => goToKept(kept.id, above) }}
     />
   ) : (
     <Empty
-      symbol="gone"
+      symbol="product"
+      isQuiet
       text={t('gone')}
       action={{
         label: t('bring_back'),

@@ -122,9 +122,9 @@ export default function HomeScreen() {
             isWaiting ? (
               <Pending query={home.data ? catalog : home} what={t('not_loaded')} skeleton={<HomeSkeleton />} />
             ) : filter !== 'all' ? (
-              <Empty text={t(`none_${filter}`)} action={{ label: t('show_all'), onPress: () => setFilter('all') }} />
+              <Empty isQuiet symbol={SYMBOLS[filter]} text={t(`none_${filter}`)} action={{ label: t('show_all'), onPress: () => setFilter('all') }} />
             ) : (
-              <Empty text={t('empty')} detail={t('empty_detail')} />
+              <Empty symbol="home" text={t('empty')} detail={t('empty_detail')} />
             )
           }
         />

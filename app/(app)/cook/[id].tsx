@@ -46,7 +46,7 @@ export default function CookScreen() {
           skeleton={<SkeletonRows start="tile" height="meal" hasDetail count={4} />}
         />
       ) : (
-        <Empty symbol="recipe" text={t('gone')} />
+        <Empty isQuiet symbol="recipe" text={t('gone')} />
       )}
     </Page>
   );

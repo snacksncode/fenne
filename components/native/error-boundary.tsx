@@ -51,7 +51,7 @@ function CrashScreen({ onRetry }: { onRetry: () => void }) {
   const styles = useStyles();
   return (
     <View style={styles.screen}>
-      <Empty symbol="warning" text={t('crashed')} action={{ label: t('try_again'), onPress: onRetry }} />
+      <Empty isQuiet symbol="warning" text={t('crashed')} action={{ label: t('try_again'), onPress: onRetry }} />
     </View>
   );
 }

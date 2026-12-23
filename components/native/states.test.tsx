@@ -7,7 +7,7 @@ let mockIsOnline = true;
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string | string[]) => [key].flat()[0] }) }));
 jest.mock('@/hooks/use-is-online', () => ({ useIsOnline: () => mockIsOnline }));
 jest.mock('@/components/native/button', () => ({ Button: 'Button' }));
-jest.mock('@/components/native/system-icon', () => ({ SystemIcon: 'SystemIcon' }));
+jest.mock('@/components/native/empty-tile', () => ({ EmptyTile: 'EmptyTile', DoneTile: 'DoneTile' }));
 jest.mock('@/components/native/text', () => ({ Text: 'Text' }));
 jest.mock('@/components/native/touch', () => ({ Touch: 'Touch' }));
 jest.mock('@/lib/haptics', () => ({ haptics: {} }));
