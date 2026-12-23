@@ -3,7 +3,7 @@ import { Image, Platform, Pressable, StyleSheet, useColorScheme, View, type Imag
 import { useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller';
 import Animated, { useAnimatedStyle, useReducedMotion } from 'react-native-reanimated';
 import { Text } from '@/components/native/text';
-import { Glass } from '@/components/ui/glass';
+import { Glass } from '@/components/native/glass';
 import { FLOATING_MARGIN, TAB_BAR_HEIGHT } from '@/constants/design';
 import { createStyles } from '@/hooks/use-styles';
 

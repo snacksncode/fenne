@@ -1,7 +1,7 @@
 import { ActivityIndicator, View } from 'react-native';
 import { SystemIcon, type IconName } from '@/components/native/system-icon';
 import { Touch } from '@/components/native/touch';
-import { Glass } from '@/components/ui/glass';
+import { Glass } from '@/components/native/glass';
 import { createStyles, useColors } from '@/hooks/use-styles';
 import { haptics } from '@/lib/haptics';
 

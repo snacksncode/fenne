@@ -20,8 +20,8 @@ jest.mock('@/hooks/use-notifications', () => ({
   useNotificationPermission: () => ({ data: mockPermission }),
   useAllowNotifications: () => mockAllow,
 }));
-jest.mock('@/components/ui/glass', () => ({ Glass: 'Glass' }));
-jest.mock('@/components/ui/text', () => ({ Text: 'Text' }));
+jest.mock('@/components/native/glass', () => ({ Glass: 'Glass' }));
+jest.mock('@/components/native/text', () => ({ Text: 'Text' }));
 jest.mock('@/components/native/touch', () => ({ Touch: 'Touch' }));
 
 beforeEach(() => {

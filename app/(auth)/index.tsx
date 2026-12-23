@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/components/native/button';
 import { Fox } from '@/components/native/states';
 import { Text } from '@/components/native/text';
-import { MessageBar } from '@/components/ui/message-bar';
+import { MessageBar } from '@/components/native/message-bar';
 import { MARGIN, type } from '@/constants/design';
 import { useSession } from '@/contexts/session';
 import { useStart } from '@/data/account';

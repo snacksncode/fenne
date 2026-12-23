@@ -12,7 +12,7 @@ import { useEffect, useMemo } from 'react';
 import { AppState, useColorScheme } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
-import { ErrorBoundary } from '@/components/ui/error-boundary';
+import { ErrorBoundary } from '@/components/native/error-boundary';
 import { useSession } from '@/contexts/session';
 import { useEnsureTimezone } from '@/data/account';
 import { keys } from '@/data/keys';

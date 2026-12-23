@@ -1,8 +1,7 @@
 import { Component, type ReactNode } from 'react';
-import { TriangleAlert } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import { Empty } from '@/components/ui/states';
+import { Empty } from '@/components/native/states';
 import { createStyles } from '@/hooks/use-styles';
 import { queryClient } from '@/query-client';
 
@@ -34,11 +33,11 @@ function CrashScreen({ onRetry }: { onRetry: () => void }) {
   const styles = useStyles();
   return (
     <View style={styles.screen}>
-      <Empty icon={TriangleAlert} text={t('crashed')} action={{ label: t('try_again'), onPress: onRetry }} />
+      <Empty symbol="warning" text={t('crashed')} action={{ label: t('try_again'), onPress: onRetry }} />
     </View>
   );
 }
 
 const useStyles = createStyles((colors) => ({
-  screen: { flex: 1, justifyContent: 'center', backgroundColor: colors.background },
+  screen: { flex: 1, backgroundColor: colors.page },
 }));

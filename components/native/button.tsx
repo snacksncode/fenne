@@ -2,7 +2,7 @@ import { ActivityIndicator, StyleSheet, View, type StyleProp, type ViewStyle } f
 import { SystemIcon, type IconName } from '@/components/native/system-icon';
 import { Text } from '@/components/native/text';
 import { Touch } from '@/components/native/touch';
-import { Glass } from '@/components/ui/glass';
+import { Glass } from '@/components/native/glass';
 import { BAR_HEIGHT } from '@/constants/design';
 import { createStyles, useColors } from '@/hooks/use-styles';
 import { haptics } from '@/lib/haptics';

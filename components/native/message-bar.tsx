@@ -10,7 +10,7 @@ import { useFailedChange } from '@/lib/changes';
 import { haptics } from '@/lib/haptics';
 import { hideMessage, showError, useMessage } from '@/lib/message';
 
-/** What `showMessage` said, with "Cofnij". `Screen` and `Sheet` have it already. */
+/** What `showMessage` said, with "Cofnij". `Page` and `Sheet` have it already. */
 export function MessageBar() {
   const { t } = useTranslation();
   const message = useMessage();

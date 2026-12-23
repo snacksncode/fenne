@@ -7,7 +7,7 @@ import { Edge, Fade, KeyboardBack } from '@/components/native/fade';
 import { Found } from '@/components/native/found';
 import { SearchField } from '@/components/native/search-field';
 import { SheetHeader } from '@/components/native/sheet-header';
-import { MessageBar } from '@/components/ui/message-bar';
+import { MessageBar } from '@/components/native/message-bar';
 import { BAR_GAP, FLOATING_MARGIN } from '@/constants/design';
 import { createStyles } from '@/hooks/use-styles';
 

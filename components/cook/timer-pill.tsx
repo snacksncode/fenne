@@ -4,7 +4,7 @@ import { Pressable, View } from 'react-native';
 import { Mark } from '@/components/native/mark';
 import { SystemIcon } from '@/components/native/system-icon';
 import { Text } from '@/components/native/text';
-import { Glass } from '@/components/ui/glass';
+import { Glass } from '@/components/native/glass';
 import type { CookingTimer } from '@/data/cooking';
 import { formatCountdown } from '@/date-tools';
 import { createStyles, useColors } from '@/hooks/use-styles';

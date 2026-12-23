@@ -5,7 +5,7 @@ import { EnrichedTextInput, type EnrichedTextInputInstance, type OnChangeStateEv
 import { KeyboardStickyView } from 'react-native-keyboard-controller';
 import { SystemIcon } from '@/components/native/system-icon';
 import { useNotesStyle } from '@/components/recipes/use-notes-style';
-import { Glass } from '@/components/ui/glass';
+import { Glass } from '@/components/native/glass';
 import { MARGIN } from '@/constants/design';
 import { createStyles, useColors } from '@/hooks/use-styles';
 import { haptics } from '@/lib/haptics';

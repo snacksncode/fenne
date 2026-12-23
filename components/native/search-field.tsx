@@ -2,7 +2,7 @@ import type { ComponentProps, Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, TextInput, type StyleProp, type TextInputInstance, type ViewStyle } from 'react-native';
 import { SystemIcon, type IconName } from '@/components/native/system-icon';
-import { Glass } from '@/components/ui/glass';
+import { Glass } from '@/components/native/glass';
 import { BAR_HEIGHT, inField, type } from '@/constants/design';
 import { createStyles, useColors } from '@/hooks/use-styles';
 

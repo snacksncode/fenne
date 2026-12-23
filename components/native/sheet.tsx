@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from
 import { ScrollView, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SheetHeader } from '@/components/native/sheet-header';
-import { MessageBar } from '@/components/ui/message-bar';
+import { MessageBar } from '@/components/native/message-bar';
 import { MARGIN } from '@/constants/design';
 import { useKeyboardOpen } from '@/hooks/use-keyboard-open';
 import { createStyles, SurfaceContext, useColors } from '@/hooks/use-styles';

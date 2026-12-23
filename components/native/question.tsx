@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { ScrollView, View } from 'react-native';
 import { Text } from '@/components/native/text';
 import { Touch } from '@/components/native/touch';
-import { Glass } from '@/components/ui/glass';
+import { Glass } from '@/components/native/glass';
 import { createStyles, SurfaceContext } from '@/hooks/use-styles';
 import { haptics } from '@/lib/haptics';
 

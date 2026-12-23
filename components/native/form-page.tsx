@@ -7,7 +7,7 @@ import type { PageButton } from '@/components/native/page';
 import { KeyboardBack } from '@/components/native/fade';
 import { INSET } from '@/components/native/section';
 import { SheetHeader } from '@/components/native/sheet-header';
-import { MessageBar } from '@/components/ui/message-bar';
+import { MessageBar } from '@/components/native/message-bar';
 import { createStyles } from '@/hooks/use-styles';
 
 type Props = {
