@@ -64,12 +64,15 @@ export function ConversionSheet({ data: { product, conversion } }: SheetProps<'p
         error={error}
       />
       <Section>
-        {!conversion && <Row name={t('measure')} value={measureName(measure)} isLink onPress={() => void chooseMeasure()} />}
+        {!conversion && <Row name={t('measure')} value={measureName(measure)} isLink onPress={measures.length ? () => void chooseMeasure() : undefined} />}
         <Field
           label={t('home:amount')}
           accessibilityLabel={measureName(measure)}
           value={left}
-          onChangeText={setLeft}
+          onChangeText={(next) => {
+            setLeft(next);
+            setError(null);
+          }}
           keyboardType="decimal-pad"
           selectTextOnFocus
         />

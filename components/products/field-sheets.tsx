@@ -6,6 +6,7 @@ import { Field } from '@/components/native/field';
 import { Section } from '@/components/native/section';
 import { Sheet } from '@/components/native/sheet';
 import { useSaveAndClose, useSaveProduct } from '@/components/products/use-changes';
+import { useAmounts } from '@/components/products/amounts';
 import type { SheetProps } from '@/lib/sheet-context';
 
 export function NameSheet({ data: { product } }: SheetProps<'product-name'>) {
@@ -31,7 +32,10 @@ export function NameSheet({ data: { product } }: SheetProps<'product-name'>) {
         <Field
           accessibilityLabel={t('name')}
           value={name}
-          onChangeText={setName}
+          onChangeText={(next) => {
+            setName(next);
+            setError(null);
+          }}
           onSubmitEditing={submit}
           returnKeyType="done"
           clearButtonMode="while-editing"
@@ -50,6 +54,7 @@ export function PackSheet({ data: { product } }: SheetProps<'product-pack'>) {
   const { run, error, setError, isSaving } = useSaveAndClose();
   const [unit, setUnit] = useState(product.unit);
   const [size, setSize] = useState(product.pack_size);
+  const { measure } = useAmounts();
   const units = (['g', 'ml', 'szt.'] as const).map((value) => ({
     value,
     label: value === 'szt.' ? t('pieces') : value,
@@ -73,7 +78,7 @@ export function PackSheet({ data: { product } }: SheetProps<'product-pack'>) {
         autoFocus
         label={t('pack')}
         value={size}
-        unit={unit === 'szt.' ? t('pieces') : unit}
+        unit={measure(size || 0, unit)}
         onChange={setSize}
         onType={(next) => {
           setSize(next);
@@ -111,7 +116,7 @@ export function ShelfSheet({ data: { product } }: SheetProps<'product-shelf'>) {
         autoFocus
         label={t('shelf_other')}
         value={days}
-        unit={t('days')}
+        unit={t('days', { count: days || 0 })}
         onChange={setDays}
         onType={(next) => {
           setDays(next);
