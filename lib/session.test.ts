@@ -46,7 +46,7 @@ it('settles simultaneous unauthorized requests and clears both secure and query 
   await session.hydrateSession();
   const { queryClient, asyncStoragePersister } = jest.requireMock('@/query-client');
   queryClient.setQueryData(['groceries'], ['old family']);
-  jest.mocked(fetch).mockResolvedValue({ status: 401, ok: false, headers: new Headers(), json: async () => ({}) } as Response);
+  jest.mocked(fetch).mockResolvedValue({ status: 401, ok: false, headers: new Headers(), json: async () => ({ status: 'error', errors: { base: ['unauthorized'] } }) } as Response);
   const results = await Promise.allSettled([transport.api.get('/products'), transport.api.get('/pantry_entries')]);
   expect(results.every(({ status }) => status === 'rejected')).toBe(true);
   expect(session.getSession().token).toBeNull();

@@ -53,6 +53,19 @@ it('ends the session after a 401', async () => {
   expect(expireSession).toHaveBeenCalledWith('token');
 });
 
+it.each([
+  ['a page', '<html>Hotel sign-in</html>'],
+  ['its own JSON', '{"error":"login required"}'],
+])('stays signed in when a 401 comes from somebody else with %s', async (_name, body) => {
+  jest.mocked(expireSession).mockClear();
+  respond(answer(401, body));
+  const error = await failure(api.get('/me'));
+  expect(expireSession).not.toHaveBeenCalled();
+  expect(error).not.toBeInstanceOf(ApiError);
+  // A waiting change is sent again later.
+  expect(isFinalError(error)).toBe(false);
+});
+
 it('keeps the catalogue when the server has the same one', async () => {
   const client = new QueryClient();
   respond(answer(200, '{"status":"success","data":{"wersja":1}}', 'W/"a"'), answer(304, null));
