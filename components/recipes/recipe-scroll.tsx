@@ -59,12 +59,13 @@ export function RecipeScroll({
   const hasButtons = hasPhoto && Platform.OS === 'ios';
   const above = hasPhoto ? photoHeight - EDGE : 0;
   const bar = Platform.OS === 'ios' ? insets.top + BAR : 0;
-  // The clock and the battery are over the photo.
-  const [isUnderStatus, setIsUnderStatus] = useState(hasPhoto);
+  // Up to here the clock and the battery are over the photo. The photo of a new recipe comes a moment after it, and only
+  // scrolling asks this again, so it does not depend on the photo.
+  const [isAtPhoto, setIsAtPhoto] = useState(true);
   useAnimatedReaction(
-    () => offset.get() < above - insets.top / 2,
-    (isUnder, wasUnder) => {
-      if (hasPhoto && isUnder !== wasUnder) scheduleOnRN(setIsUnderStatus, isUnder);
+    () => offset.get() < photoHeight - EDGE - insets.top / 2,
+    (isAt, wasAt) => {
+      if (isAt !== wasAt) scheduleOnRN(setIsAtPhoto, isAt);
     }
   );
   return (
@@ -91,7 +92,7 @@ export function RecipeScroll({
           </Stack.Toolbar>
         </>
       )}
-      {(isFocused || isUnderCard) && isUnderStatus && <StatusBar style="light" />}
+      {hasPhoto && (isFocused || isUnderCard) && isAtPhoto && <StatusBar style="light" />}
       <Animated.ScrollView {...scroll} ref={list} {...(hasPhoto && { contentInsetAdjustmentBehavior: 'never' })}>
         {hasPhoto && (
           <>
