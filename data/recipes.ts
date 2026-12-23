@@ -3,7 +3,6 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { keys, refresh, type Resource } from '@/data/keys';
 import { api, getBaseUrl } from '@/lib/api';
-import { createOnce } from '@/lib/create-once';
 import { getSession } from '@/lib/session';
 
 export type MealCategory = 'breakfast' | 'lunch' | 'dinner' | 'snack' | 'baking';
@@ -39,7 +38,7 @@ export type IngredientInput = ({ product_id: number } | { name: string }) & {
   unit?: string | null;
 };
 
-/** `ingredients` replace the whole list, in this order. */
+/** `ingredients` replace the whole list, in this order. When a recipe is changed, only the given fields are. */
 export type RecipeInput = Partial<Omit<RecipeDTO, 'id' | 'name' | 'photo_id' | 'ingredients'>> & {
   name: string;
   ingredients?: IngredientInput[];
@@ -90,8 +89,9 @@ const useRecipeChange = <Variables, Result>(
   return useMutation({ mutationFn: send, onSuccess: () => refresh(client, 'recipes', ...changes) });
 };
 
+/** Sent again with the same `request_id`, it stays one recipe. The draft keeps the id, also when the app is closed. */
 export const useCreateRecipe = () =>
-  useRecipeChange((recipe: RecipeInput) => createOnce<RecipeDTO>('/recipes', recipe), 'products');
+  useRecipeChange((recipe: RecipeInput & { request_id?: string }) => api.post<RecipeDTO>('/recipes', recipe), 'products');
 
 export const useUpdateRecipe = () =>
   useRecipeChange(

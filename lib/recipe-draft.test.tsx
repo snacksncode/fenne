@@ -3,7 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect } from 'react';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import type { ImportedRecipeDTO } from '@/data/recipes';
-import { draftFromImport, recipeInput, useRecipeDraft, type RecipeDraft } from './recipe-draft';
+import { changedFields, draftByHand, draftFromImport, draftOnTopOf, recipeInput, useRecipeDraft, type RecipeDraft } from './recipe-draft';
 
 const mockPerson = { me: 1, household: 10 };
 jest.mock('@/data/account', () => ({
@@ -82,4 +82,34 @@ it('becomes what the server takes, also when it was imported', () => {
       { product_id: 5, label: null, quantity: 2, unit: 'szt.' },
     ],
   });
+});
+
+describe('changes of a saved recipe', () => {
+  const base: RecipeDraft = {
+    name: 'Leczo', effort: 'normal', notes: '<p>Podsmaż.</p>', reminder_text: null, meal_types: ['dinner'],
+    ingredients: [{ product_id: 5, name: 'Papryka', label: null, quantity: 4, unit: 'szt.' }],
+  };
+
+  it('are only the fields that are different', () => {
+    const same = { ...base, name: ' Leczo ', reminder_text: ' ', ingredients: [{ ...base.ingredients[0], name: 'papryka' }] };
+    expect(changedFields(recipeInput(base), recipeInput(same))).toEqual({});
+    expect(changedFields(recipeInput(base), recipeInput({ ...base, notes: '<p></p>' }))).toEqual({ notes: null });
+  });
+
+  it('go on top of what somebody else has saved since the draft was left', () => {
+    const now: RecipeDraft = { ...base, name: 'Leczo babci', effort: 'long' };
+    const left: RecipeDraft = { ...base, base, effort: 'quick', photo: 'file://a.jpg' };
+    expect(draftOnTopOf(now, left)).toEqual({ ...now, effort: 'quick', photo: 'file://a.jpg' });
+  });
+});
+
+it('keeps a pasted text or a link for writing by hand', () => {
+  expect(draftByHand({ url: 'https://example.com/leczo' }, 'Leczo')).toEqual({ name: 'Leczo', ingredients: [], source_url: 'https://example.com/leczo' });
+  expect(draftByHand({ text: 'Leczo\n\n4 papryki <duże>' })).toEqual({ name: '', ingredients: [], notes: '<p>Leczo</p><p>4 papryki &lt;duże&gt;</p>' });
+});
+
+it('does not stop on a broken draft', async () => {
+  await AsyncStorage.setItem('fenne-v2-recipe-draft-1-10-new', '{');
+  await reopen();
+  expect(screen.saved).toBeNull();
 });
