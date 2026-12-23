@@ -2,7 +2,7 @@ import { use, useContext, useEffect, useImperativeHandle, useRef, type Component
 import { TextInput, View, type TextInputInstance } from 'react-native';
 import { INSET, PlaceContext, RowFrame } from '@/components/native/section';
 import { Text } from '@/components/native/text';
-import { CARD_RADIUS, MARGIN, rowHeight, type } from '@/constants/design';
+import { CARD_RADIUS, MARGIN, rowHeight, inField, type } from '@/constants/design';
 import { createStyles, SurfaceContext, useColors } from '@/hooks/use-styles';
 import { SheetPresentedContext } from '@/lib/sheet-context';
 
@@ -63,7 +63,6 @@ export function Field({ label, suffix, error, isOpen, ref, autoFocus, ...props }
   return <RowFrame>{field}</RowFrame>;
 }
 
-const { lineHeight: _, ...font } = type.body;
 const useStyles = createStyles((colors) => ({
   box: { marginHorizontal: MARGIN, borderRadius: CARD_RADIUS, borderCurve: 'continuous', overflow: 'hidden' },
   apart: { marginBottom: 8 },
@@ -76,7 +75,7 @@ const useStyles = createStyles((colors) => ({
     backgroundColor: colors.cell,
   },
   inBox: { paddingHorizontal: 16, backgroundColor: colors.control },
-  input: { ...font, flex: 1, minHeight: rowHeight.list, paddingVertical: 12, color: colors.label },
+  input: { ...inField(type.body), flex: 1, minHeight: rowHeight.list, paddingVertical: 12, color: colors.label },
   right: { textAlign: 'right' },
   error: { paddingBottom: 10, paddingHorizontal: INSET, backgroundColor: colors.cell },
 }));

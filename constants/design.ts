@@ -24,6 +24,16 @@ export const type = {
   footnote: { ...medium, fontSize: 13, lineHeight: 17 },
 };
 
+/**
+ * The same letters in a field. A line height would move them. iOS uses the fields of closed screens again, and there what
+ * a placeholder does not set stays from the previous one, also the line height.
+ */
+export const inField = <T extends { lineHeight: number }>({ lineHeight: _, ...font }: T) => ({
+  letterSpacing: 0,
+  textAlign: 'auto' as const,
+  ...font,
+});
+
 /** From the edge of the screen to the marks. */
 export const MARGIN = 20;
 /** From the edge of the screen to the texts, next to marks. */

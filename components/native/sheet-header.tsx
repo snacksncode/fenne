@@ -4,7 +4,7 @@ import { Platform, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RoundButton } from '@/components/native/round-button';
 import { MOST, Text } from '@/components/native/text';
-import { MARGIN, type } from '@/constants/design';
+import { MARGIN, inField, type } from '@/constants/design';
 import { createStyles, useColors } from '@/hooks/use-styles';
 import { useSheetsIdle } from '@/lib/sheet-context';
 
@@ -75,7 +75,6 @@ function Grabber() {
 }
 
 const BUTTON = 40;
-const { lineHeight: _, ...font } = type.title2;
 const useStyles = createStyles((colors) => ({
   header: {
     flexDirection: 'row',
@@ -96,5 +95,5 @@ const useStyles = createStyles((colors) => ({
     opacity: 0.6,
   },
   title: { flex: 1 },
-  input: { ...font, minHeight: 44, padding: 0, color: colors.label },
+  input: { ...inField(type.title2), minHeight: 44, padding: 0, color: colors.label },
 }));

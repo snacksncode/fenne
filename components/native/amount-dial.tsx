@@ -5,7 +5,7 @@ import { SystemIcon } from '@/components/native/system-icon';
 import { Text } from '@/components/native/text';
 import { Touch } from '@/components/native/touch';
 import { amountText, parseAmount } from '@/components/products/amounts';
-import { MARGIN, type } from '@/constants/design';
+import { MARGIN, inField, type } from '@/constants/design';
 import { createStyles, useColors } from '@/hooks/use-styles';
 import { haptics } from '@/lib/haptics';
 import { SheetPresentedContext } from '@/lib/sheet-context';
@@ -204,7 +204,6 @@ function StepButton({ symbol, label, isOff, onStep }: StepProps) {
 
 const PATIENCE = 700;
 const BUTTON = 48;
-const { lineHeight: _, ...font } = type.amount;
 const useStyles = createStyles((colors) => ({
   dial: {
     flexDirection: 'row',
@@ -225,7 +224,7 @@ const useStyles = createStyles((colors) => ({
   off: { opacity: 0.3 },
   middle: { flex: 1, minHeight: 64, justifyContent: 'center', gap: 4 },
   amount: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'center', gap: 6 },
-  number: { ...font, minWidth: 28, padding: 0, textAlign: 'right', color: colors.label },
+  number: { ...inField(type.amount), minWidth: 28, padding: 0, textAlign: 'right', color: colors.label },
   // Empty, over the words, to be touched and found by the screen reader.
   empty: { ...StyleSheet.absoluteFill },
   detail: { textAlign: 'center' },

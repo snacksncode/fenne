@@ -8,7 +8,7 @@ import { Button } from '@/components/native/button';
 import { SheetHeader } from '@/components/native/sheet-header';
 import { Text } from '@/components/native/text';
 import { Touch } from '@/components/native/touch';
-import { CARD_RADIUS, MARGIN, type } from '@/constants/design';
+import { CARD_RADIUS, MARGIN, inField, type } from '@/constants/design';
 import { useImportRecipe, type ImportedRecipeDTO } from '@/data/recipes';
 import { createStyles, useColors } from '@/hooks/use-styles';
 import { errorMessage } from '@/i18n/error-messages';
@@ -102,7 +102,6 @@ export default function ImportRecipeScreen() {
   );
 }
 
-const { lineHeight: _, ...font } = type.body;
 const useStyles = createStyles((colors) => ({
   content: { flex: 1, gap: 12, paddingTop: 16, paddingHorizontal: MARGIN },
   // Grows with a long recipe, but only as far as the button still stays above the keyboard.
@@ -116,7 +115,7 @@ const useStyles = createStyles((colors) => ({
     backgroundColor: colors.control,
   },
   input: {
-    ...font,
+    ...inField(type.body),
     flexShrink: 1,
     minHeight: 92,
     paddingTop: 0,

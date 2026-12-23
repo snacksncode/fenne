@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, TextInput, type StyleProp, type TextInputInstance, type ViewStyle } from 'react-native';
 import { SystemIcon, type IconName } from '@/components/native/system-icon';
 import { Glass } from '@/components/ui/glass';
-import { BAR_HEIGHT, type } from '@/constants/design';
+import { BAR_HEIGHT, inField, type } from '@/constants/design';
 import { createStyles, useColors } from '@/hooks/use-styles';
 
 type Props = Pick<ComponentProps<typeof TextInput>, 'placeholder' | 'value' | 'onFocus' | 'onBlur'> & {
@@ -57,7 +57,6 @@ export function SearchField({ ref, placeholder, value, symbol, onChange, onSubmi
   );
 }
 
-const { lineHeight: _, ...font } = type.body;
 const useStyles = createStyles((colors) => ({
   field: {
     minHeight: BAR_HEIGHT,
@@ -67,6 +66,13 @@ const useStyles = createStyles((colors) => ({
     paddingLeft: 18,
     borderRadius: BAR_HEIGHT / 2,
   },
-  input: { ...font, flex: 1, minHeight: BAR_HEIGHT, paddingVertical: 0, paddingRight: 16, color: colors.label },
+  input: {
+    ...inField(type.body),
+    flex: 1,
+    minHeight: BAR_HEIGHT,
+    paddingVertical: 0,
+    paddingRight: 16,
+    color: colors.label,
+  },
   clear: { width: 44, height: 44, marginLeft: -16, alignItems: 'center', justifyContent: 'center' },
 }));
