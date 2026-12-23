@@ -58,6 +58,9 @@ export function Edge({ isLong }: { isLong?: boolean }) {
 /** A little below its buttons, so that nothing of a row sticks out between them and the edge. */
 export const BAR = 51;
 const BOTTOM = 14;
+/** How far over the buttons at the bottom of a page it is solid, and where it no longer reaches. */
+export const FOOTER_FADE = 9;
+export const FOOTER_SPACE = FOOTER_FADE + BOTTOM + 5;
 const EDGE = 10;
 const useStyles = createStyles(({ page }) => ({
   bottom: {

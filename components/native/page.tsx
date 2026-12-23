@@ -14,7 +14,7 @@ import { KeyboardStickyView } from 'react-native-keyboard-controller';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { initialWindowMetrics, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomBar, type BarProps } from '@/components/native/bottom-bar';
-import { BAR, Cover, Fade, KeyboardBack } from '@/components/native/fade';
+import { BAR, Cover, Fade, FOOTER_FADE, FOOTER_SPACE, KeyboardBack } from '@/components/native/fade';
 import { Found } from '@/components/native/found';
 import { LinesContext, useLonelyLines } from '@/components/native/lines';
 import { RoundButton } from '@/components/native/round-button';
@@ -179,10 +179,10 @@ export function Page({
     contentInsetAdjustmentBehavior: 'automatic',
     keyboardShouldPersistTaps: 'handled',
     keyboardDismissMode: 'on-drag',
-    // The last row can always be moved above the glass.
+    // The last row can always be moved above the glass and its fade.
     contentContainerStyle: {
       paddingBottom:
-        (footer ? BAR_HEIGHT + 18 + (Platform.OS === 'ios' ? 0 : BAR_GAP) : 32 + (hasBar ? BAR_HEIGHT + BAR_GAP : 0)) +
+        (footer ? BAR_HEIGHT + FOOTER_SPACE + (Platform.OS === 'ios' ? 0 : BAR_GAP) : 32 + (hasBar ? BAR_HEIGHT + BAR_GAP : 0)) +
         Math.max(covered, 0) +
         (search && isKeyboardOpen ? KEYBOARD : 0),
     },
@@ -197,11 +197,12 @@ export function Page({
     <>
       <Stack.Screen
         options={{
-          title: isTitleInside || isTab || (hasLargeTitle && !isScrolled) ? '' : barTitle,
+          title: isTitleInside || isTab || (hasLargeTitle && (Platform.OS === 'ios' || !isScrolled)) ? '' : barTitle,
           headerBackVisible: true,
         }}
       />
       {isTab && !isFinding && <TabTitle title={title} isSmall={isScrolled} />}
+      {hasLargeTitle && Platform.OS === 'ios' && <BarTitle title={barTitle} isShown={isScrolled} />}
       {!isFinding && <PageButtons right={right} />}
       {/* The list has to stay the first one here, so that the system finds it. */}
       <LinesContext value={lines}>
@@ -231,7 +232,7 @@ export function Page({
         style={[styles.floating, { paddingBottom: below }]}
       >
         {(hasBar || question || isTab) && (
-          <Fade height={isOnlyAdd ? below - BAR_GAP : undefined} above={footer ? 9 : undefined} />
+          <Fade height={isOnlyAdd ? below - BAR_GAP : undefined} above={footer ? FOOTER_FADE : undefined} />
         )}
         {isFocused && <RefusedChangeBar />}
         {isFocused && <MessageBar />}
@@ -305,6 +306,33 @@ function TabTitle({ title, isSmall }: { title: string; isSmall: boolean }) {
   ) : (
     <Stack.Toolbar asChild placement="left">
       {text}
+    </Stack.Toolbar>
+  );
+}
+
+/** Right after the way back, as Android has it by itself. The system would put it in the middle or next to a button. */
+function BarTitle({ title, isShown }: { title: string; isShown: boolean }) {
+  const isStill = useReducedMotion();
+  return (
+    <Stack.Toolbar placement="left">
+      <Stack.Toolbar.View hidesSharedBackground>
+        {/* The same title is read from the content. */}
+        <Animated.View
+          accessibilityElementsHidden
+          pointerEvents="none"
+          style={{
+            height: 44,
+            justifyContent: 'center',
+            opacity: isShown ? 1 : 0,
+            transitionProperty: 'opacity',
+            transitionDuration: isStill ? 0 : 200,
+          }}
+        >
+          <Text variant="headline" numberOfLines={1} maxFontSizeMultiplier={1.2} style={{ maxWidth: 230 }}>
+            {title}
+          </Text>
+        </Animated.View>
+      </Stack.Toolbar.View>
     </Stack.Toolbar>
   );
 }
