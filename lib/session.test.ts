@@ -1,5 +1,5 @@
 import type * as SessionModule from '@/lib/session';
-import type * as TransportModule from '@/api/client';
+import type * as TransportModule from '@/lib/api';
 
 jest.mock('expo-secure-store', () => ({ getItemAsync: jest.fn(), setItemAsync: jest.fn(), deleteItemAsync: jest.fn() }));
 jest.mock('@react-native-async-storage/async-storage', () => ({ getItem: jest.fn(), setItem: jest.fn(), removeItem: jest.fn() }));
@@ -23,15 +23,15 @@ beforeEach(() => {
   jest.mocked(storage.setItemAsync).mockImplementation(async (key, value) => { secure.set(key, value); });
   jest.mocked(storage.deleteItemAsync).mockImplementation(async (key) => { secure.delete(key); });
   session = jest.requireActual('@/lib/session');
-  transport = jest.requireActual('@/api/client');
+  transport = jest.requireActual('@/lib/api');
   globalThis.fetch = jest.fn();
 });
 
 it('hydrates once and shares credentials with request transport without per-request secure reads', async () => {
   await session.hydrateSession();
-  jest.mocked(fetch).mockResolvedValue({ status: 200, ok: true, json: async () => ({ status: 'success', data: [] }) } as Response);
-  await transport.client.get('/products');
-  await transport.client.get('/pantry_entries');
+  jest.mocked(fetch).mockResolvedValue({ status: 200, ok: true, headers: new Headers(), json: async () => ({ status: 'success', data: [] }) } as Response);
+  await transport.api.get('/products');
+  await transport.api.get('/pantry_entries');
   expect(storage.getItemAsync).toHaveBeenCalledTimes(3);
   expect(fetch).toHaveBeenLastCalledWith(expect.any(String), expect.objectContaining({ headers: expect.objectContaining({ Authorization: 'Bearer old-token' }) }));
 });
@@ -40,8 +40,8 @@ it('settles simultaneous unauthorized requests and clears both secure and query 
   await session.hydrateSession();
   const { queryClient, asyncStoragePersister } = jest.requireMock('@/query-client');
   queryClient.setQueryData(['groceries'], ['old family']);
-  jest.mocked(fetch).mockResolvedValue({ status: 401, ok: false } as Response);
-  const results = await Promise.allSettled([transport.client.get('/products'), transport.client.get('/pantry_entries')]);
+  jest.mocked(fetch).mockResolvedValue({ status: 401, ok: false, headers: new Headers(), json: async () => ({}) } as Response);
+  const results = await Promise.allSettled([transport.api.get('/products'), transport.api.get('/pantry_entries')]);
   expect(results.every(({ status }) => status === 'rejected')).toBe(true);
   expect(session.getSession().token).toBeNull();
   expect(secure.has(session.TOKEN_KEY)).toBe(false);
@@ -53,12 +53,12 @@ it.each([200, 401])('ignores an old request after signing into a different sessi
   await session.hydrateSession();
   let finish!: (response: Response) => void;
   jest.mocked(fetch).mockImplementation(() => new Promise((resolve) => { finish = resolve; }));
-  const request = transport.client.get('/products');
+  const request = transport.api.get('/products');
   await Promise.resolve();
   await session.signOut();
   await session.setSessionToken('new-token');
-  finish({ status, ok: status === 200, json: async () => ({ status: 'success', data: ['old family'] }) } as Response);
-  await expect(request).rejects.toBeInstanceOf(transport.SessionChangedError);
+  finish({ status, ok: status === 200, headers: new Headers(), json: async () => ({ status: 'success', data: ['old family'] }) } as Response);
+  await expect(request).rejects.toMatchObject({ name: 'SessionChangedError' });
   expect(session.getSession().token).toBe('new-token');
   expect(secure.get(session.TOKEN_KEY)).toBe('new-token');
 });

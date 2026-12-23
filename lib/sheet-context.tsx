@@ -50,9 +50,8 @@ type SheetContextValue = {
   dismissAll: () => Promise<void>;
 };
 
-// Partial, because V1's sheets still have their types but are not registered.
 type RegisteredSheets = {
-  [T in SheetId]?: ComponentType<SheetProps<T>>;
+  [T in SheetId]: ComponentType<SheetProps<T>>;
 };
 
 type SessionHost = ReturnType<typeof createSheetSessions>;
@@ -86,7 +85,7 @@ export const useSheetsIdle = () => {
 
 export const useSheetSession = () => {
   const session = useContext(SessionContext);
-  if (!session) throw new Error('BaseSheet must be rendered by SheetRegister');
+  if (!session) throw new Error('Sheet must be rendered by SheetRegister');
   return session;
 };
 

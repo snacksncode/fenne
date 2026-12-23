@@ -1,5 +1,4 @@
 import { hashKey, type QueryClient, type QueryKey } from '@tanstack/react-query';
-import type { CurrentUserDTO } from '@/api/auth';
 import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { atom, createStore } from 'jotai';
@@ -114,10 +113,6 @@ async function endSession(hasExpired: boolean) {
     ]);
   });
 }
-
-/** V1's way to change the household. */
-export const resetFamilyData = (client: QueryClient, currentUser: CurrentUserDTO) =>
-  changeScope(client, ['currentUser'], currentUser);
 
 /** The person is in another household now: nothing from the old one may stay. */
 export const changeHousehold = (client: QueryClient, household: HouseholdDTO) =>
