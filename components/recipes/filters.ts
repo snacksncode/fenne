@@ -1,22 +1,15 @@
 import { useTranslation } from 'react-i18next';
 import { capitalize } from 'remeda';
-import { isSpice, useKitchen } from '@/components/recipes/kitchen';
+import { useKitchen } from '@/components/recipes/kitchen';
 import type { MealCategory, RecipeDTO } from '@/data/recipes';
 
 export type RecipeFilter = 'all' | 'home' | 'quick' | MealCategory;
 
 const MEALS: MealCategory[] = ['breakfast', 'lunch', 'dinner', 'snack', 'baking'];
-/** The same as in the ideas for the Menu. */
-const MOST_AT_HOME = 0.6;
 
 export function useRecipeFilters(recipes: RecipeDTO[]) {
   const { t } = useTranslation(['recipes', 'meals']);
-  const { missing } = useKitchen();
-
-  const isAtHome = (recipe: RecipeDTO) => {
-    const count = recipe.ingredients.filter((ingredient) => !isSpice(ingredient)).length;
-    return count > 0 && 1 - missing(recipe) / count >= MOST_AT_HOME;
-  };
+  const isAtHome = useKitchen();
   const only = (filter: RecipeFilter) => {
     if (filter === 'all') return recipes;
     if (filter === 'quick') return recipes.filter(({ effort }) => effort === 'quick');
