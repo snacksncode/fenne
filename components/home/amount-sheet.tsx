@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { stepOf, wholeAmount } from '@/components/home/amounts';
+import { isTooMuch, MOST, stepOf, wholeAmount } from '@/components/home/amounts';
 import { BoughtOn } from '@/components/home/bought-on';
+import { useStockWords } from '@/components/home/use-stock-words';
 import { AmountDial } from '@/components/native/amount-dial';
 import { Section } from '@/components/native/section';
 import { Sheet } from '@/components/native/sheet';
@@ -16,13 +17,15 @@ const TITLES = { fresh: 'how_much', frozen: 'how_much_frozen', freeze: 'how_much
 export function AmountSheet({ data: { product, item, purpose } }: SheetProps<'stock-amount'>) {
   const { t } = useTranslation(['home', 'products', 'list']);
   const { format } = useAmounts();
+  const { most } = useStockWords();
   const setStock = useSetStock();
   const confirm = useConfirmStock();
   const move = useMoveStock();
   const { run, error, setError, isSaving } = useSaveAndClose();
 
   const { id, unit } = product;
-  const current = wholeAmount((purpose === 'frozen' ? item?.frozen : item?.fresh) ?? null, unit);
+  const saved = wholeAmount((purpose === 'frozen' ? item?.frozen : item?.fresh) ?? null, unit);
+  const current = saved && Math.min(saved, MOST[unit]);
   /** Empty when nobody knows it. */
   const [amount, setAmount] = useState(current || null);
   const [since, setSince] = useState(item?.since ?? undefined);
@@ -44,6 +47,7 @@ export function AmountSheet({ data: { product, item, purpose } }: SheetProps<'st
     if (Number.isNaN(amount) || (amount === null && !isUnknown)) return setError(t('wrong_amount'));
     if (purpose === 'freeze' && !amount) return setError(t('wrong_amount'));
     if (purpose === 'freeze' && amount! > current!) return setError(t('too_much', { amount: format(current, unit) }));
+    if (amount !== null && isTooMuch({ amount, unit })) return setError(t('at_most', { amount: most(unit) }));
     void run(save);
   };
 

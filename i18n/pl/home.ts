@@ -1,8 +1,11 @@
 export default {
   search: 'Szukaj w domu',
   add: 'Dodaj do domu',
-  empty: 'Dodajcie to, co macie w kuchni.',
-  no_match: 'Nie ma tego w domu.',
+  empty: 'W domu jest jeszcze pusto',
+  empty_detail: 'Zakupy z Listy trafią tu same. Resztę dodacie plusem.',
+  not_loaded: 'Nie udało się wczytać tego, co macie w domu.',
+  products_not_loaded: 'Nie udało się wczytać produktów.',
+  no_match: 'Nie ma w domu: „{{name}}”',
   none_frozen: 'Nic nie jest zamrożone.',
   none_remind: 'O niczym nie przypominamy.',
   show_all: 'Pokaż wszystko',
@@ -11,8 +14,7 @@ export default {
   filter_remind: 'Przypomnij',
   frozen: 'Zamrożone',
   in_freezer: 'w zamrażarce',
-
-
+  over: 'ponad {{amount}}',
 
   have: 'Mamy',
   not_have: 'Nie ma',
@@ -26,8 +28,13 @@ export default {
   bought_on: 'Kupione',
   wrong_amount: 'Wpisz liczbę.',
   too_much: 'Tyle nie macie. Jest {{amount}}.',
+  at_most: 'Można wpisać najwyżej {{amount}}.',
 
   what_have: 'Co macie w domu?',
+  add_first: 'Napiszcie, co macie',
+  add_first_detail: 'Na przykład „mleko 2 l” albo „jajka 6”.',
+  not_added: 'Nie dodano: {{name}}.',
+  not_undone: 'Nie cofnięto dodania: {{name}}.',
   same: '{{name}} i {{other}} to to samo?',
   same_yes: 'Tak, połącz',
   same_no: 'Nie, dwie różne rzeczy',

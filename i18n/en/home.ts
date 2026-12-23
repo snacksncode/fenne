@@ -1,8 +1,11 @@
 export default {
   search: 'Search at home',
   add: 'Add to home',
-  empty: 'Add what you have in the kitchen.',
-  no_match: 'You do not have it at home.',
+  empty: 'Nothing at home yet',
+  empty_detail: 'What you buy from the List comes here by itself. Add the rest with the plus.',
+  not_loaded: 'Could not load what you have at home.',
+  products_not_loaded: 'Could not load products.',
+  no_match: 'Not at home: “{{name}}”',
   none_frozen: 'Nothing is frozen.',
   none_remind: 'No reminders for anything at home.',
   show_all: 'Show everything',
@@ -11,8 +14,7 @@ export default {
   filter_remind: 'Reminders',
   frozen: 'Frozen',
   in_freezer: 'in the freezer',
-
-
+  over: 'over {{amount}}',
 
   have: 'We have it',
   not_have: 'All gone',
@@ -26,8 +28,13 @@ export default {
   bought_on: 'Bought',
   wrong_amount: 'Enter a number.',
   too_much: 'You do not have that much. There is {{amount}}.',
+  at_most: 'You can enter {{amount}} at most.',
 
   what_have: 'What do you have?',
+  add_first: 'Write what you have',
+  add_first_detail: 'For example “milk 2 l” or “eggs 6”.',
+  not_added: 'Not added: {{name}}.',
+  not_undone: 'Still added: {{name}}.',
   same: 'Are {{name}} and {{other}} the same?',
   same_yes: 'Yes, combine',
   same_no: 'No, two different things',
