@@ -89,20 +89,21 @@ export const useProducts = () => useQuery(productsQuery);
 export const useCatalog = () => useQuery(catalogQuery);
 
 /**
- * Finds a product as it is being written, also without a connection. Without a query it gives what was bought recently.
+ * Finds products as they are being written, also without a connection. Without a query it gives what was bought recently.
  * Its options go to `useAddToList` and into recipes.
  */
-export function useProductSearch(query: string) {
+export function useProductIndex() {
   const { i18n } = useTranslation();
   const { data: products } = useProducts();
   const { data: catalog } = useCatalog();
   // Making the index takes much longer than searching in it.
-  const index = useMemo(
+  return useMemo(
     () => createProductSearch({ products: products ?? [], catalog, language: i18n.language }),
     [products, catalog, i18n.language]
   );
-  return index.search(query);
 }
+
+export const useProductSearch = (query: string) => useProductIndex().search(query);
 
 /** One that is not shown, but it is why the product was found. */
 type OwnFound = { product: ProductDTO; foundBy?: string };

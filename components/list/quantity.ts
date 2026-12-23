@@ -1,10 +1,26 @@
 import type { useAmounts } from '@/components/products/amounts';
-import type { ListItemDTO } from '@/data/list';
+import type { ListItemDTO, ListUnit, Quantity } from '@/data/list';
+import type { ProductOption } from '@/data/products';
 
 type Format = ReturnType<typeof useAmounts>['format'];
 
 // Without it a number could end up on a different line than its unit.
 export const together = (text: string) => text.replaceAll(' ', '\u00a0');
+
+const SHOP_UNITS: ListUnit[] = ['g', 'kg', 'ml', 'l'];
+/** What is taken from the shelf one by one. Spoons and cloves say nothing about how much to buy. */
+const COUNTED = ['szt.', 'pęczek', 'główka', 'kostka', 'puszka', 'torebka', 'woreczek', 'laska', 'kulka'];
+
+/** "Mleko 2 l" or "jajka 6" as a quantity of the list. Something weighed is counted in packs. */
+export function writtenQuantity(product: ProductOption, { quantity, unit }: { quantity: number | null; unit: string | null }): Quantity | undefined {
+  if (quantity === null) return;
+  if (unit === 'dag') return { amount: quantity * 10, unit: 'g' };
+  const shopUnit = SHOP_UNITS.find((one) => one === unit);
+  if (shopUnit) return { amount: quantity, unit: shopUnit };
+  if (unit !== null && !COUNTED.includes(unit)) return;
+  const count = Math.ceil(quantity);
+  return product.unit === 'szt.' ? { amount: count, unit: 'szt.' } : { packs: count };
+}
 
 /** The size of one pack in the row, when it is known. */
 export function packOf({ pack_size, unit, product }: ListItemDTO) {

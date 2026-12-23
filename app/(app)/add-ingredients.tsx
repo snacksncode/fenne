@@ -5,11 +5,11 @@ import { useTranslation } from 'react-i18next';
 import type { TextInputInstance } from 'react-native';
 import { capitalize } from 'remeda';
 import { SearchPage } from '@/components/native/search-page';
-import { useAmounts, useWrittenMeasures } from '@/components/products/amounts';
+import { useAmounts } from '@/components/products/amounts';
 import { FoundProducts } from '@/components/products/found-products';
+import { useWrittenProduct } from '@/components/products/use-written-product';
 import { addingAtom } from '@/components/recipes/adding';
-import { readIngredient } from '@/components/recipes/read-ingredient';
-import { useProductSearch, type ProductOption } from '@/data/products';
+import type { ProductOption } from '@/data/products';
 import type { DraftIngredient } from '@/lib/recipe-draft';
 import { useSheets } from '@/lib/sheet-context';
 
@@ -24,8 +24,8 @@ export default function AddIngredientsScreen() {
   const { onChange, isOne } = useAtomValue(addingAtom);
   const [query, setQuery] = useState('');
   const [added, setAdded] = useState<Added[]>([]);
-  const read = readIngredient(query, useWrittenMeasures());
-  const { options, foundBy, typed, meant, isNew } = useProductSearch(read.name);
+  const read = useWrittenProduct(query);
+  const { options, foundBy } = read.found;
 
   const field = useRef<TextInputInstance>(null);
   const keep = (next: Added[]) => {
@@ -49,11 +49,6 @@ export default function AddIngredientsScreen() {
     }
     field.current?.focus();
   };
-  const submit = () => {
-    // "2 łyżki masła" means butter and not something new.
-    const picked = isNew && read.isAmountFirst ? (meant ?? options[0] ?? typed) : typed;
-    if (picked) void pick(picked);
-  };
 
   const isQueried = !!query.trim();
   const found = options.map((option) => {
@@ -72,13 +67,13 @@ export default function AddIngredientsScreen() {
       placeholder={t('ingredient_example')}
       query={query}
       onQueryChange={setQuery}
-      onSubmit={submit}
+      onSubmit={() => read.taken && void pick(read.taken)}
     >
       <FoundProducts
         query={read.name}
         added={isQueried ? [] : newest}
         found={isQueried ? found : []}
-        typed={isNew && !(read.isAmountFirst && meant) ? typed : null}
+        typed={read.created}
         onPick={(option) =>
           isQueried ? void pick(option) : keep(added.filter((other) => other.option !== option))
         }

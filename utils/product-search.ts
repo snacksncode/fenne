@@ -51,7 +51,7 @@ export function createProductSearch({ products, catalog, language }: {
       const options = recent.slice(0, MOST_OPTIONS).map(({ option }) => option);
       return { options, foundBy: new Map(), typed: null, meant: null, isNew: false };
     }
-    const forms = [stemPolish, stemEnglish].map((stem) => stemKey(query, stem));
+    const forms = toForms(query);
     const find = (tokens: string[], fits: Fits) => entries.flatMap((entry) => placeOf(entry, { key, forms, tokens, fits }) ?? []);
     const tokens = toWords(key);
     let found = find(tokens, startsWith);
@@ -111,7 +111,7 @@ function toEntry(option: ProductOption, given: string[], others: Name[], picks =
 }
 
 type Fits = (word: string, token: string) => boolean;
-type Query = { key: string; forms: string[]; tokens: string[]; fits: Fits };
+type Query = { key: string; forms: Forms; tokens: string[]; fits: Fits };
 
 const [AT_START, AT_FOREIGN_START, AT_START_OF_NEW, FURTHER, IN_OTHER_NAME, IN_CATALOGUE] = [0, 1, 2, 3, 4, 5];
 
@@ -146,12 +146,16 @@ function placeOf(entry: Entry, { key, forms, tokens, fits }: Query): Found | nul
 
 const nearest = (found: Found[]) => uniqueBy(sortBy(found, ({ place }) => place), ({ entry }) => entry);
 
+/** What was written without its endings, in Polish and in English, and how its words begin. */
+type Forms = { stems: string[]; begins: string[] };
+const toStems = (name: string) => [stemPolish, stemEnglish].map((stem) => stemKey(name, stem));
+const toForms = (name: string): Forms => ({ stems: toStems(name), begins: toWords(nameKey(name)).map((word) => word.slice(0, 2)) });
+
 /** The same name with other endings. Most names are told apart by their first letters, which is much quicker. */
-function isForm(name: Name, forms: string[]) {
-  const begins = forms[0].split(' ').map((form) => nameKey(form).slice(0, 2));
+function isForm(name: Name, { begins, stems }: Forms) {
   if (begins.length !== name.words.length || !begins.every((begin) => name.words.some((word) => word.startsWith(begin)))) return false;
-  name.stems ??= [stemPolish, stemEnglish].map((stem) => stemKey(name.text, stem));
-  return !!forms[0] && name.stems.some((stem, index) => stem === forms[index]);
+  name.stems ??= toStems(name.text);
+  return name.stems.some((stem, index) => stem === stems[index]);
 }
 
 const startsWith = (word: string, token: string) => word.startsWith(token);

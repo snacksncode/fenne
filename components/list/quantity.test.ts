@@ -1,7 +1,7 @@
 /// <reference types="jest" />
 import type { ListItemDTO } from '@/data/list';
 import { checkRow } from '@/data/list-rows';
-import { rowQuantity } from './quantity';
+import { rowQuantity, writtenQuantity } from './quantity';
 
 const format = (quantity: number | null, unit: string | null) => `${quantity} ${unit}`;
 const estimate = (amount: number, { unit }: { unit: string }) => `ok. ${amount} ${unit}`;
@@ -31,4 +31,17 @@ it('says after buying a part how much of it was bought', () => {
   const onions = { ...row({ amount: 2, needed_amount: 2, unit: 'szt.' }, null, 'szt.'), id: 'a', checked_at: null };
   const rows = checkRow([onions], { id: 'a', checked: true, at: '2026-12-23', bought: { amount: 1 }, rest_id: 'b' });
   expect(rows.map((one) => rowQuantity(one, { format, estimate } as never, 'szt.').replaceAll(' ', ' '))).toEqual(['1 szt.', '']);
+});
+
+it.each([
+  ['g', 2, 'l', { amount: 2, unit: 'l' }],
+  ['g', 20, 'dag', { amount: 200, unit: 'g' }],
+  ['g', 2, null, { packs: 2 }],
+  ['g', 1.5, 'puszka', { packs: 2 }],
+  ['szt.', 6, null, { amount: 6, unit: 'szt.' }],
+  ['szt.', 1, 'pęczek', { amount: 1, unit: 'szt.' }],
+  ['g', 2, 'łyżka', undefined],
+  ['g', null, null, undefined],
+])('writes on the list a product in %s: %s %s', (unit, quantity, written, expected) => {
+  expect(writtenQuantity({ unit } as never, { quantity, unit: written })).toEqual(expected);
 });
