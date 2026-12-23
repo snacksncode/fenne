@@ -6,14 +6,13 @@ import { Row } from '@/components/native/row';
 import { Section } from '@/components/native/section';
 import { Sheet } from '@/components/native/sheet';
 import { SystemIcon } from '@/components/native/system-icon';
-import { useDayMeals } from '@/data/meals';
+import { useMealOfDay } from '@/data/meals';
 import type { SheetProps } from '@/lib/sheet-context';
 
 /** Everything about a planned meal. */
 export function MealSheet({ data }: SheetProps<'meal'>) {
   const { t } = useTranslation('meals');
-  const { data: ofDay } = useDayMeals(data.meal.date);
-  const meal = ofDay?.find(({ id }) => id === data.meal.id) ?? data.meal;
+  const meal = useMealOfDay(data.meal.date, data.meal.id) ?? data.meal;
   const { changeCategory } = useMealChanges();
   const actions = useMealActions(meal);
   return (

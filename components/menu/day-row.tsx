@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import Animated from 'react-native-reanimated';
@@ -8,17 +9,28 @@ import { AIR, useStickyDate } from '@/components/menu/day-scroll';
 import { MealRow } from '@/components/menu/meal-row';
 import { useDayTitle } from '@/components/menu/use-day-title';
 import { Row } from '@/components/native/row';
-import { Placed } from '@/components/native/section';
+import { INSET, Placed } from '@/components/native/section';
+import { RowSkeleton } from '@/components/native/skeleton';
+import { Failed } from '@/components/native/states';
 import { Text } from '@/components/native/text';
 import { Touch } from '@/components/native/touch';
 import { axis, GROUP_SPACE, MARGIN, rowHeight } from '@/constants/design';
 import { formatMonth } from '@/date-tools';
+import { useDelayed } from '@/hooks/use-delayed';
 import { createStyles } from '@/hooks/use-styles';
 import { useToday } from '@/hooks/use-today';
 import { haptics } from '@/lib/haptics';
 
-/** A day of the Menu: its date on the left and its meals next to it. */
-export function DayRow({ day: { date, meals }, isFirst, onAdd }: { day: Day; isFirst: boolean; onAdd: () => void }) {
+type Props = {
+  day: Day;
+  isFirst: boolean;
+  /** Why the meals of this day and the next ones are not here. */
+  failure?: { error: Error; retry: () => unknown };
+  onAdd: () => void;
+};
+
+/** A day of the Menu: its date on the left and its meals next to it. Only the meals are ever waited for. */
+export function DayRow({ day: { date, meals, isFailed }, isFirst, failure, onAdd }: Props) {
   const { t, i18n } = useTranslation('meals');
   const styles = useStyles();
   const today = useToday();
@@ -31,18 +43,22 @@ export function DayRow({ day: { date, meals }, isFirst, onAdd }: { day: Day; isF
           {capitalize(formatMonth(date, i18n.language, date))}
         </Text>
       )}
+      {failure && <Failed isSmall error={failure.error} what={t('not_loaded')} onRetry={failure.retry} />}
       <View onLayout={onDayLayout}>
-        {meals.map((meal, index) => (
-          <Placed key={meal.id} isFirst={index === 0} isLast={index === meals.length - 1}>
-            <MealRow meal={meal} isPast={date < today} day={day} />
-          </Placed>
-        ))}
-        {!meals.length &&
-          (date < today ? (
-            <View style={{ height: rowHeight.empty }} />
-          ) : (
-            <Row start="date" height="empty" name={t('add')} isMuted onPress={onAdd} />
+        {/* A list uses its rows again, and another day must not inherit the waiting of the previous one. */}
+        <Waited key={date} isOn={!meals && !isFailed}>
+          {meals?.map((meal, index) => (
+            <Placed key={meal.id} isFirst={index === 0} isLast={index === meals.length - 1}>
+              <MealRow meal={meal} isPast={date < today} day={day} />
+            </Placed>
           ))}
+          {!meals?.length &&
+            (!meals || date < today ? (
+              <View style={{ height: rowHeight.empty }} />
+            ) : (
+              <Row start="date" height="empty" name={t('add')} isMuted onPress={onAdd} />
+            ))}
+        </Waited>
         <Animated.View onLayout={onDateLayout} style={[styles.date, style]}>
           <Touch
             accessibilityLabel={`${dayTitle(date)}, ${t('add')}`}
@@ -50,12 +66,24 @@ export function DayRow({ day: { date, meals }, isFirst, onAdd }: { day: Day; isF
               haptics.tap();
               onAdd();
             }}
-            style={[styles.touch, { minHeight: meals.length ? rowHeight.meal : rowHeight.empty }]}
+            style={[styles.touch, { minHeight: meals?.length ? rowHeight.meal : rowHeight.empty }]}
           >
             <DateMark date={date} />
           </Touch>
         </Animated.View>
       </View>
+    </View>
+  );
+}
+
+/** The place of the meals until they are here, next to a date that is already known. */
+function Waited({ isOn, children }: { isOn: boolean; children: ReactNode }) {
+  if (!useDelayed(isOn)) return children;
+  return (
+    <View style={{ paddingLeft: axis.date - INSET }}>
+      <Placed isFirst isLast>
+        <RowSkeleton height="empty" />
+      </Placed>
     </View>
   );
 }

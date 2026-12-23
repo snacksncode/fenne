@@ -7,7 +7,8 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { atom, getDefaultStore, useAtomValue } from 'jotai';
+import { useEffect, useRef, useState } from 'react';
 import { sortBy } from 'remeda';
 import { keys, refresh } from '@/data/keys';
 import type { MealCategory } from '@/data/recipes';
@@ -49,15 +50,32 @@ export const monthMealsQuery = (day: string) => {
 export const useMeals = (from: string, to: string) =>
   useQuery({ ...mealsQuery(from, to), placeholderData: keepPreviousData });
 
+/**
+ * A new meal is on the screen before the server gives it an id. Until then it has a negative one, which screens opened in
+ * the meantime keep using, so it can always be turned into the real one.
+ */
+const realIdsAtom = atom<Record<number, number>>({});
+const store = getDefaultStore();
+const arriving = new Map<number, Promise<number>>();
+let lastNewId = 0;
+
+/** Waits for the server to save a new meal. When it does not, whatever was to be done with the meal fails too. */
+const realId = async (id: number) => arriving.get(id) ?? id;
+
 /** Adds the changes that the server has yet to confirm, and puts the meals in the order of a day. */
 function usePlanned() {
   const changes = useMutationState({
     filters: { mutationKey: CHANGE, status: 'pending' },
     select: ({ state }) => state.context as Preview | undefined,
   });
+  const realIds = useAtomValue(realIdsAtom, { store });
+  const withRealIds = ({ meals, ...change }: Preview) => ({
+    ...change,
+    meals: meals.map((meal) => ({ ...meal, id: realIds[meal.id] ?? meal.id })),
+  });
   return (saved: MealDTO[]) =>
     sortBy(
-      changes.reduce((result, change) => (change ? applyPreview(result, change) : result), saved),
+      changes.reduce((result, change) => (change ? applyPreview(result, withRealIds(change)) : result), saved),
       ({ category }) => CATEGORIES.indexOf(category)
     );
 }
@@ -68,15 +86,41 @@ export function useDayMeals(date: string) {
   return useQuery({ ...monthMealsQuery(date), select: (saved) => planned(saved).filter((meal) => meal.date === date) });
 }
 
-/** Meals of whole months, each named by any of its days. `loaded` has only the months that are already here. */
+/** One meal, also when it was named before the server gave it an id. */
+export function useMealOfDay(date: string, id: number) {
+  const realIds = useAtomValue(realIdsAtom, { store });
+  return useDayMeals(date).data?.find((meal) => meal.id === (realIds[id] ?? id));
+}
+
+/**
+ * Meals of whole months, each named by any of its days. `loaded` has only the months that are already here, and `failed`
+ * the ones that could not be fetched. Those stay there while they are tried again.
+ */
 export function useMonthsMeals(months: string[]) {
   const planned = usePlanned();
   const results = useQueries({ queries: months.map(monthMealsQuery) });
+  // A query forgets its error as soon as it tries again.
+  const [errors, setErrors] = useState<Record<string, Error>>({});
+  const isNew = (month: string, index: number) => results[index].error && results[index].error !== errors[month];
+  if (months.some(isNew)) {
+    setErrors({ ...errors, ...Object.fromEntries(months.flatMap((month, index) => (isNew(month, index) ? [[month, results[index].error!]] : []))) });
+  }
+  const errorOf = (month: string, index: number) => {
+    const { data, error, errorUpdateCount, fetchStatus } = results[index];
+    if (data) return null;
+    return error ?? (errorUpdateCount ? errors[month] : null) ?? (fetchStatus === 'paused' ? NO_CONNECTION : null);
+  };
+  const failed = months.filter((month, index) => errorOf(month, index));
   return {
     meals: planned(results.flatMap(({ data }) => data ?? [])),
     loaded: months.filter((_, index) => results[index].data),
+    failed,
+    error: months.map(errorOf).find((error) => error) ?? null,
+    retry: () => Promise.all(results.filter(({ data }) => !data).map(({ refetch }) => refetch())),
   };
 }
+
+const NO_CONNECTION = new Error('No connection');
 
 /** What a new meal of a day most likely is: the kind planned most often of those that the day does not have yet. */
 export function useLikelyCategory(date: string, today: string) {
@@ -94,19 +138,23 @@ export function useLikelyCategory(date: string, today: string) {
 const LONGEST_WAIT_MS = 400;
 
 /**
- * Up to three recipes worth planning. Null for a moment, until they are known: those that come later are left out, so
- * that they never move a list which is already on the screen.
+ * Up to three recipes worth planning, with the time of the day they are for. Null for a moment, until they are known:
+ * the first ones that come later are left out, so that they never move a list which is already on the screen. After a
+ * change of the day or time the previous ones stay until the new ones are here.
  */
 export function useSuggestedRecipes(date: string, category: MealCategory) {
   const client = useQueryClient();
-  const [suggested, setSuggested] = useState<SuggestedRecipeDTO[] | null>(null);
+  const [suggested, setSuggested] = useState<{ category: MealCategory; recipes: SuggestedRecipeDTO[] } | null>(null);
+  const isFirst = useRef(true);
   useEffect(() => {
     let isWaiting = true;
     const settle = (recipes: SuggestedRecipeDTO[]) => {
-      if (isWaiting) setSuggested(recipes);
+      if (!isWaiting) return;
       isWaiting = false;
+      isFirst.current = false;
+      setSuggested({ category, recipes });
     };
-    const timer = setTimeout(() => settle([]), LONGEST_WAIT_MS);
+    const timer = isFirst.current ? setTimeout(() => settle([]), LONGEST_WAIT_MS) : undefined;
     client
       .fetchQuery({
         queryKey: keys.mealSuggestion(date, category),
@@ -150,28 +198,40 @@ const contentOf = ({ recipe_id, name }: Pick<MealDTO, 'recipe_id' | 'name'>) => 
 
 export type NewMeal = Omit<MealDTO, 'id'>;
 
-export const useCreateMeal = () =>
-  useMealChange(
-    ({ date, category, ...content }: NewMeal) => createOnce<MealDTO>('/meals', { date, category, ...contentOf(content) }),
-    // The server gives it an id later.
-    (meal) => ({ meals: [{ ...meal, id: -Date.now() }] })
+export function useCreateMeal() {
+  const { mutateAsync } = useMealChange(
+    ({ id: newId, date, category, ...content }: MealDTO) => {
+      const created = createOnce<MealDTO>('/meals', { date, category, ...contentOf(content) });
+      const arrival = created.then(({ id }) => {
+        // From now on the preview stands for the same meal as the answer, so the meal is never there twice.
+        store.set(realIdsAtom, (ids) => ({ ...ids, [newId]: id }));
+        return id;
+      });
+      // Its failure is told by the mutation, also when nobody waits for the id.
+      arrival.catch(() => {});
+      arriving.set(newId, arrival);
+      return created;
+    },
+    (meal) => ({ meals: [meal] })
   );
+  return { mutateAsync: (meal: NewMeal) => mutateAsync({ ...meal, id: --lastNewId }) };
+}
 
 type MealChanges = { date: string } | { category: MealCategory } | Pick<MealDTO, 'recipe_id' | 'name'>;
 
 /** Moves a meal or changes what it is. To undo, send the previous values. */
 export const useUpdateMeal = () =>
   useMealChange(
-    ({ meal, changes }: { meal: MealDTO; changes: MealChanges }) =>
-      api.patch<MealDTO>(`/meals/${meal.id}`, 'name' in changes ? contentOf(changes) : changes),
+    async ({ meal, changes }: { meal: MealDTO; changes: MealChanges }) =>
+      api.patch<MealDTO>(`/meals/${await realId(meal.id)}`, 'name' in changes ? contentOf(changes) : changes),
     ({ meal, changes }) => ({ meals: [{ ...meal, ...changes }] })
   );
 
 export const useDeleteMeal = () =>
-  useMealChange(({ id }: MealDTO) => api.delete(`/meals/${id}`), (meal) => ({ meals: [meal], isDeleted: true }));
+  useMealChange(async ({ id }: MealDTO) => api.delete(`/meals/${await realId(id)}`), (meal) => ({ meals: [meal], isDeleted: true }));
 
 export const useRestoreMeal = () =>
-  useMealChange(({ id }: MealDTO) => api.post<MealDTO>(`/meals/${id}/restore`), (meal) => ({ meals: [meal] }));
+  useMealChange(async ({ id }: MealDTO) => api.post<MealDTO>(`/meals/${await realId(id)}/restore`), (meal) => ({ meals: [meal] }));
 
 type Pair = [MealDTO, MealDTO];
 
@@ -183,6 +243,7 @@ export const swapPlaces = ([one, other]: Pair): Pair => [
 
 export const useSwapMeals = () =>
   useMealChange(
-    ([one, other]: Pair) => api.post<Pair>('/meals/swap', { meal_ids: [one.id, other.id] }),
+    async ([one, other]: Pair) =>
+      api.post<Pair>('/meals/swap', { meal_ids: [await realId(one.id), await realId(other.id)] }),
     (pair) => ({ meals: swapPlaces(pair) })
   );

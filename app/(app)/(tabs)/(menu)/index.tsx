@@ -1,10 +1,8 @@
 import { FlashList, type FlashListRef } from '@shopify/flash-list';
-import { useQuery } from '@tanstack/react-query';
 import { useIsFocused, useRouter, useScrollToTop } from 'expo-router';
 import { useStore } from 'jotai';
 import { useEffect, useEffectEvent, useImperativeHandle, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView } from 'react-native';
 import { capitalize } from 'remeda';
 import type { Day } from '@/components/menu/arrange';
 import { DayRow } from '@/components/menu/day-row';
@@ -14,8 +12,6 @@ import { useDayTitle } from '@/components/menu/use-day-title';
 import { landedAtom } from '@/components/menu/use-meal-changes';
 import { useMenuDays } from '@/components/menu/use-menu-days';
 import { Page } from '@/components/native/page';
-import { Pending } from '@/components/native/states';
-import { monthMealsQuery } from '@/data/meals';
 import { formatMonth, monthsUntil } from '@/date-tools';
 import { useToday } from '@/hooks/use-today';
 import { useSheets } from '@/lib/sheet-context';
@@ -30,8 +26,7 @@ export default function MenuScreen() {
   const isFocused = useIsFocused();
   const today = useToday();
   const dayTitle = useDayTitle();
-  const thisMonth = useQuery(monthMealsQuery(today));
-  const { days, hasPast, showEarlier, showLater, reach } = useMenuDays(today);
+  const { days, error, retry, hasPast, showEarlier, showLater, reach } = useMenuDays(today);
   const list = useRef<FlashListRef<Day>>(null);
   const scrollOf = useDayScroll(list, days);
   const dragStart = useRef(0);
@@ -74,50 +69,52 @@ export default function MenuScreen() {
         onPress: () => {
           const first = scrollOf.first() ?? today;
           const ahead = days.filter(({ date }) => date >= today && date >= first);
-          add(ahead.find(({ meals }) => !meals.length)?.date ?? today);
+          add(ahead.find(({ meals }) => meals?.length === 0)?.date ?? today);
         },
       }}
     >
-      {(scroll) =>
-        !thisMonth.data ? (
-          <ScrollView {...scroll}>
-            <Pending query={thisMonth} />
-          </ScrollView>
-        ) : (
-          <DayScroll>
-            <FlashList
-              {...scroll}
-              ref={list}
-              data={days}
-              keyExtractor={({ date }) => date}
-              renderScrollComponent={DayScroller}
-              CellRendererComponent={DayCell}
-              // The bar covers the beginning of the list, so today at the top is a place before it.
-              scrollToOverflowEnabled
-              scrollsToTop={!hasPast}
-              onScrollBeginDrag={({ nativeEvent }) => {
-                dragStart.current = nativeEvent.contentOffset.y;
-                scrollOf.hold();
-              }}
-              onScroll={(event) => {
-                const { nativeEvent } = event;
-                scroll.onScroll?.(event);
-                scrollOf.keepTop(nativeEvent.contentOffset.y);
-                const isPulled = dragStart.current < 0 && nativeEvent.contentOffset.y < dragStart.current - PULL;
-                if (!hasPast && isPulled) showEarlier();
-              }}
-              onStartReached={() => {
-                if (hasPast) showEarlier();
-              }}
-              onEndReached={showLater}
-              onViewableItemsChanged={({ viewableItems }) => {
-                if (viewableItems.length) setSeen(viewableItems.map(({ item }) => item.date));
-              }}
-              renderItem={({ item, index }) => <DayRow day={item} isFirst={index === 0} onAdd={() => add(item.date)} />}
-            />
-          </DayScroll>
-        )
-      }
+      {(scroll) => (
+        <DayScroll>
+          <FlashList
+            {...scroll}
+            ref={list}
+            data={days}
+            keyExtractor={({ date }) => date}
+            renderScrollComponent={DayScroller}
+            CellRendererComponent={DayCell}
+            // The bar covers the beginning of the list, so today at the top is a place before it.
+            scrollToOverflowEnabled
+            scrollsToTop={!hasPast}
+            onScrollBeginDrag={({ nativeEvent }) => {
+              dragStart.current = nativeEvent.contentOffset.y;
+              scrollOf.hold();
+            }}
+            onScroll={(event) => {
+              const { nativeEvent } = event;
+              scroll.onScroll?.(event);
+              scrollOf.keepTop(nativeEvent.contentOffset.y);
+              const isPulled = dragStart.current < 0 && nativeEvent.contentOffset.y < dragStart.current - PULL;
+              if (!hasPast && isPulled) showEarlier();
+            }}
+            onStartReached={() => {
+              if (hasPast) showEarlier();
+            }}
+            onEndReached={showLater}
+            onViewableItemsChanged={({ viewableItems }) => {
+              if (viewableItems.length) setSeen(viewableItems.map(({ item }) => item.date));
+            }}
+            renderItem={({ item, index }) => (
+              <DayRow
+                day={item}
+                isFirst={index === 0}
+                // Once for all the days that it is about.
+                failure={item.isFailed && !days[index - 1]?.isFailed && error ? { error, retry } : undefined}
+                onAdd={() => add(item.date)}
+              />
+            )}
+          />
+        </DayScroll>
+      )}
     </Page>
   );
 }

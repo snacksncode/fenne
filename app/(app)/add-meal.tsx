@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, View } from 'react-native';
 import { sortBy } from 'remeda';
@@ -9,9 +9,10 @@ import { useMealChanges } from '@/components/menu/use-meal-changes';
 import { Row } from '@/components/native/row';
 import { SearchPage } from '@/components/native/search-page';
 import { Section } from '@/components/native/section';
-import { Pending } from '@/components/native/states';
+import { SkeletonRows } from '@/components/native/skeleton';
+import { Empty, Pending } from '@/components/native/states';
 import { useRecipeSearch } from '@/components/recipes/search';
-import { useDayMeals, useLikelyCategory, useSuggestedRecipes } from '@/data/meals';
+import { useLikelyCategory, useMealOfDay, useSuggestedRecipes } from '@/data/meals';
 import { useRecipes, type MealCategory } from '@/data/recipes';
 import { useLargeText } from '@/hooks/use-large-text';
 import { useToday } from '@/hooks/use-today';
@@ -25,8 +26,7 @@ export default function AddMealScreen() {
   const router = useRouter();
   const { present } = useSheets();
   const isLargeText = useLargeText();
-  const { data: ofDay } = useDayMeals(date);
-  const [meal] = useState(ofDay?.find(({ id }) => id === Number(mealId)));
+  const [meal] = useState(useMealOfDay(firstDate, Number(mealId)));
   const { add, changeDish } = useMealChanges();
 
   const likely = useLikelyCategory(date, useToday());
@@ -48,17 +48,24 @@ export default function AddMealScreen() {
     ? found
     : sortBy(
         found,
-        [({ recipe }) => !!suggested?.some(({ id }) => id === recipe.id), 'desc'],
-        [({ recipe }) => recipe.meal_types.includes(category), 'desc']
+        [({ recipe }) => !!suggested?.recipes.some(({ id }) => id === recipe.id), 'desc'],
+        [({ recipe }) => !!suggested && recipe.meal_types.includes(suggested.category), 'desc']
       );
 
+  /** Known at once, unlike the state, when a row is touched twice. */
+  const isSaving = useRef(false);
   /** What is being saved: the id of a recipe or what was typed. */
   const [saving, setSaving] = useState<number | string | null>(null);
   /** Leaves only after saving, so that without an answer from the server what was typed stays for another try. */
   const pick = async (dish: string, recipe_id: number | null) => {
-    if (saving !== null) return;
+    if (isSaving.current) return;
+    isSaving.current = true;
+    // When only the answer gets lost, the meal is in the Menu and something else is likely next. Another try has to ask
+    // for the same meal, or there would be two.
+    setChosen(category);
     setSaving(recipe_id ?? dish);
     const isSaved = await (meal ? changeDish(meal, dish, recipe_id) : add(dish, { date, category, recipe_id }));
+    isSaving.current = false;
     setSaving(null);
     if (isSaved) router.back();
   };
@@ -90,7 +97,12 @@ export default function AddMealScreen() {
     >
       {/* Until the suggestions are known, so that they never move the rows under a finger. */}
       {(name || suggested) && <Section>{shown.map(row)}</Section>}
-      {!recipes.data && <Pending query={recipes} />}
+      {!recipes.data && (
+        <Pending query={recipes} what={t('recipes_not_loaded')} skeleton={<SkeletonRows hasPhoto height="list" />} />
+      )}
+      {!name && recipes.data?.length === 0 && (
+        <Empty isAfterList text={t('no_recipes')} detail={t('no_recipes_detail')} />
+      )}
       <Section>
         {!!name && (
           <Row

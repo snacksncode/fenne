@@ -10,8 +10,13 @@ const mockMeals: MealDTO[] = [
   { id: 3, name: 'Naleśniki', date: '2026-12-21', category: 'lunch', recipe_id: 8 },
 ];
 let mockMissing: string[] = [];
+let mockFailed: string[] = [];
 jest.mock('@/data/meals', () => ({
-  useMonthsMeals: (months: string[]) => ({ meals: mockMeals, loaded: months.filter((month) => !mockMissing.includes(month)) }),
+  useMonthsMeals: (months: string[]) => ({
+    meals: mockMeals,
+    loaded: months.filter((month) => !mockMissing.includes(month) && !mockFailed.includes(month)),
+    failed: months.filter((month) => mockFailed.includes(month)),
+  }),
 }));
 
 let app: ReactTestRenderer;
@@ -25,6 +30,7 @@ const dates = () => menu().days.map(({ date }) => date);
 
 beforeEach(() => {
   mockMissing = [];
+  mockFailed = [];
   act(() => { app = create(<Probe />); });
 });
 afterEach(() => act(() => app.unmount()));
@@ -50,8 +56,10 @@ it('goes as far as the day that was asked for', () => {
   expect(dates().at(-1)).toBe('2027-04-30');
 });
 
-it('leaves out a month that is not here yet instead of showing it as empty', () => {
-  mockMissing = ['2027-01-01'];
+it('has every day at once and tells unknown meals from none', () => {
+  mockMissing = ['2026-12-01'];
+  mockFailed = ['2027-01-01'];
   act(() => app.update(<Probe />));
-  expect(dates().at(-1)).toBe('2026-12-31');
+  expect(menu().days[0]).toEqual({ date: today });
+  expect(menu().days.at(-1)).toEqual({ date: '2027-01-31', isFailed: true });
 });

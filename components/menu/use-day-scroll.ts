@@ -1,6 +1,7 @@
 import type { FlashListRef } from '@shopify/flash-list';
 import { useEffect, useRef, type RefObject } from 'react';
 import { useWindowDimensions } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Day } from '@/components/menu/arrange';
 import { useCovered } from '@/components/menu/day-scroll';
@@ -8,6 +9,7 @@ import { rowHeight } from '@/constants/design';
 
 /** Scrolling the Menu to a day. */
 export function useDayScroll(list: RefObject<FlashListRef<Day> | null>, days: Day[]) {
+  const isStill = useReducedMotion();
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const covered = useCovered();
@@ -23,8 +25,8 @@ export function useDayScroll(list: RefObject<FlashListRef<Day> | null>, days: Da
       return !layout || Math.abs(layout.y - covered - offset!) <= 1;
     };
     isHeld.current = false;
-    if (index === 0 && top.current !== null) return list.current?.scrollToOffset({ offset: top.current, animated: true });
-    await list.current?.scrollToIndex({ ...target, animated: true });
+    if (index === 0 && top.current !== null) return list.current?.scrollToOffset({ offset: top.current, animated: !isStill });
+    await list.current?.scrollToIndex({ ...target, animated: !isStill });
     // Days met for the first time on the way may be higher than expected, and then it ends next to the right one.
     for (let tries = 0; tries < 3 && !isHeld.current && !isThere(); tries++) await list.current?.scrollToIndex(target);
   };
