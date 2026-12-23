@@ -32,7 +32,8 @@ export default function AddIngredientsScreen() {
     setAdded(next);
     onChange(next.map(({ ingredient }) => ingredient));
   };
-  const amountOf = ({ unit }: ProductOption) => ({ quantity: read.quantity, unit: read.quantity === null ? null : (read.unit ?? unit) });
+  // "Do smaku" is a unit without a quantity.
+  const amountOf = ({ unit }: ProductOption) => ({ quantity: read.quantity, unit: read.quantity === null ? read.unit : (read.unit ?? unit) });
 
   const pick = async (found: ProductOption) => {
     // A new product gets its name from here.
@@ -43,7 +44,7 @@ export default function AddIngredientsScreen() {
     if (isOne) return router.back();
     setQuery('');
     // Nobody measures spices, and an amount that was written is already there.
-    if (ingredient.quantity === null && option.aisle !== 'przyprawy') {
+    if (ingredient.quantity === null && !ingredient.unit && option.aisle !== 'przyprawy') {
       const measured = await present('recipe-ingredient', { data: { ingredient, isNew: true } });
       if (typeof measured === 'object') keep([...others, { option, ingredient: measured }]);
     }

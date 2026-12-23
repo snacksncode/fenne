@@ -92,15 +92,22 @@ export function useMeasureName() {
   return (unit: string) => measure(1, unit);
 }
 
+/** Words that people write, but the app never shows. */
+const OTHER_WORDS: [string, string][] = [
+  ['tablespoon', 'łyżka'], ['tablespoons', 'łyżka'], ['teaspoon', 'łyżeczka'], ['teaspoons', 'łyżeczka'], ['dash', 'szczypta'],
+  ['garstka', 'garść'],
+];
+
 /** The ways every measure is written in the current language, e.g. "łyżka", "łyżki" and "łyżek", with its id. */
 export function useWrittenMeasures() {
   const { measure } = useAmounts();
   const { data: catalog } = useCatalog();
   const ids = catalog?.miary.map(({ id }) => id).filter((id) => id !== 'do smaku') ?? [];
-  return ids.flatMap((id) => [
+  const written = ids.flatMap((id) => [
     [id, id] as [string, string],
     ...[1, 2, 5, 1.5].map((count): [string, string] => [measure(count, id), id]),
   ]);
+  return [...written, ...OTHER_WORDS];
 }
 
 /** What was typed, with a comma or a dot. Empty when it is not a number from 0 up. */
