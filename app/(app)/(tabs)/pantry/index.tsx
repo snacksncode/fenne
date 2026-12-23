@@ -141,11 +141,12 @@ const HomeSkeleton = () =>
   [3, 4].map((count) => (
     <View key={count} style={{ paddingTop: ABOVE_AISLE }}>
       <RowSkeleton start="tile" height="home" />
-      <View style={{ paddingLeft: axis.list - MARGIN }}>
+      <View style={{ marginTop: -LOWER, paddingLeft: axis.list - MARGIN }}>
         <SkeletonRows count={count} height="home" hasValue />
       </View>
     </View>
   ));
 
-/** `SectionHeader` is 40 high and stands 4 closer to what is above it. */
-const ABOVE_AISLE = GROUP_SPACE - 4 + 40 - rowHeight.home;
+/** `SectionHeader` is 40 high and stands 4 closer to what is above it. A row is higher, so its middle has to be moved. */
+const LOWER = (rowHeight.home - 40) / 2;
+const ABOVE_AISLE = GROUP_SPACE - 4 - LOWER;
