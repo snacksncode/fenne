@@ -29,6 +29,8 @@ export function RecipeRow({ recipe, query, foundBy, letter }: Props) {
   const remove = useRemoveRecipe();
   const { id, name } = recipe;
   const [height, setHeight] = useState<number>(rowHeight.recipe);
+  // A swipe takes longer to draw than all the rest of a row, so with it the results came long after the letters.
+  const isInSwipe = query === undefined;
   const row = (
     <Row
       name={name.trim()}
@@ -42,7 +44,7 @@ export function RecipeRow({ recipe, query, foundBy, letter }: Props) {
         {
           label: t('to_menu'),
           symbol: 'calendar',
-          isInSwipe: true,
+          isInSwipe,
           onPress: () => void present('recipe-plan', { data: { recipe } }),
         },
         {
@@ -53,7 +55,7 @@ export function RecipeRow({ recipe, query, foundBy, letter }: Props) {
         {
           label: t('remove'),
           symbol: 'trash',
-          isInSwipe: true,
+          isInSwipe,
           isDestructive: true,
           onPress: () => void remove(recipe),
         },

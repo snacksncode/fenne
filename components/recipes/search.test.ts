@@ -25,6 +25,15 @@ it('finds names first and then ingredients', () => {
   expect(names('')).toHaveLength(5);
 });
 
+it('shows only the best for one or two letters, and everything for more', () => {
+  const many = createRecipeSearch(Array.from({ length: 50 }, (_, index) => recipe(index === 49 ? 'Sernik' : `Sałatka ${index}`, 'Ser')));
+  expect(many('s')).toHaveLength(20);
+  expect(many('se')).toHaveLength(20);
+  expect(many('se')[0].recipe.name).toBe('Sernik');
+  expect(many('ser')).toHaveLength(50);
+  expect(many('')).toHaveLength(50);
+});
+
 it('says by which ingredient a recipe was found', () => {
   const search = createRecipeSearch([
     {

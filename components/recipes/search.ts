@@ -36,6 +36,10 @@ function typos(written: string, name: string) {
   return fewest > most ? Infinity : fewest;
 }
 
+/** The first one or two letters fit almost every recipe, and drawing all of them would keep the next letters waiting. */
+const FEW_LETTERS = 2;
+const MOST_FOR_FEW = 20;
+
 /** Nothing when the phone does not have them yet. */
 type Known = { products?: ProductDTO[]; catalog?: CatalogDTO };
 
@@ -63,7 +67,9 @@ export function createRecipeSearch(recipes: RecipeDTO[], { products, catalog }: 
       const rank = others.length ? 2 : words[0]?.startsWith(tokens[0] ?? '') ? 0 : 1;
       return { recipe, rank, ingredients: unique(names) };
     });
-    if (found.length) return sortBy(found, ({ rank }) => rank);
+    const letters = tokens.join('').length;
+    const most = letters > 0 && letters <= FEW_LETTERS ? MOST_FOR_FEW : found.length;
+    if (found.length) return sortBy(found, ({ rank }) => rank).slice(0, most);
     const similar = entries.map(({ recipe, words }) => ({
       recipe,
       ingredients: [],
