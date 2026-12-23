@@ -1,5 +1,5 @@
 import { Children, createContext, Fragment, isValidElement, use, type ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { AisleTile } from '@/components/native/aisle-tile';
 import { Text } from '@/components/native/text';
 import { axis, CARD_RADIUS, GROUP_SPACE, MARGIN } from '@/constants/design';
@@ -109,7 +109,8 @@ const useStyles = createStyles((colors) => ({
     position: 'absolute',
     right: MARGIN,
     bottom: 0,
-    height: StyleSheet.hairlineWidth,
+    // Not one pixel: on a dense screen the eye mixes so thin a line with the page and sees a third of its color.
+    height: 1,
     backgroundColor: colors.separator,
   },
   card: { marginHorizontal: CARD_MARGIN, overflow: 'hidden', borderCurve: 'continuous', backgroundColor: colors.cell },

@@ -42,6 +42,7 @@ const light = {
   /** A row. The same as the page, apart from a card in a sheet. */
   cell: '#fef7ea',
   cellPressed: '#f5e8d0',
+  /** Between rows, 1.25:1 to the page on every surface. */
   separator: '#eaddc6',
   label: '#4a3e36',
   /** Values, headers of sections and other words of less weight. */
@@ -108,7 +109,7 @@ const dark: Colors = {
   page: '#2b1f17',
   cell: '#2b1f17',
   cellPressed: '#3a2b21',
-  separator: '#503f33',
+  separator: '#3e2f25',
   label: '#f7ecd9',
   labelMuted: '#c9b39d',
   labelFaint: '#a08a76',
@@ -142,7 +143,7 @@ export const palettes = {
       ...lightRaised,
       cell: '#f9eed9',
       cellPressed: '#f1e0c2',
-      separator: '#e2d0b3',
+      separator: '#e6d6ba',
       labelMuted: '#6f5a49',
       control: '#f1e0c2',
     },
@@ -154,7 +155,7 @@ export const palettes = {
       page: '#33261d',
       cell: '#33261d',
       cellPressed: '#3f3025',
-      separator: '#584538',
+      separator: '#45362b',
       control: '#4a3a2e',
     },
     card: {
@@ -162,7 +163,7 @@ export const palettes = {
       page: '#33261d',
       cell: '#46372c',
       cellPressed: '#554437',
-      separator: '#5f4c3e',
+      separator: '#564639',
       labelMuted: '#d2beaa',
       control: '#5a4738',
     },
