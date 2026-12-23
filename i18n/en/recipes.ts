@@ -16,6 +16,7 @@ export default {
   change: 'Edit',
   fill_in: 'Fill in the recipe',
   to_menu: 'Add to Menu',
+  in_menu: 'In Menu',
   change_in_menu: 'Change in Menu',
   later_days: 'More days',
   delete: 'Delete recipe',

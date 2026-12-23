@@ -12,7 +12,8 @@ declare module '@/lib/sheet-context' {
       result: DraftIngredient | 'other-product' | 'remove';
     };
     'recipe-photo': { data: { canDelete: boolean }; result: 'camera' | 'gallery' | 'delete' };
-    'recipe-plan': { data: { recipe: RecipeDTO } };
+    /** The result says that it was added. */
+    'recipe-plan': { data: { recipe: RecipeDTO }; result: true };
   }
 }
 

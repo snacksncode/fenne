@@ -16,6 +16,7 @@ export default {
   change: 'Edytuj',
   fill_in: 'Uzupełnij przepis',
   to_menu: 'Do Menu',
+  in_menu: 'W Menu',
   change_in_menu: 'Zmień w Menu',
   later_days: 'Kolejne dni',
   delete: 'Usuń przepis',

@@ -37,7 +37,7 @@ export function PlanSheet({ data: { recipe } }: SheetProps<'recipe-plan'>) {
     if (chosen) return;
     setChosen(date);
     const isSaved = await add(recipe.name, { date, category, recipe_id: recipe.id });
-    if (isSaved) void dismiss('recipe-plan');
+    if (isSaved) void dismiss('recipe-plan', true);
     else setChosen(null);
   };
   return (
