@@ -55,7 +55,6 @@ export default function HomeScreen() {
     <Empty symbol="search" text={t('no_match')} />
   );
 
-  const add = () => router.push('/add-to-home');
   return (
     <Page
       isTab
@@ -63,7 +62,7 @@ export default function HomeScreen() {
       search={
         hasNothing && !query ? undefined : { placeholder: t('search'), onChange: setQuery, results: isQueried && results }
       }
-      add={{ label: t('add'), onPress: add }}
+      add={{ label: t('add'), onPress: () => router.push('/add-to-home') }}
       buttons={[
         {
           label: t('common:more'),
@@ -100,7 +99,7 @@ export default function HomeScreen() {
             ) : filter !== 'all' ? (
               <Empty symbol={filter === 'frozen' ? 'freeze' : 'reminder'} text={t('no_match')} />
             ) : (
-              <Empty text={t('empty')} action={{ label: t('add'), onPress: add }} />
+              <Empty text={t('empty')} />
             )
           }
         />

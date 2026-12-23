@@ -11,7 +11,7 @@ type EmptyProps = {
   /** Without it the fox is there: only where there is really nothing yet, or where everything is done. */
   symbol?: IconName;
   text: string;
-  /** Usually the first step. */
+  /** Never what the plus of the page already does. */
   action?: { label: string; onPress: () => void };
   /** After a list, so right under it instead of in the middle of the free space. */
   isAfterList?: boolean;
