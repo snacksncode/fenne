@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { PACK_SIZES } from '@/components/list/quantity';
+import { shorten } from '@/components/list/shorten';
 import { Question } from '@/components/native/question';
 import { useAmounts } from '@/components/products/amounts';
 import { useAnswerPackSize, useStopAskingForPack, type ListItemDTO } from '@/data/list';
@@ -30,7 +31,7 @@ export function PackQuestion({ row }: { row: ListItemDTO }) {
       ]}
       refusal={{ label: t('list:do_not_ask'), onPress: () => stopAsking(row.id) }}
     >
-      {t('list:pack_question', { name: nameOf(row) })}
+      {t('list:pack_question', { name: shorten(nameOf(row)) })}
     </Question>
   );
 }

@@ -7,19 +7,25 @@ import { arrange } from '@/components/list/arrange';
 import { ItemRow } from '@/components/list/item-row';
 import { useListVisit } from '@/components/list/list-top';
 import { PackQuestion } from '@/components/list/pack-question';
+import { ListSkeleton } from '@/components/list/list-skeleton';
 import { useAddSearch } from '@/components/list/use-add-search';
+import { useIsWaiting, WAITING_HEIGHT, WaitingSign } from '@/components/list/waiting-sign';
 import { Button } from '@/components/native/button';
 import { Page } from '@/components/native/page';
 import { Placed, SectionHeader } from '@/components/native/section';
 import { SteadyList } from '@/components/native/steady-list';
 import { Empty, Pending } from '@/components/native/states';
+import { BAR_GAP } from '@/constants/design';
 import { useCheck, useClearBought, useList, useListSeen, useUncheck, type ListItemDTO } from '@/data/list';
 import { findRow, nameOf } from '@/data/list-rows';
-import { useCatalog } from '@/data/products';
+import { useCatalog, useProducts } from '@/data/products';
 import { useAisles } from '@/hooks/use-aisles';
+import { useDelayed } from '@/hooks/use-delayed';
 import { createStyles } from '@/hooks/use-styles';
 import { useToday } from '@/hooks/use-today';
-import { showError } from '@/lib/message';
+import { errorMessage } from '@/i18n/error-messages';
+import { ApiError } from '@/lib/errors';
+import { showMessage } from '@/lib/message';
 import { useSheets } from '@/lib/sheet-context';
 
 export default function ListScreen() {
@@ -33,6 +39,7 @@ export default function ListScreen() {
   const today = useToday();
   useListSeen(useIsFocused());
 
+  const isUnsent = useIsWaiting();
   const check = useCheck();
   const uncheck = useUncheck();
   const clear = useClearBought();
@@ -40,6 +47,9 @@ export default function ListScreen() {
   const [askedId, setAskedId] = useState('');
 
   const rows = list.data ?? [];
+  // The names of the aisles come with the catalogue. When it fails, the things are there without them.
+  const isReady = !!list.data && (!rows.length || aisles.length > 0 || !catalog.isLoading || catalog.failureCount > 0);
+  const isLoading = useDelayed(!isReady) || !isReady;
   const asked = findRow(rows, askedId);
   const entries = arrange(rows, aisles, today);
 
@@ -54,8 +64,19 @@ export default function ListScreen() {
   };
   const visit = useListVisit();
   const search = useAddSearch();
-  const clearBought = { label: t('list:clear_bought'), onPress: () => clear.mutate(undefined, { onError: (error) => showError(error, t) }) };
+  const clearBought = {
+    label: t('list:clear_bought'),
+    onPress: () => {
+      if (clear.isPending) return;
+      clear.mutate(undefined, {
+        onError: (error) =>
+          showMessage({ text: `${t('list:not_cleared')} ${errorMessage(error, t)}`, isOffline: !(error instanceof ApiError) }),
+      });
+    },
+  };
   const bought = rows.filter(({ checked_at }) => checked_at).length;
+  // Nothing to buy is something else after some shopping than at the very beginning.
+  const hasShopped = !!useProducts().data?.some(({ last_bought_at }) => last_bought_at);
 
   return (
     <Page
@@ -64,13 +85,17 @@ export default function ListScreen() {
       buttons={[{ label: t('list:shopping'), onPress: () => router.push('/shopping') }]}
       search={search}
       add={{ label: t('list:add') }}
-      question={asked?.checked_at && asked.ask_pack ? <PackQuestion row={asked} /> : <NotificationQuestion />}
+      question={
+        <>
+          {isUnsent && <WaitingSign />}
+          {asked?.checked_at && asked.ask_pack ? <PackQuestion row={asked} /> : <NotificationQuestion />}
+        </>
+      }
     >
       {(scroll, top) =>
-        // Without the catalogue nobody knows the names of aisles.
-        !list.data || !aisles.length ? (
+        isLoading ? (
           <ScrollView {...scroll}>
-            <Pending query={list.data ? catalog : list} />
+            <Pending query={list.data ? catalog : list} what={t('list:not_loaded')} skeleton={<ListSkeleton />} />
           </ScrollView>
         ) : (
           <SteadyList
@@ -84,7 +109,7 @@ export default function ListScreen() {
               entry.type === 'aisle' ? (
                 <SectionHeader aisle={entry.aisle.id} title={entry.aisle.name} />
               ) : (
-                <Placed isFirst={entries[index - 1]?.type === 'aisle'} isLast={entries[index + 1]?.type !== 'row'}>
+                <Placed isFirst={entries[index - 1]?.type !== 'row'} isLast={entries[index + 1]?.type !== 'row'}>
                   {/* The key keeps a reused row from showing the tick and the swipe of the previous one. */}
                   <ItemRow
                     key={entry.row.id}
@@ -96,15 +121,26 @@ export default function ListScreen() {
                 </Placed>
               )
             }
-            ListEmptyComponent={<Empty text={t('list:empty')} />}
-            ListFooterComponent={
-              !bought ? null : bought === rows.length ? (
-                <Empty isAfterList text={t('list:done')} action={clearBought} />
+            ListEmptyComponent={
+              hasShopped ? (
+                <Empty text={t('list:all_bought')} detail={t('list:all_bought_detail')} />
               ) : (
-                <View style={styles.clear}>
-                  <Button title={clearBought.label} onPress={clearBought.onPress} />
-                </View>
+                <Empty text={t('list:empty')} detail={t('list:empty_detail')} />
               )
+            }
+            ListFooterComponent={
+              <>
+                {bought > 0 && bought === rows.length && (
+                  <Empty isAfterList text={t('list:done')} detail={t('list:done_detail')} action={clearBought} />
+                )}
+                {bought > 0 && bought < rows.length && (
+                  <View style={styles.clear}>
+                    <Button title={clearBought.label} isLoading={clear.isPending} onPress={clearBought.onPress} />
+                  </View>
+                )}
+                {/* The last row can also be moved above the sign. */}
+                {isUnsent && <View style={styles.aboveSign} />}
+              </>
             }
           />
         )
@@ -113,4 +149,7 @@ export default function ListScreen() {
   );
 }
 
-const useStyles = createStyles(() => ({ clear: { alignItems: 'center', paddingTop: 28 } }));
+const useStyles = createStyles(() => ({
+  clear: { alignItems: 'center', paddingTop: 28 },
+  aboveSign: { height: WAITING_HEIGHT + BAR_GAP },
+}));
