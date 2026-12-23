@@ -3,6 +3,7 @@ import { BusyRow, useWaitingRow } from '@/components/account/busy-row';
 import { confirm } from '@/components/account/confirm';
 import { Row } from '@/components/native/row';
 import { Section } from '@/components/native/section';
+import { Blank } from '@/components/products/blank';
 import { useAttempt } from '@/components/products/use-changes';
 import { useDeleteAccount, useFamily, useLogOut, type MeDTO } from '@/data/account';
 import { SessionChangedError } from '@/lib/errors';
@@ -15,12 +16,12 @@ export function PersonDetails({ me, isWaiting }: { me?: MeDTO; isWaiting: boolea
   const open = (sheet: 'name' | 'email') => (me ? () => void present(sheet) : undefined);
   return (
     <Section>
-      <BusyRow name={t('your_name')} value={me?.name} isLink isBusy={isWaiting} onPress={open('name')} />
-      <BusyRow
+      <Row name={t('your_name')} value={me?.name} trailing={isWaiting && <Blank />} isLink onPress={open('name')} />
+      <Row
         name={t('email')}
         value={me && (me.email ?? t('no_email'))}
+        trailing={isWaiting && <Blank width={120} />}
         isLink
-        isBusy={isWaiting}
         onPress={open('email')}
       />
       {me?.has_password && <Row name={t('change_password')} isLink onPress={() => void present('password')} />}

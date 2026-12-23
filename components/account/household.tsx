@@ -8,6 +8,7 @@ import { Row } from '@/components/native/row';
 import { Section } from '@/components/native/section';
 import { SkeletonRows } from '@/components/native/skeleton';
 import { Pending } from '@/components/native/states';
+import { Blank } from '@/components/products/blank';
 import { useAttempt } from '@/components/products/use-changes';
 import {
   deviceTimezone,
@@ -76,7 +77,7 @@ export function HouseholdSettings() {
         </View>
       </Section>
       <Section>
-        <BusyRow name={t('household_code')} isBusy={isLate} />
+        <Row name={t('household_code')} trailing={isLate && <Blank width={76} />} />
         <Row name={t('new_code')} isLink />
       </Section>
       <Section>

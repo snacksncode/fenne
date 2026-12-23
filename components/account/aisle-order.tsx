@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedRef } from 'react-native-reanimated';
 import Sortable from 'react-native-sortables';
 import { sortBy } from 'remeda';
+import { hasFailed } from '@/components/account/busy-row';
 import { AisleTile } from '@/components/native/aisle-tile';
 import { DragHandle, handleSpace } from '@/components/native/drag-handle';
 import { PageTitle } from '@/components/native/page';
@@ -25,6 +26,7 @@ export function AisleOrder({ scroll }: { scroll: ComponentProps<typeof Animated.
   const household = useFamily();
   // Without the household it would be the usual order, and moving one aisle would save it over the real one.
   const isLoaded = !!catalog.data && !!household.data;
+  const missing = catalog.data ? household : catalog;
   const isLate = useDelayed(!isLoaded);
   const attempt = useAttempt();
   const update = useUpdateFamily();
@@ -46,7 +48,7 @@ export function AisleOrder({ scroll }: { scroll: ComponentProps<typeof Animated.
   return (
     <Animated.ScrollView {...scroll} ref={scrollRef}>
       <PageTitle>{t('aisle_order')}</PageTitle>
-      <View style={styles.space} />
+      {!hasFailed(missing) && <View style={styles.space} />}
       {isLoaded && !isLate ? (
         <Sortable.Grid
           columns={1}
@@ -82,7 +84,7 @@ export function AisleOrder({ scroll }: { scroll: ComponentProps<typeof Animated.
         />
       ) : (
         <Pending
-          query={catalog.data ? household : catalog}
+          query={missing}
           what={t('aisles_not_loaded')}
           skeleton={<SkeletonRows count={12} start="tile" height="list" />}
         />
