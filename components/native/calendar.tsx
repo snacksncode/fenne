@@ -17,8 +17,8 @@ type Props = {
   selected?: string;
   /** The first day of a range that ends with `selected`. */
   from?: string;
-  /** Days with dots, one for each meal up to three. The words start with the number, for a screen reader: "2 dania". */
-  marks?: Record<string, string>;
+  /** How many meals each day has, shown as up to three dots. */
+  marks?: Record<string, number>;
   /** The first and the last day that can be chosen. */
   min?: string;
   max?: string;
@@ -97,7 +97,7 @@ export function Calendar({ month, onMonthChange, selected, from = selected, mark
               <Pressable
                 key={day}
                 accessibilityRole="button"
-                accessibilityLabel={[formatDay(day, i18n.language), marks[day]].filter(Boolean).join(', ')}
+                accessibilityLabel={[formatDay(day, i18n.language), !!marks[day] && t('meals', { count: marks[day] })].filter(Boolean).join(', ')}
                 accessibilityState={{ selected: isChosen || isInRange, disabled: isOff }}
                 disabled={isOff}
                 onPress={() => {
@@ -128,7 +128,7 @@ export function Calendar({ month, onMonthChange, selected, from = selected, mark
                   </Text>
                   {!!marks[day] && (
                     <View style={styles.dots}>
-                      {Array.from({ length: Math.min(Number.parseInt(marks[day], 10) || 1, MOST_DOTS) }, (_, dot) => (
+                      {Array.from({ length: Math.min(marks[day], MOST_DOTS) }, (_, dot) => (
                         <View key={dot} style={[styles.dot, isFull && styles.dotOnFull]} />
                       ))}
                     </View>

@@ -32,7 +32,7 @@ const actions: RowAction[] = [
     onPress: () => showMessage({ text: 'Usunięte: Papryka', undo: () => {} }),
   },
 ];
-const broken = Object.assign(new ApiError(500, {}), { requestId: 'ab12cd34-0000' });
+const broken = new ApiError(500, {}, 'ab12cd34-0000');
 const lost = new Error('Network request failed');
 const wait = () => new Promise((resolve) => setTimeout(resolve, 1500));
 const tiles = { flexDirection: 'row', flexWrap: 'wrap', gap: 20, marginHorizontal: INSET, marginTop: 8 } as const;
@@ -171,7 +171,7 @@ export default function ElementsScreen() {
         month={month}
         onMonthChange={setMonth}
         selected={today}
-        marks={Object.fromEntries([1, 2, 3, 5].map((count, index) => [`${month.slice(0, 7)}-1${index}`, String(count)]))}
+        marks={Object.fromEntries([1, 2, 3, 5].map((count, index) => [`${month.slice(0, 7)}-1${index}`, count]))}
         onSelect={() => {}}
       />
       <SectionHeader title="Wczytywanie: Lista" />
@@ -184,8 +184,8 @@ export default function ElementsScreen() {
       <SkeletonRows count={2} start="letter" hasPhoto />
       <SectionHeader title="Bez znaku" />
       <SkeletonRows count={2} hasDetail />
-      <Failed isSmall error={broken} what="Nie udało się wczytać historii." onRetry={wait} />
-      <Failed error={lost} what="Nie udało się wczytać przepisów." onRetry={wait} />
+      <Failed isSmall error={broken} what="Nie udało się wczytać historii" onRetry={wait} />
+      <Failed error={lost} what="Nie udało się wczytać przepisów" onRetry={wait} />
       <Empty isDone symbol="list" text="Wszystko kupione" detail="To, co odhaczyliście, jest już w domu." action={{ label: 'Wyczyść kupione', onPress: () => {} }} />
       <Empty isQuiet symbol="freeze" text="Nic nie jest zamrożone" action={{ label: 'Pokaż wszystko', onPress: () => {} }} />
       <Empty symbol="recipe" text="Nie ma jeszcze przepisów" detail="Dodaj pierwszy, a potem wybierzesz go do Menu." />
