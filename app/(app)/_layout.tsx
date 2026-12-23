@@ -1,6 +1,7 @@
 import { Stack } from 'expo-router';
 import { pageOptions } from '@/components/native/page';
 import { useTouchedNotification } from '@/hooks/use-notifications';
+import { useShared } from '@/hooks/use-shared';
 import { SurfaceContext, useColors } from '@/hooks/use-styles';
 import { useMessageLifetime } from '@/lib/message';
 
@@ -10,6 +11,7 @@ const modals = ['add-meal', 'swap-meal', 'add-to-home', 'product/[id]/merge', 'n
 export default function AppLayout() {
   useMessageLifetime();
   useTouchedNotification();
+  useShared();
   const colors = useColors();
   const sheetColors = useColors('sheet');
   return (
