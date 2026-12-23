@@ -45,10 +45,10 @@ export function Edge() {
   return <View pointerEvents="none" style={useStyles().edge} />;
 }
 
-/** To the lower edge of its buttons. */
-const BAR = 46;
+/** A little below its buttons, so that nothing of a row sticks out between them and the edge. */
+const BAR = 51;
 const BOTTOM = 14;
-const EDGE = 14;
+const EDGE = 10;
 const useStyles = createStyles(({ page }) => ({
   bottom: {
     ...StyleSheet.absoluteFill,

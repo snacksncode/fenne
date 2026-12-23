@@ -28,7 +28,7 @@ export function Question({ children, answers, refusal }: Props) {
           {children}
         </Text>
         {refusal && (
-          <Touch accessibilityLabel={refusal.label} hitSlop={12} onPress={() => press(refusal)}>
+          <Touch accessibilityLabel={refusal.label} onPress={() => press(refusal)} style={styles.refusal}>
             <Text variant="subheadline" color="labelMuted">
               {refusal.label}
             </Text>
@@ -64,20 +64,22 @@ function Choice({ label, onPress }: Answer) {
 
 const SPACE = 14;
 const useStyles = createStyles((colors) => ({
-  card: { gap: 10, paddingVertical: SPACE, borderRadius: 25, borderCurve: 'continuous' },
-  top: { flexDirection: 'row', alignItems: 'baseline', gap: 12, paddingHorizontal: SPACE + 2 },
-  question: { flex: 1 },
+  card: { paddingBottom: 2, borderRadius: 25, borderCurve: 'continuous' },
+  top: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: SPACE + 2 },
+  question: { flex: 1, paddingVertical: 11 },
+  refusal: { minHeight: 44, justifyContent: 'center' },
   // Not over the round corners. Hiding what is outside the glass would also hide its shadow.
   line: { marginHorizontal: 3 },
   answers: { flexGrow: 1, gap: 6, paddingHorizontal: SPACE - 3 },
-  place: { flexGrow: 1 },
+  // Higher than what can be seen, for the finger.
+  place: { flexGrow: 1, minHeight: 44 },
   answer: {
     minWidth: 56,
-    minHeight: 44,
+    minHeight: 36,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 12,
-    borderRadius: 22,
+    borderRadius: 18,
     backgroundColor: colors.control,
   },
 }));

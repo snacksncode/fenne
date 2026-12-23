@@ -111,11 +111,11 @@ const useStyles = createStyles((colors) => ({
   options: { flexDirection: 'row', gap: 6 },
   option: {
     minWidth: 70,
-    height: 40,
+    height: 44,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 12,
-    borderRadius: 20,
+    borderRadius: 22,
     borderCurve: 'continuous',
     backgroundColor: colors.controlQuiet,
   },
