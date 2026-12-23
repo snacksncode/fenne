@@ -2,6 +2,10 @@ import type * as SessionModule from '@/lib/session';
 import type * as TransportModule from '@/lib/api';
 
 jest.mock('expo-secure-store', () => ({ getItemAsync: jest.fn(), setItemAsync: jest.fn(), deleteItemAsync: jest.fn() }));
+jest.mock('expo-notifications', () => ({
+  cancelAllScheduledNotificationsAsync: jest.fn(async () => {}),
+  dismissAllNotificationsAsync: jest.fn(async () => {}),
+}));
 jest.mock('@react-native-async-storage/async-storage', () => ({ getItem: jest.fn(), setItem: jest.fn(), removeItem: jest.fn() }));
 jest.mock('@/query-client', () => ({
   queryClient: new (jest.requireActual('@tanstack/react-query').QueryClient)(),
@@ -13,6 +17,7 @@ jest.mock('@/query-client', () => ({
 let session: typeof SessionModule;
 let transport: typeof TransportModule;
 let storage: typeof import('expo-secure-store');
+let phone: { cancelAllScheduledNotificationsAsync: jest.Mock; dismissAllNotificationsAsync: jest.Mock };
 let secure: Map<string, string>;
 
 beforeEach(() => {
@@ -22,6 +27,7 @@ beforeEach(() => {
   jest.mocked(storage.getItemAsync).mockImplementation(async (key) => secure.get(key) ?? null);
   jest.mocked(storage.setItemAsync).mockImplementation(async (key, value) => { secure.set(key, value); });
   jest.mocked(storage.deleteItemAsync).mockImplementation(async (key) => { secure.delete(key); });
+  phone = jest.requireMock('expo-notifications');
   session = jest.requireActual('@/lib/session');
   transport = jest.requireActual('@/lib/api');
   globalThis.fetch = jest.fn();
@@ -71,6 +77,41 @@ it('orders logout and an immediately following login without losing the new cred
   expect(session.getSession().token).toBe('new-token');
   expect(secure.get(session.TOKEN_KEY)).toBe('new-token');
   expect(session.getSession().cacheScope).not.toBe('old-scope');
+});
+
+describe('cooking timers', () => {
+  const household = { id: 2 } as Parameters<typeof session.changeHousehold>[1];
+
+  it.each([
+    ['signing out', () => session.signOut()],
+    ['the server ending the session', () => session.expireSession('old-token')],
+    ['deleting the account', () => session.forgetAccount()],
+    ['somebody else signing in', () => session.setSessionToken('new-token')],
+    ['moving to another household', () => session.changeHousehold(jest.requireMock('@/query-client').queryClient, household)],
+  ])('do not ring after %s', async (_name, end) => {
+    await session.hydrateSession();
+    expect(phone.cancelAllScheduledNotificationsAsync).not.toHaveBeenCalled();
+    await end();
+    expect(phone.cancelAllScheduledNotificationsAsync).toHaveBeenCalledTimes(1);
+    expect(phone.dismissAllNotificationsAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it('do not keep anybody signed in when the phone refuses', async () => {
+    jest.spyOn(console, 'error').mockImplementationOnce(() => {});
+    await session.hydrateSession();
+    phone.cancelAllScheduledNotificationsAsync.mockRejectedValueOnce(new Error('No permission'));
+    await session.signOut();
+    expect(session.getSession().token).toBeNull();
+    expect(secure.has(session.TOKEN_KEY)).toBe(false);
+  });
+});
+
+it('keeps the person signed in when only the name of the cache cannot be saved', async () => {
+  secure.delete('session-cache-scope');
+  jest.spyOn(console, 'error').mockImplementationOnce(() => {});
+  jest.mocked(storage.setItemAsync).mockRejectedValueOnce(new Error('Locked'));
+  await session.hydrateSession();
+  expect(session.getSession()).toMatchObject({ token: 'old-token', isLoading: false });
 });
 
 it('fails closed when secure storage cannot hydrate', async () => {

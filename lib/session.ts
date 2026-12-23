@@ -2,6 +2,7 @@ import { hashKey, type QueryClient, type QueryKey } from '@tanstack/react-query'
 import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { atom, createStore } from 'jotai';
+import * as Notifications from 'expo-notifications';
 import * as SecureStore from 'expo-secure-store';
 import type { HouseholdDTO } from '@/data/account';
 import { keys } from '@/data/keys';
@@ -40,6 +41,19 @@ function serializeStorage(write: () => Promise<void>) {
   return result;
 }
 
+/**
+ * Cooking timers are in the cache that is being cleared, so nothing in the app could stop them any more. Only timers are
+ * scheduled on the phone. A failure must not keep anybody signed in.
+ */
+async function silencePhone() {
+  try {
+    await Notifications.cancelAllScheduledNotificationsAsync();
+    await Notifications.dismissAllNotificationsAsync();
+  } catch (error) {
+    console.error(error);
+  }
+}
+
 export function hydrateSession() {
   if (hydration) return hydration;
   const revision = getSession().revision;
@@ -53,7 +67,10 @@ export function hydrateSession() {
       void AsyncStorage.removeItem(V1_CACHE_KEY);
       await forgetDataAfterCrash().catch(console.error);
       const cacheScope = savedScope ?? newCacheScope();
-      if (savedScope === null) await serializeStorage(() => SecureStore.setItemAsync(CACHE_SCOPE_KEY, cacheScope));
+      // Without it the next start only fetches everything again, which is no reason to ask for signing in.
+      if (savedScope === null) {
+        await serializeStorage(() => SecureStore.setItemAsync(CACHE_SCOPE_KEY, cacheScope)).catch(console.error);
+      }
       if (getSession().revision === revision) {
         sessionStore.set(sessionAtom, { token, hasEverLoggedIn: !!hasLoggedIn, hasExpired: false, cacheScope, isLoading: false, revision });
       }
@@ -73,7 +90,9 @@ export async function setSessionToken(token: string) {
   const cacheScope = newCacheScope();
   sessionStore.set(sessionAtom, { ...getSession(), token: null, revision });
   closeChanges();
+  const silence = silencePhone();
   await serializeStorage(async () => {
+    await silence;
     await queryClient.cancelQueries();
     queryClient.clear();
     await asyncStoragePersister.removeClient();
@@ -107,10 +126,12 @@ async function endSession(hasExpired: boolean) {
     ...current, token: null, hasExpired, cacheScope: '', isLoading: false, revision: current.revision + 1,
   });
   closeChanges();
+  const silence = silencePhone();
   await serializeStorage(async () => {
     await queryClient.cancelQueries();
     queryClient.clear();
     await Promise.all([
+      silence,
       asyncStoragePersister.removeClient(),
       SecureStore.deleteItemAsync(TOKEN_KEY),
       SecureStore.deleteItemAsync(CACHE_SCOPE_KEY),
@@ -130,7 +151,9 @@ async function changeScope(client: QueryClient, key: QueryKey, data: unknown) {
   sessionStore.set(sessionAtom, { ...current, revision });
   const familyQueries = { predicate: (query: { queryKey: QueryKey }) => hashKey(query.queryKey) !== hashKey(key) };
   closeChanges();
+  const silence = silencePhone();
   await serializeStorage(async () => {
+    await silence;
     await client.cancelQueries(familyQueries);
     forgetChanges(client);
     client.removeQueries(familyQueries);
