@@ -146,6 +146,8 @@ export function Page({
   ];
   // What was found starts at the top, and the bar of the system stays there empty, so that the list keeps its place.
   const isFinding = isSearchOpen && !!search?.results;
+  // Only on a tab: elsewhere the title and the way back stay, and nothing may be seen behind them.
+  const isBarEmpty = isFinding && isTab;
   const hasBar = !!search || !!add || !!footer;
   const isOnlyAdd = !search && !footer && !question;
   const isAboveTabs = insets.bottom > (initialWindowMetrics?.insets.bottom ?? 0);
@@ -217,12 +219,17 @@ export function Page({
       </LinesContext>
       {isFinding && (
         <View style={styles.results}>
-          <Found query={query} top={Platform.OS === 'ios' ? insets.top : 0} below={below} height={Math.max(floatingHeight - below, BAR_HEIGHT)}>
+          <Found
+            query={query}
+            top={Platform.OS === 'ios' ? insets.top + (isBarEmpty ? 0 : BAR) : 0}
+            below={below}
+            height={Math.max(floatingHeight - below, BAR_HEIGHT)}
+          >
             {search?.results}
           </Found>
         </View>
       )}
-      {!isOpenAbove && <Cover isBarHidden={isFinding} />}
+      {!isOpenAbove && <Cover isBarHidden={isBarEmpty} />}
       {search && <KeyboardBack />}
       <KeyboardStickyView
         enabled={!!search}
