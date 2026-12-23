@@ -113,7 +113,7 @@ function toEntry(option: ProductOption, given: string[], others: Name[], picks =
 type Fits = (word: string, token: string) => boolean;
 type Query = { key: string; forms: Forms; tokens: string[]; fits: Fits };
 
-const [AT_START, AT_FOREIGN_START, AT_START_OF_NEW, FURTHER, IN_OTHER_NAME, IN_CATALOGUE] = [0, 1, 2, 3, 4, 5];
+const [AT_START, AT_FOREIGN_START, IN_CHOSEN, AT_START_OF_NEW, FURTHER, IN_OTHER_NAME, IN_CATALOGUE] = [0, 1, 2, 3, 4, 5, 6];
 
 const isSeen = ({ place }: Found) => place <= FURTHER;
 /** Written in full, it is also a name of this product that nobody can see. */
@@ -123,6 +123,8 @@ const isHidden = ({ entry, name }: Found, key: string) =>
 /** Where what was written is found. All its words have to be in one name, in any order. */
 function placeOf(entry: Entry, { key, forms, tokens, fits }: Query): Found | null {
   const isOwn = entry.option.id !== null;
+  // "pepper" is rather the black pepper that is always bought than a pepperoni.
+  const further = isOwn && entry.picks > 0 ? IN_CHOSEN : FURTHER;
   const found: Found[] = [];
   for (const name of entry.names) {
     const { kind, words } = name;
@@ -132,9 +134,9 @@ function placeOf(entry: Entry, { key, forms, tokens, fits }: Query): Found | nul
     // Written in full, it is that very product, whatever the household calls it.
     const isStart = isFull || fits(words[0], tokens[0]);
     let place = kind === 'given' ? IN_OTHER_NAME : IN_CATALOGUE;
-    if (kind === 'shown') place = !isStart ? FURTHER : isOwn ? AT_START : AT_START_OF_NEW;
+    if (kind === 'shown') place = !isStart ? further : isOwn ? AT_START : AT_START_OF_NEW;
     else if (isFull) place = isOwn ? AT_START : IN_OTHER_NAME;
-    else if (isOwn && kind === 'main') place = isStart ? AT_START : FURTHER;
+    else if (isOwn && kind === 'main') place = isStart ? AT_START : further;
     else if (isOwn && kind === 'foreign' && isStart) place = AT_FOREIGN_START;
     found.push({ entry, place, name });
   }

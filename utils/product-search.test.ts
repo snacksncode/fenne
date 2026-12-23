@@ -29,8 +29,9 @@ describe('V2', () => {
     expect(names([own(1, 'Masło orzechowe', 'maslo-orzechowe', 3)], 'masło')).toEqual(['Masło orzechowe', 'masło']);
   });
 
-  it('puts a name that begins with the query before one that has it further on, whatever was chosen', () => {
-    expect(names([own(1, 'Pierś z kurczaka', 'piers-z-kurczaka', 9)], 'kurcz')).toEqual(['kurczak cały', 'Pierś z kurczaka']);
+  it('puts a name that begins with the query before one that has it further on, but what was chosen before what is not at home', () => {
+    expect(names([own(1, 'Pierś z kurczaka', 'piers-z-kurczaka', 9)], 'kurcz')).toEqual(['Pierś z kurczaka', 'kurczak cały']);
+    expect(names([own(1, 'Pierś z kurczaka', 'piers-z-kurczaka')], 'kurcz')).toEqual(['kurczak cały', 'Pierś z kurczaka']);
     expect(names([own(1, 'Serek wiejski', null), own(2, 'Ser żółty', null), own(3, 'Zupa serowa', null, 5)], 'ser')).toEqual([
       'Ser żółty', 'Serek wiejski', 'Zupa serowa',
     ]);
