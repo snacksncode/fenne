@@ -144,7 +144,7 @@ function Content({ actions, ...props }: Props & { actions: RowAction[] }) {
             </Checked>
           )}
           {!!note && (
-            <Text variant="footnote" color="good">
+            <Text variant="footnote" color={isMuted ? 'labelMuted' : 'good'}>
               {note}
             </Text>
           )}

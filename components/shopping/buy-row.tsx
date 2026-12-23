@@ -27,7 +27,7 @@ export function BuyRow({ item }: { item: BuyItem }) {
     <Row
       name={name}
       value={rowQuantity(row, amounts, t('list:pieces'))}
-      note={days && isChosen ? t('in_days', { count: days }) : undefined}
+      note={days ? t('in_days', { count: days }) : undefined}
       leading={<Check isChecked={isChosen} />}
       isChecked={isChosen}
       isMuted={!isChosen}

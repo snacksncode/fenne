@@ -28,7 +28,8 @@ export function ItemRow({ row, onToggle, onOpen, onPart }: Props) {
     <Row
       name={nameOf(row)}
       value={rowQuantity(row, amounts, t('list:pieces'))}
-      note={days && !isBought ? t('in_days', { count: days }) : undefined}
+      // It stays after ticking, so that the row keeps its height.
+      note={days ? t('in_days', { count: days }) : undefined}
       leading={<Check isChecked={isBought} />}
       isChecked={isBought}
       isMuted={isBought}
