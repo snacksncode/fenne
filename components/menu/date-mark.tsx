@@ -41,11 +41,11 @@ export function DateMark({ date }: { date: string }) {
 const useStyles = createStyles((colors) => ({
   mark: { width: DATE_MARK, alignItems: 'center' },
   // The stamp ends where the small line under the name of a dish does.
-  raised: { marginBottom: 3 },
+  raised: { marginBottom: 4 },
   // Leaves more air before larger names.
   narrow: { width: DATE_MARK - 6 },
   // A long name of a day stays whole in a narrow column.
   name: { marginHorizontal: -6 },
   number: { alignSelf: 'stretch', alignItems: 'center' },
-  today: { paddingVertical: 2, borderRadius: 9, borderCurve: 'continuous', backgroundColor: colors.text },
+  today: { marginTop: 1, paddingVertical: 2, borderRadius: 9, borderCurve: 'continuous', backgroundColor: colors.text },
 }));
