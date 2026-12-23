@@ -43,7 +43,7 @@ export function FoundProducts({ query, added, found, typed, onPick }: Props) {
       detail={foundBy}
       leading={<AisleTile aisle={option.aisle} />}
       isChecked={isPicked}
-      trailing={<SystemIcon of={isPicked ? 'checked' : 'add'} size={22} color={isPicked ? 'primary' : 'labelMuted'} />}
+      trailing={<SystemIcon of={isPicked ? 'checked' : 'add'} size={22} color="labelMuted" />}
       onPress={() => onPick(option)}
     />
   );
