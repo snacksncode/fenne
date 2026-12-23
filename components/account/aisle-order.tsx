@@ -1,10 +1,12 @@
 import { useState, type ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
+import { StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedRef } from 'react-native-reanimated';
 import Sortable from 'react-native-sortables';
 import { sortBy } from 'remeda';
 import { AisleTile } from '@/components/native/aisle-tile';
 import { DragHandle, handleSpace } from '@/components/native/drag-handle';
+import { PageTitle } from '@/components/native/page';
 import { Row } from '@/components/native/row';
 import { Placed } from '@/components/native/section';
 import { Pending } from '@/components/native/states';
@@ -35,7 +37,9 @@ export function AisleOrder({ scroll }: { scroll: ComponentProps<typeof Animated.
   };
 
   return (
-    <Animated.ScrollView {...scroll} ref={scrollRef} contentContainerStyle={[scroll.contentContainerStyle, { paddingTop: 20 }]}>
+    <Animated.ScrollView {...scroll} ref={scrollRef}>
+      <PageTitle>{t('aisle_order')}</PageTitle>
+      <View style={styles.space} />
       {catalog.data ? (
         <Sortable.Grid
           columns={1}
@@ -75,3 +79,5 @@ export function AisleOrder({ scroll }: { scroll: ComponentProps<typeof Animated.
     </Animated.ScrollView>
   );
 }
+
+const styles = StyleSheet.create({ space: { height: 20 } });

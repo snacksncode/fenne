@@ -9,13 +9,13 @@ export function Fade() {
 }
 
 /** Under the navigation bar of iOS: the page itself, instead of the fog of the system that covers whole rows. */
-export function Cover() {
+export function Cover({ isBarHidden }: { isBarHidden?: boolean }) {
   const styles = useStyles();
   const { top } = useSafeAreaInsets();
   if (Platform.OS !== 'ios') return null;
   return (
     <View pointerEvents="none" style={styles.cover}>
-      <View style={[styles.solid, { height: top + BAR }]} />
+      <View style={[styles.solid, { height: isBarHidden ? top : top + BAR }]} />
       <Edge />
     </View>
   );

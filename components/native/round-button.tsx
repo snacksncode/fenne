@@ -25,7 +25,11 @@ export function RoundButton({ symbol, label, isMain, isBusy, isDisabled, size = 
   const content = isBusy ? (
     <ActivityIndicator color={isMain ? colors.onPrimary : colors.label} />
   ) : (
-    <SystemIcon of={symbol} size={size === BAR_HEIGHT ? 24 : 21} color={isMain ? 'onPrimary' : 'label'} />
+    <SystemIcon
+      of={symbol}
+      size={size === BAR_HEIGHT ? 24 : 21}
+      color={isMain ? (isDisabled ? 'labelMuted' : 'onPrimary') : 'label'}
+    />
   );
   return (
     <Touch
@@ -38,13 +42,17 @@ export function RoundButton({ symbol, label, isMain, isBusy, isDisabled, size = 
         onPress();
       }}
     >
-      {isMain ? <View style={[shape, styles.main, isDisabled && styles.off]}>{content}</View> : <Glass style={shape}>{content}</Glass>}
+      {isMain ? (
+        <View style={[shape, styles.main, isDisabled && styles.muted]}>{content}</View>
+      ) : (
+        <Glass style={shape}>{content}</Glass>
+      )}
     </Touch>
   );
 }
 
 const useStyles = createStyles((colors) => ({
   button: { alignItems: 'center', justifyContent: 'center' },
-  off: { opacity: 0.45 },
   main: { backgroundColor: colors.primary, boxShadow: '0 2px 10px #4a3e3626' },
+  muted: { backgroundColor: colors.control, boxShadow: 'none' },
 }));

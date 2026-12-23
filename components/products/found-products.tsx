@@ -23,28 +23,32 @@ type Props = {
 /** The content of a `SearchPage` that adds products. */
 export function FoundProducts({ query, added, found, typed, onPick }: Props) {
   const { t } = useTranslation(['common', 'products']);
-  const row = ({ option, isPicked, value }: Found) => (
+  // The tile opens a run of products from the same aisle, as on the List.
+  const row = ({ option, isPicked, value }: Found, index: number, all: Found[]) => (
     <Row
       key={option.id ?? option.name}
       name={option.name.trim()}
       query={query}
       value={value}
-      leading={<AisleTile aisle={option.aisle} />}
+      start="list"
+      leading={option.aisle !== all[index - 1]?.option.aisle && <AisleTile aisle={option.aisle} />}
       isChecked={isPicked}
-      trailing={<SystemIcon of={isPicked ? 'checked' : 'add'} size={22} color={isPicked ? 'primary' : 'tint'} />}
+      trailing={<SystemIcon of={isPicked ? 'checked' : 'add'} size={22} color={isPicked ? 'primary' : 'labelMuted'} />}
       onPress={() => onPick(option)}
     />
   );
   return (
     <>
       <Section>{added.map(row)}</Section>
-      <Section title={query.trim() ? undefined : t('products:recently_bought')}>{found.slice(0, MOST).map(row)}</Section>
+      <Section title={query.trim() ? undefined : t('products:recently_bought')}>
+        {found.slice(0, MOST).map(row)}
+      </Section>
       <Section>
         {typed && (
           <Row
             name={t('quoted', { name: typed.name })}
             leading={<AisleTile aisle={typed.aisle} />}
-            trailing={<SystemIcon of="add" size={22} color="tint" />}
+            trailing={<SystemIcon of="add" size={22} color="labelMuted" />}
             onPress={() => onPick(typed)}
           />
         )}

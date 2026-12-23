@@ -18,7 +18,7 @@ export function NameSheet({ data: { product } }: SheetProps<'product-name'>) {
     else setError(t('errors:required'));
   };
   return (
-    <Sheet title={t('name')} save={{ label: t('save'), onPress: submit, isSaving }}>
+    <Sheet title={t('name')} save={{ label: t('save'), onPress: submit, isSaving, isDisabled: !name.trim() }}>
       <Section>
         <Field
           accessibilityLabel={t('name')}
@@ -42,7 +42,10 @@ export function PackSheet({ data: { product } }: SheetProps<'product-pack'>) {
   const { run, error, setError, isSaving } = useSaveAndClose();
   const [unit, setUnit] = useState(product.unit);
   const [size, setSize] = useState(product.pack_size);
-  const units = (['g', 'ml', 'szt.'] as const).map((value) => ({ value, label: value === 'szt.' ? t('pieces') : value }));
+  const units = (['g', 'ml', 'szt.'] as const).map((value) => ({
+    value,
+    label: value === 'szt.' ? t('pieces') : value,
+  }));
 
   const submit = () => {
     if (Number.isNaN(size) || size === 0) return setError(t('home:wrong_amount'));
@@ -87,7 +90,7 @@ export function ShelfSheet({ data: { product } }: SheetProps<'product-shelf'>) {
     void run(() => save({ keep_days: days }));
   };
   return (
-    <Sheet title={t('shelf_other')} save={{ label: t('save'), onPress: submit, isSaving }}>
+    <Sheet title={t('shelf_other')} save={{ label: t('save'), onPress: submit, isSaving, isDisabled: !days }}>
       <AmountDial
         autoFocus
         label={t('shelf_other')}

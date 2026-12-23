@@ -47,7 +47,7 @@ type Props = {
   action?: string;
   /** Leads further, so it gets an arrow. */
   isLink?: boolean;
-  /** The row is a button: `tint` for an ordinary one, `destructive` for removing. */
+  /** The row is a button. Only removing has a color of its own. */
   tone?: 'tint' | 'destructive';
   isMuted?: boolean;
   /** Unfolds more rows under itself. */
@@ -100,7 +100,7 @@ function Content({ actions, ...props }: Props & { actions: RowAction[] }) {
   // Not the style of `Pressable`, because the link of the menu can only pass a plain one.
   const [isPressed, setIsPressed] = useState(false);
 
-  const color: keyof Colors = tone ?? (isMuted ? 'labelMuted' : 'label');
+  const color: keyof Colors = tone === 'destructive' ? tone : isMuted ? 'labelMuted' : 'label';
   const amount = !!value && (
     <Text variant="subheadline" color="labelMuted" style={isLargeText ? undefined : styles.value}>
       {value}
@@ -133,7 +133,7 @@ function Content({ actions, ...props }: Props & { actions: RowAction[] }) {
       {start && <View style={{ minWidth: axis[start] - INSET, alignItems: 'flex-start' }}>{leading}</View>}
       <View style={[styles.main, { minHeight: rowHeight[height] + (note ? NOTE : 0) }]}>
         <View style={styles.texts}>
-          {isChecked === undefined || role === 'switch' ? (
+          {isChecked === undefined || role === 'switch' || query ? (
             // In larger letters long words would break in the middle.
             <Text variant="headline" color={color} numberOfLines={lines} maxFontSizeMultiplier={2.4}>
               {query ? <Matching query={query}>{name}</Matching> : name}
@@ -157,7 +157,7 @@ function Content({ actions, ...props }: Props & { actions: RowAction[] }) {
         </View>
         {!isLargeText && amount}
         {action && (
-          <Text variant="section" color="tint">
+          <Text variant="section">
             {action}
           </Text>
         )}
@@ -179,16 +179,19 @@ type CheckedProps = { isMuted?: boolean; isStruck?: boolean; numberOfLines?: num
 
 const Checked = ({ isStruck, ...props }: CheckedProps) => <Strike progress={useCheckProgress(!!isStruck)} {...props} />;
 
-const Matching = ({ query, children }: { query: string; children: string }) =>
-  matchingParts(children, query).map(({ text, isMatch }, index) =>
+/** The whole name is equally strong, and what was typed is marked in it as with a highlighter. */
+function Matching({ query, children }: { query: string; children: string }) {
+  const styles = useStyles();
+  return matchingParts(children, query).map(({ text, isMatch }, index) =>
     isMatch ? (
-      text
-    ) : (
-      <Text key={index} variant="headline" color="labelMuted">
+      <Text key={index} variant="headline" style={styles.match}>
         {text}
       </Text>
+    ) : (
+      text
     )
   );
+}
 
 /** The system's menu after holding. */
 function Menu({ actions, children }: { actions: RowAction[]; children: ReactElement }) {
@@ -282,6 +285,7 @@ const useStyles = createStyles((colors) => ({
   pressed: { backgroundColor: colors.cellPressed },
   main: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, paddingRight: INSET },
   texts: { flex: 1, gap: 1 },
+  match: { backgroundColor: colors.track },
   expanded: { transform: [{ rotate: '180deg' }] },
   value: { maxWidth: '50%', textAlign: 'right' },
   actions: { flexDirection: 'row' },

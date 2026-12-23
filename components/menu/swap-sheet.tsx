@@ -11,7 +11,6 @@ import { Sheet } from '@/components/native/sheet';
 import { Empty, Pending } from '@/components/native/states';
 import { GROUP_SPACE, MARGIN, rowHeight } from '@/constants/design';
 import { mealsAheadQuery } from '@/data/meals';
-import { SurfaceContext } from '@/hooks/use-styles';
 import { useToday } from '@/hooks/use-today';
 import { useSheets, type SheetProps } from '@/lib/sheet-context';
 
@@ -28,28 +27,26 @@ export function SwapSheet({ data: { meal } }: SheetProps<'meal-swap'>) {
   const days = Object.keys(others).sort();
   return (
     <Sheet title={t('swap')}>
-      <SurfaceContext value="openSheet">
-        {days.map((day) => (
-          <View key={day}>
-            <Section>
-              {others[day].map((other) => (
-                <Row
-                  key={other.id}
-                  start="date"
-                  height="meal"
-                  name={other.name.trim()}
-                  detail={t(`categories.${other.category}`).toLocaleLowerCase()}
-                  trailing={<DishPhoto recipeId={other.recipe_id} />}
-                  onPress={() => void dismiss('meal-swap', other)}
-                />
-              ))}
-            </Section>
-            <View accessible accessibilityRole="header" accessibilityLabel={dayTitle(day)} style={styles.date}>
-              <DateMark date={day} />
-            </View>
+      {days.map((day) => (
+        <View key={day}>
+          <Section>
+            {others[day].map((other) => (
+              <Row
+                key={other.id}
+                start="date"
+                height="meal"
+                name={other.name.trim()}
+                detail={t(`categories.${other.category}`).toLocaleLowerCase()}
+                trailing={<DishPhoto recipeId={other.recipe_id} />}
+                onPress={() => void dismiss('meal-swap', other)}
+              />
+            ))}
+          </Section>
+          <View accessible accessibilityRole="header" accessibilityLabel={dayTitle(day)} style={styles.date}>
+            <DateMark date={day} />
           </View>
-        ))}
-      </SurfaceContext>
+        </View>
+      ))}
       {!ahead.data ? (
         <Pending query={ahead} />
       ) : (

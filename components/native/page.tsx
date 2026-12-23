@@ -12,7 +12,7 @@ import { SystemIcon, icons, type IconName } from '@/components/native/system-ico
 import { Text } from '@/components/native/text';
 import { MessageBar, RefusedChangeBar } from '@/components/ui/message-bar';
 import type { Colors } from '@/constants/colors';
-import { BAR_GAP, BAR_HEIGHT, FLOATING_MARGIN, type } from '@/constants/design';
+import { BAR_GAP, BAR_HEIGHT, FLOATING_MARGIN, MARGIN, type } from '@/constants/design';
 import { useKeyboardOpen } from '@/hooks/use-keyboard-open';
 import { useIsOnline } from '@/hooks/use-is-online';
 import { createStyles, useColors } from '@/hooks/use-styles';
@@ -26,7 +26,6 @@ export const pageOptions = (colors: Colors) =>
     headerTintColor: colors.label,
     headerShadowVisible: false,
     headerTitleStyle: { fontFamily: type.headline.fontFamily, fontSize: type.headline.fontSize, color: colors.label },
-    headerLargeTitleStyle: { fontFamily: type.title.fontFamily, fontSize: type.title.fontSize, color: colors.label },
     scrollEdgeEffects: { top: 'hidden', bottom: 'hidden', left: 'automatic', right: 'automatic' },
     headerBackButtonDisplayMode: 'minimal',
     ...(Platform.OS === 'ios' && { headerBackIcon: { type: 'image' as const, source: icons.back.image } }),
@@ -62,7 +61,9 @@ type Props = BarProps & {
   title: string;
   /** One of the tabs: a large title that shrinks while scrolling, and the way to the account. */
   isTab?: boolean;
-  /** Also on a screen with the way back, when it is a list of its own. */
+  /**
+   * Also on a screen with the way back, when it is a list of its own. A long list of its own shows `PageTitle` first.
+   */
   hasLargeTitle?: boolean;
   /** The content already shows the title, larger. */
   isTitleInside?: boolean;
@@ -109,6 +110,8 @@ export function Page({
     ...buttons,
     ...(isTab ? [{ label: t('account'), symbol: 'account' as const, onPress: () => router.push('/settings') }] : []),
   ];
+  // What was found starts at the top, and the bar of the system stays there empty, so that the list keeps its place.
+  const isFinding = isSearchOpen && !!search?.results;
   const hasBar = !!search || !!add || !!footer;
   // On iOS the content starts under the bar, so its offset is negative at the top.
   const top = Platform.OS === 'ios' ? -(insets.top + BAR_HEIGHT) : 0;
@@ -120,8 +123,8 @@ export function Page({
     contentContainerStyle: {
       paddingBottom: 32 + (hasBar ? BAR_HEIGHT + BAR_GAP : 0) + (search && isKeyboardOpen ? KEYBOARD : 0),
     },
-    ...(isTab && {
-      onScroll: ({ nativeEvent }) => setIsScrolled(nativeEvent.contentOffset.y > top + 20),
+    ...((isTab || hasLargeTitle) && {
+      onScroll: ({ nativeEvent }) => setIsScrolled(nativeEvent.contentOffset.y > top + (isTab ? 20 : 40)),
       scrollEventThrottle: 16,
     }),
   };
@@ -133,23 +136,32 @@ export function Page({
     <>
       <Stack.Screen
         options={{
-          title: isTitleInside || isTab ? '' : title,
-          headerLargeTitleEnabled: hasLargeTitle,
+          title: isTitleInside || isTab || (hasLargeTitle && !isScrolled) ? '' : title,
           headerBackVisible: true,
         }}
       />
-      {isTab && <TabTitle title={title} isSmall={isScrolled} />}
-      <PageButtons right={right} />
-      {/* The list has to stay the first one here, so that the system finds it and folds the large title. */}
-      {typeof children === 'function' ? children(scroll) : <ScrollView {...scroll}>{children}</ScrollView>}
-      {isSearchOpen && search?.results && (
+      {isTab && !isFinding && <TabTitle title={title} isSmall={isScrolled} />}
+      {!isFinding && <PageButtons right={right} />}
+      {/* The list has to stay the first one here, so that the system finds it. */}
+      {typeof children === 'function' ? children(scroll) : (
+        <ScrollView {...scroll}>
+          {hasLargeTitle && <PageTitle>{title}</PageTitle>}
+          {children}
+        </ScrollView>
+      )}
+      {isFinding && (
         <View style={styles.results}>
-          <ScrollView {...scroll} onScroll={undefined}>
-            {search.results}
+          <ScrollView
+            {...scroll}
+            onScroll={undefined}
+            contentInsetAdjustmentBehavior="never"
+            contentContainerStyle={[scroll.contentContainerStyle, Platform.OS === 'ios' && { paddingTop: insets.top }]}
+          >
+            {search?.results}
           </ScrollView>
         </View>
       )}
-      {!isOpenAbove && <Cover />}
+      {!isOpenAbove && <Cover isBarHidden={isFinding} />}
       <KeyboardStickyView
         enabled={!!search}
         offset={{ closed: 0, opened: below - BAR_GAP }}
@@ -175,6 +187,16 @@ export function Page({
         )}
       </KeyboardStickyView>
     </>
+  );
+}
+
+/** Under the buttons, in the line of the rows. The large title of the system has its own margin on every phone. */
+export function PageTitle({ children }: { children: string }) {
+  const styles = useStyles();
+  return (
+    <Text variant="title" accessibilityRole="header" style={styles.title}>
+      {children}
+    </Text>
   );
 }
 
@@ -327,6 +349,7 @@ const SMALL_TITLE = type.headline.fontSize / type.title.fontSize;
 const useStyles = createStyles((colors) => ({
   results: { ...StyleSheet.absoluteFill, backgroundColor: colors.page },
   floating: { position: 'absolute', left: 0, right: 0, bottom: 0, gap: BAR_GAP, paddingHorizontal: FLOATING_MARGIN },
+  title: { paddingTop: 6, paddingHorizontal: MARGIN },
   footer: { flexDirection: 'row', gap: BAR_GAP },
   drawn: { flexDirection: 'row', alignItems: 'center' },
   off: { opacity: 0.4 },

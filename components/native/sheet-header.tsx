@@ -9,8 +9,8 @@ import { createStyles } from '@/hooks/use-styles';
 type Props = {
   title: string;
   onClose: () => void;
-  /** The check, for what is saved only with it. */
-  save?: { label: string; onPress?: () => void; isSaving?: boolean };
+  /** The check, for what is saved only with it. Disabled as long as there is nothing to save. */
+  save?: { label: string; onPress?: () => void; isSaving?: boolean; isDisabled?: boolean };
   /** On a modal screen, which is a sheet as high as the phone. Its route shows no header of its own. */
   isModal?: boolean;
 };
@@ -34,6 +34,7 @@ export function SheetHeader({ title, onClose, save, isModal }: Props) {
           size={BUTTON}
           label={save.label}
           isBusy={save.isSaving}
+          isDisabled={save.isDisabled}
           onPress={() => save.onPress?.()}
         />
       )}

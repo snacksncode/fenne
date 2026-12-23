@@ -15,11 +15,11 @@ type Props = {
   label: string;
   /** Empty when nobody knows it. */
   value: number | null;
-  /** Under the number, e.g. "g". */
+  /** Next to the number, e.g. "g". */
   unit: string;
   /** What one touch adds. Without it the number can only be typed. */
   step?: number;
-  /** Instead of the unit. */
+  /** Under the number. */
   error?: string | null;
   autoFocus?: boolean;
   min?: number;
@@ -110,45 +110,46 @@ export function AmountDial({
   const text = typed ?? amountText(shown, i18n.language);
   const isUnknown = shown === null && typed === null;
   return (
-    <View style={styles.dial}>
-      {hasButtons && (
-        <StepButton
-          symbol="less"
-          label={`${label}: ${t('less')}`}
-          isOff={(shown ?? 0) <= min}
-          onStep={() => move(-1)}
-        />
-      )}
-      <Pressable accessible={false} onPress={() => field.current?.focus()} style={styles.amount}>
-        <TextInput
-          ref={field}
-          accessibilityLabel={`${label}, ${unit}`}
-          value={text}
-          onChangeText={(next) => {
-            setTyped(next);
-            onType?.(readAmount(next));
-          }}
-          onEndEditing={finish}
-          keyboardType="decimal-pad"
-          placeholder="?"
-          placeholderTextColor={colors.labelFaint}
-          selectTextOnFocus
-          selectionColor={colors.primary}
-          maxFontSizeMultiplier={1.2}
-          style={[styles.number, text.length > 4 && styles.long]}
-        />
-        <Text
-          variant={error ? 'subheadline' : 'body'}
-          color={error ? 'destructive' : isUnknown ? 'tint' : 'labelMuted'}
-          accessibilityLiveRegion={error ? 'assertive' : 'none'}
-          maxFontSizeMultiplier={1.6}
-          style={styles.unit}
-        >
-          {error || (isUnknown ? t('write_amount') : unit)}
+    <>
+      <View style={styles.dial}>
+        {hasButtons && (
+          <StepButton
+            symbol="less"
+            label={`${label}: ${t('less')}`}
+            isOff={(shown ?? 0) <= min}
+            onStep={() => move(-1)}
+          />
+        )}
+        <Pressable accessible={false} onPress={() => field.current?.focus()} style={styles.amount}>
+          <TextInput
+            ref={field}
+            accessibilityLabel={`${label}, ${unit}`}
+            value={text}
+            onChangeText={(next) => {
+              setTyped(next);
+              onType?.(readAmount(next));
+            }}
+            onEndEditing={finish}
+            keyboardType="decimal-pad"
+            placeholder="?"
+            placeholderTextColor={colors.labelFaint}
+            selectTextOnFocus
+            selectionColor={colors.primary}
+            maxFontSizeMultiplier={1.2}
+            style={styles.number}
+          />
+          <Text variant="body" color="labelMuted" maxFontSizeMultiplier={1.4} style={styles.unit}>
+            {isUnknown && !onType ? t('write_amount') : unit}
+          </Text>
+        </Pressable>
+        {hasButtons && <StepButton symbol="add" label={`${label}: ${t('more')}`} onStep={() => move(1)} />}
+      </View>
+      {!!error && (
+        <Text variant="subheadline" color="destructive" accessibilityLiveRegion="assertive" style={styles.error}>
+          {error}
         </Text>
-      </Pressable>
-      {hasButtons && <StepButton symbol="add" label={`${label}: ${t('more')}`} onStep={() => move(1)} />}
-    </View>
+      )}
+    </>
   );
 }
 
@@ -180,14 +181,14 @@ function StepButton({ symbol, label, isOff, onStep }: StepProps) {
       style={styles.button}
     >
       <View style={isOff && styles.off}>
-        <SystemIcon of={symbol} size={26} />
+        <SystemIcon of={symbol} size={24} />
       </View>
     </Touch>
   );
 }
 
 const PATIENCE = 700;
-const BUTTON = 60;
+const BUTTON = 48;
 const { lineHeight: _, ...font } = type.amount;
 const useStyles = createStyles((colors) => ({
   dial: {
@@ -195,8 +196,8 @@ const useStyles = createStyles((colors) => ({
     alignItems: 'center',
     gap: 8,
     paddingTop: 20,
-    paddingBottom: 8,
-    paddingHorizontal: MARGIN + 4,
+    paddingBottom: 4,
+    paddingHorizontal: MARGIN,
   },
   button: {
     width: BUTTON,
@@ -207,8 +208,8 @@ const useStyles = createStyles((colors) => ({
     backgroundColor: colors.control,
   },
   off: { opacity: 0.3 },
-  amount: { flex: 1, minHeight: 92, justifyContent: 'center' },
-  number: { ...font, height: 64, padding: 0, textAlign: 'center', color: colors.label },
-  long: { fontSize: 42, letterSpacing: -1 },
-  unit: { textAlign: 'center' },
+  amount: { flex: 1, minHeight: 64, flexDirection: 'row', alignItems: 'baseline', justifyContent: 'center', gap: 6 },
+  number: { ...font, minWidth: 28, padding: 0, textAlign: 'right', color: colors.label },
+  unit: { flexShrink: 1 },
+  error: { textAlign: 'center', paddingHorizontal: MARGIN },
 }));

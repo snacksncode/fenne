@@ -15,7 +15,7 @@ export const PlaceContext = createContext<Place>({ isFirst: true, isLast: true }
 
 type Props = {
   title?: string;
-  /** On a card of its own, as always in a sheet. On a screen only for the ingredients. */
+  /** On a card of its own. Only for the ingredients, everything else lies on the page, also in a sheet. */
   isCard?: boolean;
   /** Rows. */
   children: ReactNode;
@@ -41,8 +41,7 @@ export function Section({ title, isCard, children }: Props) {
 /** One row of a virtualized list. */
 export function Placed({ children, isFirst, isLast, isCard }: Place & { isCard?: boolean; children: ReactNode }) {
   const row = <PlaceContext value={{ isFirst, isLast }}>{children}</PlaceContext>;
-  // A card on a screen has the colors of a card in a sheet.
-  return isCard ? <SurfaceContext value="sheet">{row}</SurfaceContext> : row;
+  return isCard ? <SurfaceContext value="card">{row}</SurfaceContext> : row;
 }
 
 /**
@@ -51,7 +50,7 @@ export function Placed({ children, isFirst, isLast, isCard }: Place & { isCard?:
 export function RowFrame({ lineStart = MARGIN, children }: { lineStart?: number; children: ReactNode }) {
   const styles = useStyles();
   const { isFirst, isLast } = use(PlaceContext);
-  if (use(SurfaceContext) === 'sheet') {
+  if (use(SurfaceContext) === 'card') {
     return (
       <View style={[styles.card, isFirst && styles.first, isLast && styles.last]}>
         {children}

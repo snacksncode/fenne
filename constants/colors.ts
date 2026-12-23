@@ -113,30 +113,35 @@ const dark: Colors = {
   uncertain: '#f9954d2e',
 };
 
+/** The first three of a sheet and of a card are for V1. */
+const lightRaised = { ...light, fill: '#f3e2c4', line: '#e6d2ae', track: '#e6cfa6' };
+const darkRaised = { ...dark, fill: '#4d3c30', line: '#524033', track: '#614c3d' };
+
 export const palettes = {
   light: {
     screen: light,
-    sheet: {
-      ...light,
-      fill: '#f3e2c4',
-      line: '#e6d2ae',
-      track: '#e6cfa6',
+    sheet: lightRaised,
+    card: {
+      ...lightRaised,
       cell: '#f9eed9',
       cellPressed: '#f1e0c2',
       separator: '#e2d0b3',
       labelMuted: '#6f5a49',
       control: '#f1e0c2',
     },
-    /** A sheet with rows that are not on a card. */
-    openSheet: light,
   },
   dark: {
     screen: dark,
     sheet: {
-      ...dark,
-      fill: '#4d3c30',
-      line: '#524033',
-      track: '#614c3d',
+      ...darkRaised,
+      page: '#33261d',
+      cell: '#33261d',
+      cellPressed: '#3f3025',
+      separator: '#584538',
+      control: '#4a3a2e',
+    },
+    card: {
+      ...darkRaised,
       page: '#33261d',
       cell: '#46372c',
       cellPressed: '#554437',
@@ -144,7 +149,6 @@ export const palettes = {
       labelMuted: '#d2beaa',
       control: '#5a4738',
     },
-    openSheet: { ...dark, page: '#33261d', cell: '#33261d', cellPressed: '#3f3025', separator: '#524033' },
   },
 };
 
@@ -152,7 +156,7 @@ export const palettes = {
 export const aisleColors: Record<string, { light: [string, string]; dark: [string, string] }> = {
   'warzywa-i-owoce': { light: ['#d3e3c6', '#3d6135'], dark: ['#33452e', '#b4d8a5'] },
   pieczywo: { light: ['#f1dcb4', '#7c5522'], dark: ['#4a3a21', '#e8c88f'] },
-  'nabial-i-jajka': { light: ['#f7e5b0', '#7a5a12'], dark: ['#4a3d1c', '#efd384'] },
+  'nabial-i-jajka': { light: ['#f7e5b0', '#7a5a12'], dark: ['#543f1c', '#f6d37c'] },
   mieso: { light: ['#f1cfc9', '#8a3a32'], dark: ['#50302b', '#f0aea4'] },
   ryby: { light: ['#c9e2ed', '#235a74'], dark: ['#24414e', '#9dd0e8'] },
   mrozonki: { light: ['#d0e5f4', '#265f88'], dark: ['#25405a', '#a5d2f2'] },

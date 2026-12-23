@@ -12,7 +12,7 @@ import { createStyles } from '@/hooks/use-styles';
 type Props = {
   title: string;
   /** The check in the corner. */
-  save?: Pick<PageButton, 'label' | 'onPress'>;
+  save?: Pick<PageButton, 'label' | 'onPress' | 'isDisabled'>;
   /** Over the keyboard. */
   toolbar?: ReactNode;
   /** Sections. */

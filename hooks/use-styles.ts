@@ -2,8 +2,8 @@ import { createContext, useContext } from 'react';
 import { StyleSheet, useColorScheme, type TextStyle, type ViewStyle } from 'react-native';
 import { palettes, type Colors } from '@/constants/colors';
 
-/** Set by `Sheet`, so that the same components also look right inside it. */
-export const SurfaceContext = createContext<'screen' | 'sheet' | 'openSheet'>('screen');
+/** Set by `Sheet` and by a card, so that the same components also look right inside it. */
+export const SurfaceContext = createContext<'screen' | 'sheet' | 'card'>('screen');
 
 export function useColors(): Colors {
   const surface = useContext(SurfaceContext);

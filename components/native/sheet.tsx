@@ -4,6 +4,8 @@ import { ScrollView, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SheetHeader } from '@/components/native/sheet-header';
 import { MessageBar } from '@/components/ui/message-bar';
+import { MARGIN } from '@/constants/design';
+import { useKeyboardOpen } from '@/hooks/use-keyboard-open';
 import { createStyles, SurfaceContext, useColors } from '@/hooks/use-styles';
 import { useMessage } from '@/lib/message';
 import { SheetPresentedContext, useSheetSession } from '@/lib/sheet-context';
@@ -11,7 +13,7 @@ import { SheetPresentedContext, useSheetSession } from '@/lib/sheet-context';
 type Props = {
   title: string;
   /** The check in the corner, for a sheet that saves. Otherwise everything is saved at once. */
-  save?: { label: string; onPress: () => void; isSaving?: boolean };
+  save?: { label: string; onPress: () => void; isSaving?: boolean; isDisabled?: boolean };
   /** Sections. */
   children: ReactNode;
 };
@@ -29,6 +31,7 @@ function SheetFrame({ title, save, children }: Props) {
   const styles = useStyles();
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const { isKeyboardOpen } = useKeyboardOpen();
   const session = useSheetSession();
   const { height } = useWindowDimensions();
   const [contentHeight, setContentHeight] = useState(0);
@@ -70,7 +73,7 @@ function SheetFrame({ title, save, children }: Props) {
         onContentSizeChange={(_, newHeight) => setContentHeight(newHeight)}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
-        contentContainerStyle={{ paddingBottom: insets.bottom + 20 }}
+        contentContainerStyle={{ paddingBottom: isKeyboardOpen ? 16 : insets.bottom + 20 }}
       >
         <SheetPresentedContext.Provider value={isPresented}>{children}</SheetPresentedContext.Provider>
       </ScrollView>
@@ -79,5 +82,5 @@ function SheetFrame({ title, save, children }: Props) {
 }
 
 const useStyles = createStyles(() => ({
-  message: { paddingTop: 10, paddingHorizontal: 16 },
+  message: { paddingTop: 10, paddingHorizontal: MARGIN },
 }));

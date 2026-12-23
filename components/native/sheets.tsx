@@ -20,7 +20,7 @@ function ChoiceSheet({ data: { title, options, value: current } }: SheetProps<'c
           <Row
             key={value}
             name={label}
-            trailing={value === current && <SystemIcon of="check" size={17} color="tint" weight="semibold" />}
+            trailing={value === current && <SystemIcon of="check" size={20} color="label" weight="semibold" />}
             onPress={() => void dismiss('choice', value)}
           />
         ))}

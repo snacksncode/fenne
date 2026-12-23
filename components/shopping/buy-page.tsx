@@ -6,7 +6,7 @@ import { ScrollView, StyleSheet } from 'react-native';
 import { sortBy } from 'remeda';
 import { arrange } from '@/components/list/arrange';
 import { Button } from '@/components/native/button';
-import { Page } from '@/components/native/page';
+import { Page, PageTitle } from '@/components/native/page';
 import { Placed, SectionHeader } from '@/components/native/section';
 import { Empty, Pending } from '@/components/native/states';
 import { BuyRow } from '@/components/shopping/buy-row';
@@ -88,10 +88,12 @@ export function BuyPage({ shopping, isFirst = false }: Props) {
                 </Placed>
               )
             }
+            ListHeaderComponent={<PageTitle>{t('buy')}</PageTitle>}
             ListEmptyComponent={<Empty text={t('nothing_to_buy')} />}
           />
         ) : (
           <ScrollView {...scroll}>
+            <PageTitle>{t('buy')}</PageTitle>
             <Pending query={buy ? catalog : query} />
           </ScrollView>
         )

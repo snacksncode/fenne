@@ -22,7 +22,8 @@ type Props = {
 export function Button({ title, symbol, variant = 'quiet', isLoading, isDisabled, onPress, style }: Props) {
   const styles = useStyles();
   const colors = useColors();
-  const color = variant === 'main' ? 'onPrimary' : variant === 'chosen' ? 'onText' : 'label';
+  const isMuted = variant === 'main' && isDisabled;
+  const color = isMuted ? 'labelMuted' : variant === 'main' ? 'onPrimary' : variant === 'chosen' ? 'onText' : 'label';
   const isOff = isLoading || isDisabled;
   return (
     <Touch
@@ -34,11 +35,11 @@ export function Button({ title, symbol, variant = 'quiet', isLoading, isDisabled
         onPress();
       }}
       containerStyle={style}
-      style={[styles.button, styles[variant]]}
+      style={[styles.button, styles[isMuted ? 'quiet' : variant]]}
     >
       {variant === 'glass' && <Glass style={[StyleSheet.absoluteFill, styles.round]} />}
       {/* Not the button itself: glass inside something half transparent is not drawn. */}
-      <View style={[styles.content, isDisabled && styles.off, isLoading && styles.hidden]}>
+      <View style={[styles.content, isDisabled && !isMuted && styles.off, isLoading && styles.hidden]}>
         {symbol && <SystemIcon of={symbol} size={20} color={color} />}
         <Text variant="headline" color={color} style={styles.title}>
           {title}
