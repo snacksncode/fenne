@@ -122,7 +122,7 @@ export function CheckSkeleton() {
         {Array.from({ length: 6 }, (_, index) => (
           <RowFrame key={index}>
             <View style={[styles.row, isLargeText && styles.tall]}>
-              <View style={[styles.words, styles.unknown]}>
+              <View style={[styles.words, styles.unknown, isLargeText && styles.unknownTall]}>
                 {/* The line under the row is already here. */}
                 <Placed isFirst isLast>
                   <RowSkeleton hasDetail index={index} />
@@ -146,6 +146,7 @@ const useStyles = createStyles((colors) => ({
   words: { flex: 1, minHeight: 60, justifyContent: 'center' },
   // A skeleton has margins of its own.
   unknown: { marginHorizontal: -MARGIN },
+  unknownTall: { marginVertical: -8 },
   pressed: { opacity: 0.6 },
   amount: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   shrunk: { flexShrink: 1 },
