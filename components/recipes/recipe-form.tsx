@@ -288,6 +288,7 @@ function Form({ recipe, original, opened, onChange, onSaved }: FormProps) {
 
 const styles = StyleSheet.create({
   top: { gap: 16, paddingTop: 20, paddingHorizontal: MARGIN },
-  name: { padding: 0 },
+  // Without the space above it large letters lose their tops.
+  name: { padding: 0, paddingTop: 8, marginTop: -8 },
   beginnings: { marginHorizontal: -MARGIN },
 });
