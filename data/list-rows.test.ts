@@ -1,6 +1,6 @@
 /// <reference types="jest" />
 import type { ListItemDTO } from './list';
-import { addRow, checkRow, deleteRow, findRow, setPack, setQuantity, sortByName, takeBack, withAnswer } from './list-rows';
+import { addRow, checkRow, deleteRow, findRow, setPack, setQuantity, takeBack, withAnswer } from './list-rows';
 
 const milk = { id: 1, name: 'Mleko', aisle: 'nabial-i-jajka', unit: 'ml', pack_size: 1000 } as const;
 const eggs = { id: 2, name: 'Jajka', aisle: 'nabial-i-jajka', unit: 'szt.', pack_size: null } as const;
@@ -19,11 +19,6 @@ function twice<Variables>(apply: (rows: ListItemDTO[], variables: Variables) => 
   expect(apply(once, variables)).toEqual(once);
   return once;
 }
-
-it('stands in the order of what is seen, a label or the name', () => {
-  const rows = [row('a', milk), row('b', flour), row('c', eggs, { label: 'żółtka' }), row('d', { ...eggs, id: 4, name: 'Łosoś' })];
-  expect(sortByName(rows, 'pl').map(({ id }) => id)).toEqual(['d', 'b', 'a', 'c']);
-});
 
 describe('adding', () => {
   it('puts a new product at the end by its name alone', () => {

@@ -1,10 +1,9 @@
 import { focusManager, queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { nanoid } from 'nanoid/non-secure';
 import { useEffect, useSyncExternalStore } from 'react';
-import { useTranslation } from 'react-i18next';
 import { keys, refresh, type Resource } from '@/data/keys';
 import {
-  addRow, checkRow, deleteRow, findOpenRow, findRow, setPack, setQuantity, sortByName, takeBack, withAnswer,
+  addRow, checkRow, deleteRow, findOpenRow, findRow, setPack, setQuantity, takeBack, withAnswer,
   type AddRow, type Bought, type CheckRow, type SetPack, type TakeBack,
 } from '@/data/list-rows';
 import type { MealDTO } from '@/data/meals';
@@ -68,11 +67,8 @@ const listQuery = queryOptions({
   staleTime: Infinity,
 });
 
-/** Rows to buy and those bought today, together with changes that wait for a connection, by the names that are seen. */
-export function useList() {
-  const { language } = useTranslation().i18n;
-  return useQueryWithChanges(listQuery, (rows) => sortByName(rows, language));
-}
+/** Rows to buy and those bought today, together with changes that wait for a connection. */
+export const useList = () => useQueryWithChanges(listQuery);
 
 /**
  * The server answers with the row that now stands for the sent id, which can be somebody else's row of the same product.
