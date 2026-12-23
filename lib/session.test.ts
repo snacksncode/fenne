@@ -123,3 +123,56 @@ it('does not adopt an unauthenticated legacy cache', async () => {
   const persister = session.createSessionPersister(session.getSession().cacheScope);
   await expect(persister.restoreClient()).resolves.toBeUndefined();
 });
+
+describe('after a crash', () => {
+  const useDisk = (...saved: [string, string][]) => {
+    const disk = new Map(saved);
+    const cache = jest.requireMock('@react-native-async-storage/async-storage');
+    cache.getItem.mockImplementation(async (key: string) => disk.get(key) ?? null);
+    cache.setItem.mockImplementation(async (key: string, value: string) => { disk.set(key, value); });
+    cache.removeItem.mockImplementation(async (key: string) => { disk.delete(key); });
+    jest.requireMock('@/query-client').asyncStoragePersister.removeClient.mockImplementation(async () => { disk.delete('query-cache'); });
+    return disk;
+  };
+  const broken = { timestamp: 1, buster: 'old-scope', clientState: { queries: [], mutations: [] } };
+  const waiting: [string, string] = ['fenne-v2-changes-1-1', '[{}]'];
+
+  it('forgets what came from the server, but neither the sign-in nor waiting changes', async () => {
+    const disk = useDisk(['query-cache', JSON.stringify(broken)], waiting);
+    const { queryClient } = jest.requireMock('@/query-client');
+    await session.hydrateSession();
+    const old = session.createSessionPersister('old-scope');
+    queryClient.setQueryData(['groceries'], 'broken');
+    const change = queryClient.getMutationCache().build(queryClient, { mutationKey: ['change', 'tick'] });
+    const { revision } = session.getSession();
+
+    await session.forgetServerData();
+    expect(queryClient.getQueryData(['groceries'])).toBeUndefined();
+    expect(queryClient.getMutationCache().getAll()).toEqual([change]);
+    expect([...disk]).toEqual([waiting]);
+    expect(session.getSession()).toMatchObject({ token: 'old-token', cacheScope: 'old-scope', revision });
+
+    // A save that was delayed until now.
+    await old.persistClient(broken);
+    expect(disk.has('query-cache')).toBe(false);
+    const next = session.createSessionPersister('old-scope');
+    await next.persistClient(broken);
+    expect(disk.has('query-cache')).toBe(true);
+  });
+
+  it('starts again without the saved data, once', async () => {
+    const disk = useDisk(['query-cache', JSON.stringify(broken)], waiting);
+    await session.rememberCrash();
+    await session.hydrateSession();
+    expect([...disk]).toEqual([waiting]);
+    expect(session.getSession().token).toBe('old-token');
+  });
+
+  it('keeps the saved data when the app has run well since then', async () => {
+    const disk = useDisk(['query-cache', JSON.stringify(broken)]);
+    await session.rememberCrash();
+    await session.forgetCrash();
+    await session.hydrateSession();
+    expect(disk.has('query-cache')).toBe(true);
+  });
+});

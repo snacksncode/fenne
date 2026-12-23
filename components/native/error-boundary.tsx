@@ -3,23 +3,38 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { Empty } from '@/components/native/states';
 import { createStyles } from '@/hooks/use-styles';
-import { queryClient } from '@/query-client';
+import { forgetCrash, forgetServerData, rememberCrash } from '@/lib/session';
+
+/** After so long without a crash the next one is a first one again. */
+const RUNS_WELL_AFTER = 60_000;
 
 /** Catches a crash while drawing. The person stays signed in and changes that wait for a connection stay on disk. */
 export class ErrorBoundary extends Component<{ children: ReactNode }, { hasCrashed: boolean }> {
   state = { hasCrashed: false };
   crashes = 0;
+  timer?: ReturnType<typeof setTimeout>;
 
   static getDerivedStateFromError = () => ({ hasCrashed: true });
 
   componentDidCatch(error: Error) {
     console.error(error);
+    clearTimeout(this.timer);
     this.crashes++;
+    void rememberCrash();
   }
 
-  retry = () => {
+  componentWillUnmount() {
+    clearTimeout(this.timer);
+  }
+
+  retry = async () => {
     // The second crash in a row may come from the saved data, so the app fetches everything again.
-    if (this.crashes > 1) queryClient.removeQueries();
+    if (this.crashes > 1) await forgetServerData().catch(console.error);
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => {
+      this.crashes = 0;
+      void forgetCrash();
+    }, RUNS_WELL_AFTER);
     this.setState({ hasCrashed: false });
   };
 

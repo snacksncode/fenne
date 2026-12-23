@@ -11,6 +11,7 @@ import { asyncStoragePersister, queryClient, TANSTACK_QUERY_CACHE_KEY, V1_CACHE_
 export const TOKEN_KEY = 'ee3ad6fddfadb72';
 export const HAS_LOGGED_IN_KEY = 'ff4f6ac0f731f';
 const CACHE_SCOPE_KEY = 'session-cache-scope';
+const CRASHED_KEY = 'fenne-v2-crashed';
 
 type Session = {
   token: string | null;
@@ -28,6 +29,8 @@ export const getSession = () => sessionStore.get(sessionAtom);
 
 let hydration: Promise<void> | undefined;
 let storageWrite: Promise<unknown> = Promise.resolve();
+/** A copy that was thrown away must not come back with a delayed save. */
+let dataVersion = 0;
 const newCacheScope = () => `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
 // Credentials and cached data share one write queue, so old saves finish before a Session transition removes them.
@@ -48,6 +51,7 @@ export function hydrateSession() {
         SecureStore.getItemAsync(CACHE_SCOPE_KEY),
       ]);
       void AsyncStorage.removeItem(V1_CACHE_KEY);
+      await forgetDataAfterCrash().catch(console.error);
       const cacheScope = savedScope ?? newCacheScope();
       if (savedScope === null) await serializeStorage(() => SecureStore.setItemAsync(CACHE_SCOPE_KEY, cacheScope));
       if (getSession().revision === revision) {
@@ -140,10 +144,36 @@ async function changeScope(client: QueryClient, key: QueryKey, data: unknown) {
   sessionStore.set(sessionAtom, { ...getSession(), cacheScope });
 }
 
+/** Until the app has run well again. When it is closed before that, the next start does not read the saved data. */
+export const rememberCrash = () => AsyncStorage.setItem(CRASHED_KEY, 'true').catch(console.error);
+export const forgetCrash = () => AsyncStorage.removeItem(CRASHED_KEY).catch(console.error);
+
+async function forgetDataAfterCrash() {
+  if (!(await AsyncStorage.getItem(CRASHED_KEY))) return;
+  await asyncStoragePersister.removeClient();
+  await AsyncStorage.removeItem(CRASHED_KEY);
+}
+
+/**
+ * Everything that came from the server, in memory and on disk, so that it is fetched again. The person stays signed in
+ * and waiting changes stay, because lib/changes.ts keeps them apart.
+ */
+export async function forgetServerData() {
+  // Not a new revision: that would end requests, and a change that is just being sent could be lost.
+  dataVersion++;
+  await serializeStorage(async () => {
+    await queryClient.cancelQueries();
+    queryClient.removeQueries();
+    await asyncStoragePersister.removeClient();
+  });
+}
+
 /** Guard at the storage adapter, including writes delayed by the persister's throttle. */
 export function createSessionPersister(cacheScope: string) {
   const revision = getSession().revision;
-  const isCurrent = () => !!getSession().token && getSession().cacheScope === cacheScope && getSession().revision === revision;
+  const version = dataVersion;
+  const isCurrent = () =>
+    !!getSession().token && getSession().cacheScope === cacheScope && getSession().revision === revision && version === dataVersion;
   return createAsyncStoragePersister({
     key: TANSTACK_QUERY_CACHE_KEY,
     storage: {
