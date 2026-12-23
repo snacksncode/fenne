@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import type { RecipeDTO } from '@/data/recipes';
 import { RecipeScroll } from './recipe-scroll';
@@ -62,4 +63,12 @@ it('has a light clock also on a photo that comes after the recipe', () => {
   scrollTo(0);
   expect(isClockLight()).toBe(true);
   act(() => screen.unmount());
+});
+
+it('leaves the clock as it is on Android, where the photo starts under the bar', () => {
+  const system = jest.replaceProperty(Platform, 'OS', 'android');
+  act(() => { screen = create(view(7)); });
+  expect(isClockLight()).toBe(false);
+  act(() => screen.unmount());
+  system.restore();
 });

@@ -92,7 +92,8 @@ export function RecipeScroll({
           </Stack.Toolbar>
         </>
       )}
-      {hasPhoto && (isFocused || isUnderCard) && isAtPhoto && <StatusBar style="light" />}
+      {/* On Android the clock is over the bar, never over the photo. */}
+      {hasButtons && (isFocused || isUnderCard) && isAtPhoto && <StatusBar style="light" />}
       <Animated.ScrollView {...scroll} ref={list} {...(hasPhoto && { contentInsetAdjustmentBehavior: 'never' })}>
         {hasPhoto && (
           <>
