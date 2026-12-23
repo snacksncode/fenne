@@ -14,7 +14,10 @@ const mockPresent = jest.fn();
 jest.mock('@/lib/sheet-context', () => ({ useSheets: () => ({ present: mockPresent }) }));
 jest.mock('@/components/menu/meal-place', () => ({ MealPlace: 'MealPlace' }));
 jest.mock('@/components/menu/dish-photo', () => ({ DishPhoto: () => null }));
-jest.mock('@/components/native/search-page', () => ({ SearchPage: 'SearchPage' }));
+jest.mock('@/components/native/search-page', () => {
+  const { createElement } = jest.requireActual('react');
+  return { SearchPage: ({ children, ...props }: any) => createElement('SearchPage', props, children(400)) };
+});
 jest.mock('@/components/native/section', () => ({ Section: 'Section' }));
 jest.mock('@/components/native/row', () => ({ Row: 'Row' }));
 jest.mock('@/components/native/states', () => ({ Pending: () => null }));

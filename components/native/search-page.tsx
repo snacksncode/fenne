@@ -1,7 +1,7 @@
 import { Stack, useNavigation, useRouter } from 'expo-router';
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ScrollView, View, type TextInputInstance } from 'react-native';
-import { KeyboardStickyView } from 'react-native-keyboard-controller';
+import { KeyboardStickyView, useKeyboardState } from 'react-native-keyboard-controller';
 import { Edge, KeyboardBack } from '@/components/native/fade';
 import { SearchField } from '@/components/native/search-field';
 import { SheetHeader } from '@/components/native/sheet-header';
@@ -17,8 +17,8 @@ type Props = {
   onQueryChange: (query: string) => void;
   /** The key on the keyboard: takes what was typed. */
   onSubmit?: () => void;
-  /** Sections with what was found. */
-  children: ReactNode;
+  /** Sections with what was found, or a function that is told how much of them is above the keyboard. */
+  children: ReactNode | ((visible: number) => ReactNode);
 };
 
 /**
@@ -29,6 +29,8 @@ export function SearchPage({ title, placeholder, query, onQueryChange, onSubmit,
   const styles = useStyles();
   const router = useRouter();
   const { isKeyboardOpen } = useKeyboardOpen();
+  const keyboardHeight = useKeyboardState((state) => state.height);
+  const [height, setHeight] = useState(0);
   const field = useRef<TextInputInstance>(null);
   // The system ignores the focus before the screen has slid in.
   const navigation = useNavigation();
@@ -47,12 +49,12 @@ export function SearchPage({ title, placeholder, query, onQueryChange, onSubmit,
         onSubmit={onSubmit}
         style={styles.field}
       />
-      <View style={styles.found}>
+      <View onLayout={({ nativeEvent }) => setHeight(nativeEvent.layout.height)} style={styles.found}>
         <ScrollView
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ paddingBottom: isKeyboardOpen ? 380 : 32 }}
         >
-          {children}
+          {typeof children === 'function' ? children(height - keyboardHeight) : children}
         </ScrollView>
         <View pointerEvents="none" style={styles.edge}>
           <Edge />
