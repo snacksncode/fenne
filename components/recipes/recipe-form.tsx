@@ -1,3 +1,4 @@
+import { usePrefetchQuery } from '@tanstack/react-query';
 import { useNavigation, useRouter } from 'expo-router';
 import { useSetAtom } from 'jotai';
 import { nanoid } from 'nanoid/non-secure';
@@ -22,6 +23,7 @@ import { useChoosePhoto, useSavePhoto } from '@/components/recipes/use-photo';
 import { useRemoveRecipe } from '@/components/recipes/use-remove-recipe';
 import { MARGIN, type } from '@/constants/design';
 import { CATEGORIES } from '@/data/meals';
+import { catalogQuery, productsQuery } from '@/data/products';
 import { useCreateRecipe, useUpdateRecipe, type Effort, type RecipeDTO } from '@/data/recipes';
 import { useColors } from '@/hooks/use-styles';
 import { showMessage } from '@/lib/message';
@@ -55,6 +57,9 @@ type Props = {
 /** A new or a saved recipe. What was not saved waits on the phone, so leaving the screen loses nothing. */
 export function RecipeForm({ recipe, name = '' }: Props) {
   const { t } = useTranslation('recipes');
+  // For the units of an ingredient, so that they are there before it is touched.
+  usePrefetchQuery(productsQuery);
+  usePrefetchQuery(catalogQuery);
   const [original] = useState(() => withKeys(recipe ? draftOf(recipe) : { name, ingredients: [] }));
   const { saved, save, discard } = useRecipeDraft(recipe?.id);
   // Reading the draft takes a moment, too short for anything to show up.

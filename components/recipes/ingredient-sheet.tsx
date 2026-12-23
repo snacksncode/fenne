@@ -25,10 +25,12 @@ export function IngredientSheet({ data: { ingredient, isNew } }: SheetProps<'rec
   const { dismiss } = useSheets();
   const { format } = useAmounts();
   const measureName = useMeasureName();
-  const units = useUnits(ingredient);
+  const { units, isKnown } = useUnits(ingredient);
 
   const [quantity, setQuantity] = useState(ingredient.quantity);
-  const [unit, setUnit] = useState(ingredient.unit ?? units[0]);
+  const [picked, setPicked] = useState(ingredient.unit);
+  /** Empty only for an ingredient without a unit, until its product is known. */
+  const unit = picked ?? units[0] ?? null;
   const [isUnitChosen, setIsUnitChosen] = useState(!!ingredient.unit);
   const [areAllShown, setAreAllShown] = useState(false);
   const name = (ingredient.label ?? ingredient.name).trim();
@@ -40,20 +42,22 @@ export function IngredientSheet({ data: { ingredient, isNew } }: SheetProps<'rec
   const change = (next: number | null) => {
     setIsWrong(Number.isNaN(next));
     if (Number.isNaN(next)) return;
+    const measured = isToTaste ? units.find((other) => other !== TO_TASTE) : unit;
+    if (!measured) return;
     setQuantity(next);
-    if (isToTaste) setUnit(units.find((other) => other !== TO_TASTE)!);
+    if (isToTaste) setPicked(measured);
   };
   // A new one can be added as it is, and one read uncertainly has to be confirmed.
-  const canSave =
+  const isChanged =
     isNew ||
     ingredient.uncertain ||
     isWrong ||
     quantity !== ingredient.quantity ||
-    unit !== (ingredient.unit ?? units[0]) ||
+    picked !== ingredient.unit ||
     isUnitChosen !== !!ingredient.unit ||
     label.trim() !== name;
   const save = () => {
-    if (isWrong) return haptics.refuse();
+    if (isWrong || !unit) return haptics.refuse();
     // "Szczypta" alone is one, and nothing at all is fine too.
     const amount = isToTaste ? null : (quantity ?? (isUnitChosen && KITCHEN.includes(unit) ? 1 : null));
     void dismiss('recipe-ingredient', {
@@ -69,13 +73,13 @@ export function IngredientSheet({ data: { ingredient, isNew } }: SheetProps<'rec
     <Sheet
       title={isNew ? name : label}
       rename={isNew ? undefined : { label: t('own_name'), placeholder: ingredient.name, onChange: setLabel }}
-      save={{ label: t('done'), isDisabled: !canSave, onPress: save }}
+      save={{ label: t('done'), isDisabled: !unit || !isChanged, onPress: save }}
     >
       <AmountDial
         label={t('how_much')}
         value={isToTaste ? null : quantity}
         // "3 łyżki", but never "1,5 kg" for 1500 g.
-        unit={isWeighed ? unit : format(quantity ?? 1, unit).replace(/^\S+\s/, '')}
+        unit={!unit || isWeighed ? (unit ?? '') : format(quantity ?? 1, unit).replace(/^\S+\s/, '')}
         step={isWeighed ? 50 : 1}
         onChange={change}
         onType={change}
@@ -92,11 +96,11 @@ export function IngredientSheet({ data: { ingredient, isNew } }: SheetProps<'rec
               label: value === TO_TASTE ? format(null, value) : measureName(value),
               isChosen: value === unit,
               onPress: () => {
-                setUnit(value);
+                setPicked(value);
                 setIsUnitChosen(true);
               },
             })),
-            ...(areAllShown ? [] : [{ label: t('other_unit'), onPress: () => setAreAllShown(true) }]),
+            ...(areAllShown || !isKnown ? [] : [{ label: t('other_unit'), onPress: () => setAreAllShown(true) }]),
           ]}
         />
       </View>
@@ -123,33 +127,42 @@ export function IngredientSheet({ data: { ingredient, isNew } }: SheetProps<'rec
   );
 }
 
-/** The current one, the product's own units, those from the kitchen, and then all the others. */
+/**
+ * The current one, the product's own units, those from the kitchen, and then all the others. Until the product and the
+ * catalogue are known, only the current one, which stays first. After that nothing here changes under a finger.
+ */
 function useUnits({ product_id, name, unit }: DraftIngredient) {
   const { i18n } = useTranslation();
-  const { data: products = [] } = useProducts();
-  const { data: catalog } = useCatalog();
-  const product = products.find(({ id }) => id === product_id);
-  const entry = catalog?.produkty.find(({ pl, en }) => [pl, en].includes(name));
+  const products = useProducts();
+  const catalog = useCatalog();
+  const product = products.data?.find(({ id }) => id === product_id);
+  const entry = catalog.data?.produkty.find(({ pl, en }) => [pl, en].includes(name));
   const conversions = useConversions({
     conversions: product?.conversions ?? [],
     catalog_id: product?.catalog_id ?? entry?.id ?? null,
   });
   const isSpice = (product?.aisle ?? entry?.dzial) === 'przyprawy';
-  const [units] = useState(() =>
-    unique([
+  const [units, setUnits] = useState<string[]>();
+  // Without a connection there is nothing to wait for.
+  const isKnown = [products, catalog].every(({ isPending, isPaused }) => !isPending || isPaused);
+  if (!units && isKnown) {
+    const known = unique([
       ...(unit ? [unit] : []),
       // "Do smaku" and "szczypta" first.
       ...(isSpice ? KITCHEN.toReversed() : []),
       product?.unit ?? entry?.baza ?? 'szt.',
       ...conversions.flatMap(({ miara, baza }) => [miara, baza]).filter((id) => id !== 'cup' || i18n.language === 'en'),
       ...KITCHEN,
-      ...(catalog?.miary ?? []).map(({ id }) => id),
-    ])
-  );
-  return units;
+      ...(catalog.data?.miary ?? []).map(({ id }) => id),
+    ]);
+    setUnits(known);
+    return { units: known, isKnown };
+  }
+  return { units: units ?? (unit ? [unit] : []), isKnown: !!units };
 }
 
 const styles = StyleSheet.create({
-  units: { paddingTop: 16 },
+  // The place of the units waits for them.
+  units: { minHeight: 60, paddingTop: 16 },
   error: { textAlign: 'center' },
 });
