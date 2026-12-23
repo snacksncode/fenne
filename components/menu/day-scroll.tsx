@@ -1,15 +1,19 @@
+import { useHeaderHeight } from 'expo-router/react-navigation';
 import { createContext, use, type ComponentProps, type ReactNode, type Ref } from 'react';
-import { Platform, ScrollView, View, type LayoutChangeEvent, type ViewStyle } from 'react-native';
+import { Platform, ScrollView, useWindowDimensions, View, type LayoutChangeEvent, type ViewStyle } from 'react-native';
 import {
   clamp,
   useAnimatedRef,
   useAnimatedStyle,
+  useDerivedValue,
   useScrollOffset,
   useSharedValue,
+  withTiming,
   type AnimatedRef,
   type SharedValue,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BAR_GAP, BAR_HEIGHT, PHOTO, rowHeight } from '@/constants/design';
 
 /** The navigation bar with a small title. */
 const BAR = 44;
@@ -24,6 +28,8 @@ export const useCovered = () => {
 
 type Scroll = { list: AnimatedRef<ScrollView>; offset: SharedValue<number> };
 const ScrollContext = createContext<Scroll | null>(null);
+/** In its cell. */
+export type DayPlace = { y: number; height: number };
 const TopContext = createContext(0);
 
 /** Around the list of days, so that dates can stay on the screen for as long as their day does. */
@@ -64,7 +70,7 @@ export function useStickyDate() {
   const { offset } = use(ScrollContext)!;
   const covered = useCovered();
   const top = use(TopContext);
-  const day = useSharedValue({ y: 0, height: 0 });
+  const day = useSharedValue<DayPlace>({ y: 0, height: 0 });
   const height = useSharedValue(0);
   const style = useAnimatedStyle(() => ({
     transform: [
@@ -75,7 +81,28 @@ export function useStickyDate() {
   }));
   return {
     style,
+    day,
     onDayLayout: ({ nativeEvent: { layout } }: LayoutChangeEvent) => day.set({ y: layout.y, height: layout.height }),
     onDateLayout: ({ nativeEvent: { layout } }: LayoutChangeEvent) => height.set(layout.height),
   };
 }
+
+/** For the photo of a meal in a `DayCell`: it goes out before it would come under the plus, which is in its column. */
+export function useAbovePlus(day: SharedValue<DayPlace>) {
+  const { offset } = use(ScrollContext)!;
+  const { height } = useWindowDimensions();
+  const { bottom } = useSafeAreaInsets();
+  const header = useHeaderHeight();
+  const top = use(TopContext);
+  const row = useSharedValue(0);
+  const plus = height - (Platform.OS === 'ios' ? 0 : header) - bottom - BAR_GAP - BAR_HEIGHT;
+  const isUnder = useDerivedValue(() => top + day.get().y + row.get() + PHOTO_BOTTOM - offset.get() > plus - BAR_GAP);
+  return {
+    // At once or not at all, so that it never stays half transparent.
+    style: useAnimatedStyle(() => ({ opacity: withTiming(isUnder.get() ? 0 : 1, { duration: 180 }) })),
+    onRowLayout: ({ nativeEvent: { layout } }: LayoutChangeEvent) => row.set(layout.y),
+  };
+}
+
+/** In its row. */
+const PHOTO_BOTTOM = (rowHeight.meal + PHOTO.height) / 2;

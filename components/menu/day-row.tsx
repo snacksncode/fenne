@@ -23,7 +23,7 @@ export function DayRow({ day: { date, meals }, isFirst, onAdd }: { day: Day; isF
   const styles = useStyles();
   const today = useToday();
   const dayTitle = useDayTitle();
-  const { style, onDayLayout, onDateLayout } = useStickyDate();
+  const { style, day, onDayLayout, onDateLayout } = useStickyDate();
   return (
     <View style={[styles.space, isFirst && styles.first]}>
       {date.endsWith('-01') && !isFirst && (
@@ -34,7 +34,7 @@ export function DayRow({ day: { date, meals }, isFirst, onAdd }: { day: Day; isF
       <View onLayout={onDayLayout}>
         {meals.map((meal, index) => (
           <Placed key={meal.id} isFirst={index === 0} isLast={index === meals.length - 1}>
-            <MealRow meal={meal} isPast={date < today} />
+            <MealRow meal={meal} isPast={date < today} day={day} />
           </Placed>
         ))}
         {!meals.length &&
