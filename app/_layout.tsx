@@ -61,8 +61,10 @@ function SessionLayout() {
       }}
       onSuccess={() => {
         if (!token) { queryClient.clear(); return; }
-        // Offline replay can wait for connectivity; it must not hold the splash screen open.
-        void queryClient.resumePausedMutations().then(() => queryClient.invalidateQueries({ queryKey: keys.all }));
+        // Saved data is only old. Every screen fetches its own once, when it appears a moment later.
+        void queryClient.invalidateQueries({ queryKey: keys.all, refetchType: 'none' });
+        // Can wait for connectivity; it must not hold the splash screen open.
+        void queryClient.resumePausedMutations();
       }}
     >
       <GestureHandlerRootView>
@@ -92,9 +94,16 @@ function RootLayout() {
 
   useEffect(() => {
     focusManager.setFocused(AppState.currentState === 'active');
+    // Not after a mere "inactive", which is also how the app starts and what the system's own panels cause.
+    let wasAway = AppState.currentState === 'background';
     const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'background') wasAway = true;
+      if (state === 'active' && wasAway) {
+        wasAway = false;
+        // Before the focus, which would start the same requests, only for these to replace them.
+        if (token) void queryClient.invalidateQueries({ queryKey: keys.all });
+      }
       focusManager.setFocused(state === 'active');
-      if (state === 'active' && token) void queryClient.invalidateQueries({ queryKey: keys.all });
     });
     return () => subscription.remove();
   }, [token]);
