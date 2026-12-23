@@ -1,4 +1,4 @@
-import { Stack, useIsFocused } from 'expo-router';
+import { Stack, useIsFocused, usePathname } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState, type ReactNode } from 'react';
 import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -31,6 +31,9 @@ const FADE = 16;
 export function RecipeScroll({ recipe, children, ...scroll }: PageScroll & { recipe: RecipeDTO; children: ReactNode }) {
   const styles = useStyles();
   const isFocused = useIsFocused();
+  const path = usePathname();
+  // The cards of iOS leave the top of the photo uncovered.
+  const isUnderCard = Platform.OS === 'ios' && (path.startsWith('/edit-recipe/') || path === '/add-ingredients');
   const insets = useSafeAreaInsets();
   const isLargeText = useLargeText();
   const photoHeight = useWindowDimensions().height * 0.3;
@@ -58,7 +61,7 @@ export function RecipeScroll({ recipe, children, ...scroll }: PageScroll & { rec
           ...(hasPhoto && { scrollEdgeEffects: { top: 'hidden' } }),
         }}
       />
-      {isFocused && isUnderStatus && <StatusBar style="light" />}
+      {(isFocused || isUnderCard) && isUnderStatus && <StatusBar style="light" />}
       <Animated.ScrollView {...scroll} ref={list} {...(hasPhoto && { contentInsetAdjustmentBehavior: 'never' })}>
         {hasPhoto && (
           <>
