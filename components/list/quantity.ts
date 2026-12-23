@@ -29,8 +29,11 @@ export function rowQuantity(row: ListItemDTO, amounts: Pick<ReturnType<typeof us
   const taken = toTake(row, amounts.format);
   if (typeof taken === 'string') return together(taken);
   if (taken !== 1) return together(`${taken} ${pieces}`);
-  // Nobody knows its pack, but the meals say how much of it they need.
   const needed = Math.ceil(row.needed_amount ?? 0);
+  const isMoreNeeded = needed > (row.unit === 'szt.' ? 1 : 0) || Object.keys(row.loose).length > 0;
+  // One was chosen, so it is said only where the meals need another number.
+  if (row.amount !== null || row.packs !== null) return isMoreNeeded ? together(`1 ${pieces}`) : '';
+  // Nobody knows its pack, but the meals say how much of it they need.
   if (needed > 1 && row.unit === 'szt.') return together(`${needed} ${pieces}`);
   if (needed && row.unit !== 'szt.') return together(amounts.estimate(needed, { unit: row.unit, pack_size: null }));
   const inWords = (measure: string, count: number) => (measure !== 'szt.' ? amounts.format(count, measure) : count === 1 ? '' : `${count} ${pieces}`);

@@ -1,5 +1,6 @@
 /// <reference types="jest" />
 import type { ListItemDTO } from '@/data/list';
+import { checkRow } from '@/data/list-rows';
 import { rowQuantity } from './quantity';
 
 const format = (quantity: number | null, unit: string | null) => `${quantity} ${unit}`;
@@ -17,7 +18,17 @@ it.each([
   ['weight', row({ amount: 300 }), '300 g'],
   ['a measure that cannot be weighed', row({ loose: { pęczek: 1 } }), '1 pęczek'],
   ['what the meals need, when nobody knows the pack', row({ needed_amount: 33.4 }), 'ok. 34 g'],
+  ['one that was chosen, though the meals need three', row({ amount: 1, needed_amount: 3, unit: 'szt.' }, null, 'szt.'), '1 szt.'],
+  ['one pack that was chosen, though nobody knows its size', row({ packs: 1, needed_amount: 240 }), '1 szt.'],
+  ['nothing for the only one that is needed', row({ amount: 1, needed_amount: 0.5, unit: 'szt.' }, null, 'szt.'), ''],
+  ['three cloves of garlic from the meals', row({ needed_amount: 3, unit: 'szt.' }, null, 'szt.'), '3 szt.'],
   ['no half of an onion', row({ needed_amount: 0.5, unit: 'szt.' }, null, 'szt.'), ''],
 ])('gives a row %s', (_, item, value) => {
   expect(rowQuantity(item, { format, estimate } as never, 'szt.').replaceAll('\u00a0', ' ')).toBe(value);
+});
+
+it('says after buying a part how much of it was bought', () => {
+  const onions = { ...row({ amount: 2, needed_amount: 2, unit: 'szt.' }, null, 'szt.'), id: 'a', checked_at: null };
+  const rows = checkRow([onions], { id: 'a', checked: true, at: '2026-12-23', bought: { amount: 1 }, rest_id: 'b' });
+  expect(rows.map((one) => rowQuantity(one, { format, estimate } as never, 'szt.').replaceAll(' ', ' '))).toEqual(['1 szt.', '']);
 });
