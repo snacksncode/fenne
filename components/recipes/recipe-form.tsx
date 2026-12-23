@@ -166,8 +166,8 @@ function Form({ recipe, original, opened, onChange, onSaved }: FormProps) {
         const failed = () => showMessage({ text: t('photo_failed'), path });
         await savePhoto({ id, photo_id: recipe?.photo_id ?? null }, photo, path).catch(failed);
       }
-      // The Menu that asked for a new recipe is still under this screen.
-      if (!recipe && previousScreen() !== '(tabs)') router.back();
+      // Back to where the recipe was opened from, or to the Menu that asked for a new one.
+      if (recipe || previousScreen() !== '(tabs)') router.back();
       else router.dismissTo({ pathname: '/recipe/[id]', params: { id } });
     });
     isSaving.current = false;
