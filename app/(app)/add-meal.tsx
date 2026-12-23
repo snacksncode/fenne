@@ -94,7 +94,7 @@ export default function AddMealScreen() {
       <Section>
         {!!name && (
           <Row
-            name={t('common:quoted', { name })}
+            name={t(meal ? 'common:quoted' : 'common:add_named', { name })}
             trailing={saving === name && <ActivityIndicator />}
             onPress={() => void pick(name, null)}
           />
