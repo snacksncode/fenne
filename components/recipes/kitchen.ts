@@ -42,9 +42,10 @@ export function createKitchen({ items, products, catalog }: Kitchen) {
   };
 }
 
+/** Nothing until it is known what is at home. */
 export function useKitchen() {
-  const { data: items = [] } = useHome();
-  const { data: products = [] } = useProducts();
+  const { data: items } = useHome();
+  const { data: products } = useProducts();
   const { data: catalog } = useCatalog();
-  return createKitchen({ items, products, catalog });
+  return items && products && createKitchen({ items, products, catalog });
 }

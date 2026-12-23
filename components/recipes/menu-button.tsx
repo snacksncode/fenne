@@ -11,7 +11,8 @@ import { useSheets } from '@/lib/sheet-context';
 const SHOWN = 2000;
 
 type Props = {
-  recipe: RecipeDTO;
+  /** Missing while it is being fetched. */
+  recipe?: RecipeDTO;
   /** The recipe's place in the Menu, when it was opened from there. */
   meal?: MealDTO;
   variant: 'glass' | 'main';
@@ -30,7 +31,7 @@ export function MenuButton({ recipe, meal, variant, style }: Props) {
   }, [isAdded]);
 
   const plan = async () => {
-    if (!(await present('recipe-plan', { data: { recipe } }))) return;
+    if (!recipe || !(await present('recipe-plan', { data: { recipe } }))) return;
     haptics.check();
     setIsAdded(true);
   };
@@ -42,6 +43,7 @@ export function MenuButton({ recipe, meal, variant, style }: Props) {
       variant={variant}
       symbol={isAdded ? 'check' : undefined}
       title={t(isAdded ? 'in_menu' : 'to_menu')}
+      isDisabled={!recipe}
       style={style}
       onPress={() => void plan()}
     />
