@@ -3,30 +3,32 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SectionList } from 'react-native';
 import { groupBy, sortBy } from 'remeda';
+import { homeMenu, type HomeFilter } from '@/components/home/menu';
 import { StockRow } from '@/components/home/stock-row';
 import type { StockPart } from '@/components/home/use-stock-words';
 import { Page } from '@/components/native/page';
 import { Placed, Section, SectionHeader } from '@/components/native/section';
 import { Empty, Pending } from '@/components/native/states';
 import { useHome, type HomeItemDTO } from '@/data/home';
-import { useOwnProducts } from '@/data/products';
+import { useOwnProducts, useProducts } from '@/data/products';
 import { useAisles } from '@/hooks/use-aisles';
 
-type Filter = 'all' | 'frozen' | 'remind';
 type Group = { key: string; aisle: string; name: string; part: StockPart; data: HomeItemDTO[] };
 
-const FILTERS = [['all', 'all'], ['frozen', 'freeze'], ['remind', 'reminder']] as const;
+const SYMBOLS = { all: 'all', frozen: 'freeze', remind: 'reminder' } as const;
 
 export default function HomeScreen() {
   const { t, i18n } = useTranslation(['home', 'common', 'products']);
   const router = useRouter();
   const home = useHome();
+  const { data: products } = useProducts();
   const aisles = useAisles();
-  const [filter, setFilter] = useState<Filter>('all');
+  const [filter, setFilter] = useState<HomeFilter>('all');
   const [query, setQuery] = useState('');
   const matching = useOwnProducts(query).map(({ id }) => id);
   const isQueried = !!query.trim();
   const hasNothing = home.data?.length === 0;
+  const { filters, hasProducts } = homeMenu(filter, home.data, products);
 
   const all = [...(home.data ?? [])]
     .sort((one, other) => one.product.name.localeCompare(other.product.name, i18n.language));
@@ -55,6 +57,13 @@ export default function HomeScreen() {
     <Empty symbol="search" text={t('no_match')} />
   );
 
+  const more = [
+    ...filters.map((value) => ({
+      label: t(`filter_${value}`), symbol: SYMBOLS[value], isOn: filter === value, onPress: () => setFilter(value),
+    })),
+    ...(hasProducts ? [{ label: t('products:all'), symbol: 'product' as const, onPress: () => router.push('/items') }] : []),
+  ];
+
   return (
     <Page
       isTab
@@ -63,18 +72,7 @@ export default function HomeScreen() {
         hasNothing && !query ? undefined : { placeholder: t('search'), onChange: setQuery, results: isQueried && results }
       }
       add={{ label: t('add'), onPress: () => router.push('/add-to-home') }}
-      buttons={[
-        {
-          label: t('common:more'),
-          symbol: 'more',
-          items: [
-            ...FILTERS.map(([value, symbol]) => ({
-              label: t(`filter_${value}`), symbol, isOn: filter === value, onPress: () => setFilter(value),
-            })),
-            { label: t('products:all'), symbol: 'product', onPress: () => router.push('/items') },
-          ],
-        },
-      ]}
+      buttons={more.length ? [{ label: t('common:more'), symbol: 'more', items: more }] : []}
     >
       {(scroll) => (
         <SectionList
