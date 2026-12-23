@@ -151,7 +151,8 @@ const useStyles = createStyles((colors) => ({
   shrunk: { flexShrink: 1 },
   options: { flexDirection: 'row', gap: 6 },
   option: {
-    minWidth: 70,
+    // Also for the thicker letters of a chosen one, so that nothing moves.
+    minWidth: 74,
     height: 44,
     alignItems: 'center',
     justifyContent: 'center',

@@ -1,27 +1,26 @@
 import { useNavigation, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet } from 'react-native';
 import { sortBy } from 'remeda';
 import { arrange } from '@/components/list/arrange';
+import { ListSkeleton } from '@/components/list/list-skeleton';
 import { showListFromTop } from '@/components/list/list-top';
 import { Button } from '@/components/native/button';
 import { Page, PageTitle } from '@/components/native/page';
 import { Placed, SectionHeader } from '@/components/native/section';
-import { SkeletonRows } from '@/components/native/skeleton';
 import { SteadyList } from '@/components/native/steady-list';
 import { Empty, Pending } from '@/components/native/states';
 import { BuyRow } from '@/components/shopping/buy-row';
 import { asListRow } from '@/components/shopping/as-list-row';
 import { useDayButton } from '@/components/shopping/use-day-button';
-import { GROUP_SPACE } from '@/constants/design';
 import { useCatalog } from '@/data/products';
 import { useSaveShopping, type useShopping } from '@/data/shopping';
 import { useAisles } from '@/hooks/use-aisles';
 import { useDelayed } from '@/hooks/use-delayed';
 import { useToday } from '@/hooks/use-today';
 import { errorMessage } from '@/i18n/error-messages';
-import { ApiError } from '@/lib/errors';
+import { ApiError, isFinalError } from '@/lib/errors';
 import { hideMessage, showMessage } from '@/lib/message';
 
 type Props = {
@@ -42,8 +41,10 @@ export function BuyPage({ shopping, isFirst = false, onSaving }: Props) {
   // There are many spices and all of them are small, so they do not stand between the other things.
   const aisles = sortBy(useAisles(), ({ id }) => id === 'przyprawy');
   const save = useSaveShopping();
-  // Saving counts everything again and starts a new shopping, which must not flash on the way out.
+  // Saving counts everything again and starts a new shopping, which must not flash on the way out. It also stays after a
+  // lost answer, because then the same has to be sent once more.
   const [saved, setSaved] = useState<typeof shopping | null>(null);
+  const [isBusy, setIsBusy] = useState(false);
   // Two quick touches come before the button is drawn as busy.
   const isSending = useRef(false);
   const { until, planned, check, buy, canSave, isUnfinished, query } = saved ?? shopping;
@@ -54,7 +55,8 @@ export function BuyPage({ shopping, isFirst = false, onSaving }: Props) {
     if (isSending.current) return;
     const hold = (isSaving: boolean) => {
       isSending.current = isSaving;
-      setSaved(isSaving ? shopping : null);
+      setIsBusy(isSaving);
+      if (isSaving) setSaved((last) => last ?? shopping);
       onSaving?.(isSaving);
     };
     hold(true);
@@ -64,9 +66,13 @@ export function BuyPage({ shopping, isFirst = false, onSaving }: Props) {
       showListFromTop();
       // Somebody who has gone elsewhere in the meantime stays there.
       if (navigation.isFocused()) router.dismissTo('/groceries');
-      else hold(false);
+      else {
+        hold(false);
+        setSaved(null);
+      }
     } catch (error) {
       hold(false);
+      if (isFinalError(error as Error)) setSaved(null);
       const text = `${t('not_saved')} ${errorMessage(error as Error, t)}`;
       showMessage({ text, isOffline: !(error instanceof ApiError) });
     }
@@ -88,7 +94,7 @@ export function BuyPage({ shopping, isFirst = false, onSaving }: Props) {
         <Button
           variant="main"
           title={!isReady || buy.length || isUnfinished ? t('add') : t('finish')}
-          isLoading={!!saved}
+          isLoading={isBusy}
           isDisabled={!isReady || !canSave}
           onPress={() => void addToList()}
           style={styles.main}
@@ -129,11 +135,7 @@ export function BuyPage({ shopping, isFirst = false, onSaving }: Props) {
               key={until}
               query={buy ? catalog : query}
               what={t('not_loaded')}
-              skeleton={
-                <View style={styles.skeleton}>
-                  <SkeletonRows start="check" hasValue />
-                </View>
-              }
+              skeleton={<ListSkeleton />}
             />
           </ScrollView>
         )
@@ -142,8 +144,4 @@ export function BuyPage({ shopping, isFirst = false, onSaving }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  main: { flex: 1 },
-  // As much as the name of the first aisle takes.
-  skeleton: { paddingTop: GROUP_SPACE + 36 },
-});
+const styles = StyleSheet.create({ main: { flex: 1 } });
