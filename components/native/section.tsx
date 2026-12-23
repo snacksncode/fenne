@@ -1,6 +1,7 @@
 import { Children, createContext, Fragment, isValidElement, use, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { AisleTile } from '@/components/native/aisle-tile';
+import { useLine } from '@/components/native/lines';
 import { Text } from '@/components/native/text';
 import { axis, CARD_RADIUS, GROUP_SPACE, MARGIN, MARK } from '@/constants/design';
 import { useLargeText } from '@/hooks/use-large-text';
@@ -68,9 +69,13 @@ export function RowFrame({ lineStart = MARGIN, children }: { lineStart?: number;
   return (
     <View style={styles.open}>
       {children}
-      {!isLast && <View style={[styles.line, { left: lineStart }]} />}
+      {!isLast && <Line start={lineStart} />}
     </View>
   );
+}
+
+function Line({ start }: { start: number }) {
+  return <View ref={useLine()} style={[useStyles().line, { left: start }]} />;
 }
 
 /** Above a group. With an aisle, also its colorful tile. */

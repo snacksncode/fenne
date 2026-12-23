@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { ScrollView, type ScrollViewInstance } from 'react-native';
 import { useKeyboardState } from 'react-native-keyboard-controller';
+import { LinesContext, useLonelyLines } from '@/components/native/lines';
 import { UpwardContext } from '@/components/native/section';
 import { BAR_GAP, BAR_HEIGHT } from '@/constants/design';
 import { useScreenReader } from '@/hooks/use-screen-reader';
@@ -37,28 +38,37 @@ export function Found({ query, top = 0, below, children }: Props) {
     if (isUpward) list.current?.scrollToEnd({ animated: false });
     else list.current?.scrollTo({ y: 0, animated: false });
   }, [query, keyboard, isUpward]);
+  const { lines, check } = useLonelyLines();
+  const checkLines = () => check(() => (list.current?.getBoundingClientRect().top ?? 0) + top);
   return (
-    <UpwardContext value={isUpward}>
-      <ScrollView
-        ref={list}
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag"
-        contentInsetAdjustmentBehavior="never"
-        onScrollBeginDrag={() => {
-          isMoved.current = true;
-        }}
-        onContentSizeChange={showBest}
-        contentContainerStyle={{
-          flexGrow: 1,
-          flexDirection: isUpward ? 'column-reverse' : 'column',
-          justifyContent: isUpward ? 'flex-start' : 'flex-end',
-          paddingTop: top,
-          paddingBottom: Math.max(keyboard + BAR_GAP, below) + BAR_HEIGHT + SPACE,
-        }}
-      >
-        {children}
-      </ScrollView>
-    </UpwardContext>
+    <LinesContext value={lines}>
+      <UpwardContext value={isUpward}>
+        <ScrollView
+          ref={list}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          contentInsetAdjustmentBehavior="never"
+          onScrollBeginDrag={() => {
+            isMoved.current = true;
+          }}
+          onScroll={checkLines}
+          scrollEventThrottle={16}
+          onContentSizeChange={() => {
+            showBest();
+            checkLines();
+          }}
+          contentContainerStyle={{
+            flexGrow: 1,
+            flexDirection: isUpward ? 'column-reverse' : 'column',
+            justifyContent: isUpward ? 'flex-start' : 'flex-end',
+            paddingTop: top,
+            paddingBottom: Math.max(keyboard + BAR_GAP, below) + BAR_HEIGHT + SPACE,
+          }}
+        >
+          {children}
+        </ScrollView>
+      </UpwardContext>
+    </LinesContext>
   );
 }
 
