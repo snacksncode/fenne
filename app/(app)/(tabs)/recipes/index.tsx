@@ -33,8 +33,14 @@ export default function RecipesScreen() {
   const entries = byLetter(shown, i18n.language);
   // Whether a group of the same letter starts here.
   const isStart = (index: number) => index === 0 || (entries.length >= MANY && !!entries[index].letter);
-  const pending = (
-    <Pending query={recipes} what={t('not_loaded')} skeleton={<SkeletonRows count={8} start="letter" />} />
+  // Over the keyboard there is less room.
+  const pending = (isSmall: boolean) => (
+    <Pending
+      query={recipes}
+      isSmall={isSmall}
+      what={t('not_loaded')}
+      skeleton={isSmall ? <SkeletonRows height="recipe" /> : <SkeletonRows count={8} start="letter" />}
+    />
   );
 
   return (
@@ -50,7 +56,7 @@ export default function RecipesScreen() {
               results:
                 !!query.trim() &&
                 (isPending ? (
-                  pending
+                  pending(true)
                 ) : (
                   <FoundRecipes recipes={shown} others={filter.value === 'all' ? undefined : recipes.data} query={query} />
                 )),
@@ -78,7 +84,7 @@ export default function RecipesScreen() {
     >
       {(scroll) =>
         isPending ? (
-          <ScrollView {...scroll}>{pending}</ScrollView>
+          <ScrollView {...scroll}>{pending(false)}</ScrollView>
         ) : (
           <FlashList
             {...scroll}
