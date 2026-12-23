@@ -33,6 +33,7 @@ export function Calendar({ month, onMonthChange, selected, from = selected, mark
   // Always six weeks, so that nothing moves under the finger. The days around the month fill them.
   const visible = month.slice(0, 7);
   const days = getMonthDays(month);
+  const hasMarks = Object.keys(marks).length > 0;
   const isFirst = !!min && visible <= min.slice(0, 7);
   const isLast = !!max && visible >= max.slice(0, 7);
 
@@ -84,7 +85,7 @@ export function Calendar({ month, onMonthChange, selected, from = selected, mark
             ))}
         </View>
         <View style={styles.days}>
-          {days.map((day) => {
+          {days.map((day, index) => {
             const isInRange = !!selected && !!from && from < selected && day >= from && day <= selected;
             // The two ends of a range look the same. Otherwise a full mark is always today, as in the Menu.
             const isRange = !!from && from !== selected;
@@ -107,14 +108,21 @@ export function Calendar({ month, onMonthChange, selected, from = selected, mark
               >
                 {isInRange && (
                   <View
-                    style={[styles.range, day === from && styles.rangeStart, day === selected && styles.rangeEnd]}
+                    style={[
+                      styles.range,
+                      (day === from || index % 7 === 0) && styles.rangeStart,
+                      (day === selected || index % 7 === 6) && styles.rangeEnd,
+                    ]}
                   />
                 )}
-                <View style={[styles.day, isChosen && styles.chosen, isFull && styles.full]}>
+                <View
+                  style={[styles.day, isChosen && styles.chosen, isFull && styles.full, hasMarks && styles.dayWithDot]}
+                >
                   <Text
                     variant={isChosen || isFull ? 'headline' : 'body'}
-                    color={isFull ? 'onText' : isOff ? 'labelFaint' : isOutside ? 'labelMuted' : 'label'}
+                    color={isFull ? 'onText' : isOff ? 'labelFaint' : isOutside && !min ? 'labelMuted' : 'label'}
                     maxFontSizeMultiplier={1.4}
+                    style={isOff && styles.gone}
                   >
                     {Number(day.slice(-2))}
                   </Text>
@@ -130,6 +138,7 @@ export function Calendar({ month, onMonthChange, selected, from = selected, mark
 }
 
 const DAY = 42;
+const CORNER = 12;
 const useStyles = createStyles((colors) => ({
   card: {
     marginTop: 8,
@@ -143,12 +152,15 @@ const useStyles = createStyles((colors) => ({
   weekday: { width: `${100 / 7}%`, textAlign: 'center', paddingVertical: 6 },
   cell: { width: `${100 / 7}%`, minHeight: 46, alignItems: 'center', justifyContent: 'center' },
   range: { ...StyleSheet.absoluteFill, top: 2, bottom: 2, backgroundColor: colors.control },
-  rangeStart: { left: '50%' },
-  rangeEnd: { right: '50%' },
-  day: { width: DAY, height: DAY, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  // Never further than the day itself, whose corners it has at both ends of every week.
+  rangeStart: { left: '50%', marginLeft: -DAY / 2, borderTopLeftRadius: CORNER, borderBottomLeftRadius: CORNER },
+  rangeEnd: { right: '50%', marginRight: -DAY / 2, borderTopRightRadius: CORNER, borderBottomRightRadius: CORNER },
+  day: { width: DAY, height: DAY, borderRadius: CORNER, alignItems: 'center', justifyContent: 'center' },
   chosen: { borderWidth: 2, borderColor: colors.text, backgroundColor: colors.control },
   full: { borderWidth: 0, backgroundColor: colors.text },
-  // Not in the flow, so that the number stands in the middle.
-  dot: { position: 'absolute', bottom: 5, width: 4, height: 4, borderRadius: 2, backgroundColor: colors.labelMuted },
+  gone: { opacity: 0.6 },
+  // The dot is not in the flow, and all the numbers are a little higher, so that they stay in one line.
+  dayWithDot: { paddingBottom: 5 },
+  dot: { position: 'absolute', bottom: 6, width: 4, height: 4, borderRadius: 2, backgroundColor: colors.labelMuted },
   dotOnFull: { backgroundColor: colors.onText },
 }));

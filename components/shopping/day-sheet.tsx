@@ -10,7 +10,7 @@ import { useMealMarks } from '@/hooks/use-meal-marks';
 import { useToday } from '@/hooks/use-today';
 import { useSheets } from '@/lib/sheet-context';
 
-/** The last day to shop for. Days after the last planned meal would change nothing. */
+/** The last day to shop for. */
 export function DaySheet() {
   const { t } = useTranslation('shopping');
   const today = useToday();
@@ -20,7 +20,6 @@ export function DaySheet() {
   const meals = useQuery(mealsAheadQuery(today));
   const [month, setMonth] = useState(until ?? today);
   const marks = useMealMarks(meals.data);
-  const planned = Object.keys(marks).sort();
   return (
     <Sheet title={t('until_when')}>
       {meals.data ? (
@@ -31,7 +30,6 @@ export function DaySheet() {
           selected={until ?? undefined}
           marks={marks}
           min={today}
-          max={planned.at(-1) ?? today}
           onSelect={(day) => {
             setUntil(day);
             void dismiss('shopping-day');
