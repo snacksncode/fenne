@@ -1,5 +1,4 @@
 import { useTranslation } from 'react-i18next';
-import { uniqueBy } from 'remeda';
 import { Row } from '@/components/native/row';
 import { Section } from '@/components/native/section';
 import { useAmounts } from '@/components/products/amounts';
@@ -16,9 +15,8 @@ export default function ConversionsScreen() {
 function Conversions({ product }: { product: ProductDTO }) {
   const { t } = useTranslation('products');
   const { present } = useSheets();
-  const { format, measure } = useAmounts();
-  // In Polish a cup is a glass too, so the first of them stands for both.
-  const conversions = uniqueBy(useConversions(product), ({ miara, baza }) => `${measure(1, miara)} ${baza}`);
+  const { format } = useAmounts();
+  const conversions = useConversions(product);
   return (
     <>
       <Section>

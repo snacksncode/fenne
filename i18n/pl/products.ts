@@ -71,7 +71,6 @@ export default {
     sztuka_one: '{{number}} sztuka', sztuka_few: '{{number}} sztuki', sztuka_many: '{{number}} sztuk', sztuka_other: '{{number}} sztuki',
     łyżeczka_one: '{{number}} łyżeczka', łyżeczka_few: '{{number}} łyżeczki', łyżeczka_many: '{{number}} łyżeczek', łyżeczka_other: '{{number}} łyżeczki',
     łyżka_one: '{{number}} łyżka', łyżka_few: '{{number}} łyżki', łyżka_many: '{{number}} łyżek', łyżka_other: '{{number}} łyżki',
-    cup_one: '{{number}} szklanka', cup_few: '{{number}} szklanki', cup_many: '{{number}} szklanek', cup_other: '{{number}} szklanki',
     szklanka_one: '{{number}} szklanka', szklanka_few: '{{number}} szklanki', szklanka_many: '{{number}} szklanek', szklanka_other: '{{number}} szklanki',
     garść_one: '{{number}} garść', garść_few: '{{number}} garście', garść_many: '{{number}} garści', garść_other: '{{number}} garści',
     pęczek_one: '{{number}} pęczek', pęczek_few: '{{number}} pęczki', pęczek_many: '{{number}} pęczków', pęczek_other: '{{number}} pęczka',

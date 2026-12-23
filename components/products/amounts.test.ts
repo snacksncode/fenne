@@ -58,10 +58,10 @@ it('says halves of pieces and bunches in words and the rest in numbers', async (
   ]);
 });
 
-it('calls a cup a glass in Polish', async () => {
+it('calls a glass a cup in English', async () => {
   const pl = await inLanguage('pl');
-  expect([1, 2, 5, 0.25].map((amount) => pl.format(amount, 'cup'))).toEqual(['1 szklanka', '2 szklanki', '5 szklanek', '0,25 szklanki']);
-  expect((await inLanguage('en')).format(2, 'cup')).toBe('2 cups');
+  expect([1, 2, 5, 0.25].map((amount) => pl.format(amount, 'szklanka'))).toEqual(['1 szklanka', '2 szklanki', '5 szklanek', '0,25 szklanki']);
+  expect((await inLanguage('en')).format(2, 'szklanka')).toBe('2 cups');
 });
 
 it('says when something disappears', async () => {

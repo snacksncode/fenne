@@ -92,18 +92,14 @@ export function useMeasureName() {
   return (unit: string) => measure(1, unit);
 }
 
-/** A cup is a glass in Polish. A recipe that has it says so, but only the real glass can be chosen. */
-export const isOffered = (unit: string, language: string) => unit !== 'cup' || language !== 'pl';
-
 /** The ways every measure is written in the current language, e.g. "łyżka", "łyżki" and "łyżek", with its id. */
 export function useWrittenMeasures() {
-  const { i18n } = useTranslation();
   const { measure } = useAmounts();
   const { data: catalog } = useCatalog();
   const ids = catalog?.miary.map(({ id }) => id).filter((id) => id !== 'do smaku') ?? [];
   return ids.flatMap((id) => [
     [id, id] as [string, string],
-    ...(isOffered(id, i18n.language) ? [1, 2, 5, 1.5] : []).map((count): [string, string] => [measure(count, id), id]),
+    ...[1, 2, 5, 1.5].map((count): [string, string] => [measure(count, id), id]),
   ]);
 }
 

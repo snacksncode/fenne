@@ -7,7 +7,7 @@ import { Pills } from '@/components/native/pills';
 import { Row } from '@/components/native/row';
 import { Section } from '@/components/native/section';
 import { Sheet } from '@/components/native/sheet';
-import { isOffered, useAmounts, useMeasureName } from '@/components/products/amounts';
+import { useAmounts, useMeasureName } from '@/components/products/amounts';
 import { useCatalog, useConversions, useProducts } from '@/data/products';
 import { haptics } from '@/lib/haptics';
 import type { DraftIngredient } from '@/lib/recipe-draft';
@@ -124,7 +124,6 @@ export function IngredientSheet({ data: { ingredient, isNew } }: SheetProps<'rec
  * catalogue are known, only the current one, which stays first. After that nothing here changes under a finger.
  */
 function useUnits({ product_id, name, unit }: DraftIngredient) {
-  const { i18n } = useTranslation();
   const products = useProducts();
   const catalog = useCatalog();
   const product = products.data?.find(({ id }) => id === product_id);
@@ -146,7 +145,7 @@ function useUnits({ product_id, name, unit }: DraftIngredient) {
       ...conversions.flatMap(({ miara, baza }) => [miara, baza]),
       ...KITCHEN,
       ...(catalog.data?.miary ?? []).map(({ id }) => id),
-    ].filter((id) => isOffered(id, i18n.language));
+    ];
     // Never two with the same name.
     const known = uniqueBy([...(unit ? [unit] : []), ...offered], measureName);
     setUnits(known);
