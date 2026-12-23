@@ -5,8 +5,10 @@ import type * as ReactModule from 'react';
 import type * as Renderer from 'react-test-renderer';
 import type * as Account from '@/data/account';
 import type * as Home from '@/data/home';
+import type * as List from '@/data/list';
 import type * as SavedChanges from '@/hooks/use-saved-changes';
 import type * as Changes from '@/lib/changes';
+import type * as Errors from '@/lib/errors';
 import type * as Session from '@/lib/session';
 import type * as Client from '@/query-client';
 
@@ -61,7 +63,7 @@ class Server {
 
     this.mostAtOnce = Math.max(this.mostAtOnce, ++this.running);
     try {
-      return await this.change(user, JSON.parse(body), headers['X-Household-Id']);
+      return await this.change(user, JSON.parse(body ?? '{}'), headers['X-Household-Id']);
     } finally {
       this.running--;
     }
@@ -91,7 +93,8 @@ class Server {
     const household = this.households[user];
     if (url.endsWith('/api/me')) return { id: user };
     if (url.endsWith('/api/family')) return { id: household };
-    const product = { id: 5, unit: 'szt.' };
+    if (url.endsWith('/list_items')) return [{ id: 'row', label: 'mleko 2%', product: { id: 7, name: 'Mleko' }, checked_at: null }];
+    const product = { id: 5, name: 'jajka', unit: 'szt.' };
     return [{ product, fresh: this.stock[household], frozen: 0, needed: 0, since: null, expires_on: null }];
   }
 
@@ -110,6 +113,7 @@ async function startApp({ online = true } = {}) {
   const { onlineManager } = jest.requireActual<typeof ReactQuery>('@tanstack/react-query');
   const { PersistQueryClientProvider } = jest.requireActual<typeof Persist>('@tanstack/react-query-persist-client');
   const home = jest.requireActual<typeof Home>('@/data/home');
+  const list = jest.requireActual<typeof List>('@/data/list');
   const account = jest.requireActual<typeof Account>('@/data/account');
   const { useSavedChanges } = jest.requireActual<typeof SavedChanges>('@/hooks/use-saved-changes');
   const changes = jest.requireActual<typeof Changes>('@/lib/changes');
@@ -123,6 +127,8 @@ async function startApp({ online = true } = {}) {
     return {
       amount: home.useHome().data?.[0]?.fresh,
       setStock: home.useSetStock(),
+      add: list.useAddToList(),
+      remove: list.useRemoveFromList(),
       failed: changes.useFailedChange(),
       waiting: changes.useWaitingChanges().length,
       leave: account.useLeaveFamily(),
@@ -161,9 +167,14 @@ async function startApp({ online = true } = {}) {
   await wait();
 
   return {
+    ApiError: jest.requireActual<typeof Errors>('@/lib/errors').ApiError,
     session,
     wait,
     screen: () => screen,
+    act: async (change: () => void) => {
+      await act(async () => change());
+      await wait(10);
+    },
     /** Every amount that was on the screen, in order. */
     seen,
     set: async (amount: number) => {
@@ -315,6 +326,90 @@ it('takes back a refused change also after a restart', async () => {
   expect(app.screen().failed?.error).toMatchObject({ status: 404 });
 });
 
+it('names what was not saved, and keeps it through restarts until it is seen', async () => {
+  server.outcomes = [422];
+  await app.set(3);
+  await app.wait();
+  expect(app.screen().failed).toMatchObject({ thing: 'jajka', error: { status: 422 } });
+
+  await app.kill();
+  app = await startApp();
+  expect(app.screen()).toMatchObject({ amount: 6, waiting: 0, failed: { thing: 'jajka' } });
+  // The texts are chosen by the class of the error.
+  expect(app.screen().failed?.error).toBeInstanceOf(app.ApiError);
+  expect(app.screen().failed?.error).toMatchObject({ status: 422, errors: { amount: ['invalid'] } });
+  expect(server.received).toHaveLength(1);
+
+  app.screen().failed?.dismiss();
+  await app.wait();
+  await app.kill();
+  app = await startApp();
+  expect(app.screen().failed).toBeNull();
+});
+
+it('names rows of the list as the person saw them, also those the server does not know yet', async () => {
+  await app.setOnline(false);
+  await app.act(() => app.screen().remove('row'));
+  let added = '';
+  await app.act(() => {
+    added = app.screen().add({ id: null, name: 'świeczki', aisle: 'inne', unit: 'szt.' } as never).row.id;
+  });
+  await app.act(() => app.screen().remove(added));
+  server.outcomes = [422, 422, 422];
+  await app.setOnline(true);
+
+  for (const thing of ['mleko 2%', 'świeczki', 'świeczki']) {
+    expect(app.screen().failed).toMatchObject({ thing });
+    await app.act(() => app.screen().failed?.dismiss());
+  }
+  expect(app.screen().failed).toBeNull();
+});
+
+it('keeps a refused change while the app stays open, however long', async () => {
+  await app.wait(2000);
+  await app.setOnline(false);
+  await app.set(3);
+  await app.kill();
+  app = await startApp({ online: false });
+  server.outcomes = [422];
+  await app.setOnline(true);
+  await app.wait(60 * 60_000);
+  expect(app.screen().failed).toMatchObject({ thing: 'jajka' });
+});
+
+it('shows a refused change only to the person who made it', async () => {
+  server.tokens = { ...server.tokens, 'kuba-token': 2, 'ola-again': 1 };
+  server.outcomes = [422];
+  await app.set(3);
+  await app.wait();
+  await app.signOut();
+  await app.signIn('kuba-token');
+  expect(app.screen().failed).toBeNull();
+  await app.signOut();
+  await app.signIn('ola-again');
+  expect(app.screen().failed).toMatchObject({ thing: 'jajka' });
+});
+
+it('shows a refused change once after moving to another household', async () => {
+  await app.setOnline(false);
+  await app.set(3);
+  server.households[1] = 20;
+  await app.setOnline(true);
+  await app.wait(2000);
+  await app.kill();
+  app = await startApp();
+  expect(app.screen().failed).toMatchObject({ thing: 'jajka' });
+
+  app.screen().failed?.dismiss();
+  await app.wait();
+  expect(app.screen().failed).toBeNull();
+  await app.kill();
+  server.households[1] = 10;
+  app = await startApp();
+  await app.wait(2000);
+  expect(app.screen().failed).toBeNull();
+});
+
 it('sends changes one at a time in their order, also after a restart', async () => {
   await app.wait(2000);
   await app.setOnline(false);
@@ -331,11 +426,19 @@ it('sends changes one at a time in their order, also after a restart', async () 
   expect(app.screen()).toMatchObject({ amount: 4, waiting: 0 });
 });
 
-it('gives up on a change after five 500s and sends the next one', async () => {
-  server.outcomes = [500, 'lost before', 500, 503, 500, 500, 500];
+it('survives a server that is broken for a few minutes', async () => {
+  server.outcomes = Array(12).fill(500);
+  await app.set(3);
+  await app.wait(300_000);
+  expect(amounts(server.written)).toEqual([3]);
+  expect(app.screen()).toMatchObject({ amount: 3, waiting: 0, failed: null });
+});
+
+it('gives up on a change after fifteen 500s and sends the next one', async () => {
+  server.outcomes = [500, 'lost before', 500, 503, ...Array(13).fill(500)];
   await app.set(3);
   await app.set(4);
-  await app.wait(120_000);
+  await app.wait(600_000);
   expect(amounts(server.written)).toEqual([4]);
   expect(app.screen()).toMatchObject({ amount: 4, waiting: 0, failed: { error: { status: 500 } } });
 });
