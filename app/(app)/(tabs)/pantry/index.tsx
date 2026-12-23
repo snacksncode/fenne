@@ -1,17 +1,20 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { SectionList } from 'react-native';
+import { SectionList, View } from 'react-native';
 import { groupBy, sortBy } from 'remeda';
 import { homeMenu, type HomeFilter } from '@/components/home/menu';
 import { StockRow } from '@/components/home/stock-row';
 import type { StockPart } from '@/components/home/use-stock-words';
 import { Page } from '@/components/native/page';
 import { Placed, Section, SectionHeader } from '@/components/native/section';
+import { RowSkeleton, SkeletonRows } from '@/components/native/skeleton';
 import { Empty, Pending } from '@/components/native/states';
+import { axis, GROUP_SPACE, MARGIN, rowHeight } from '@/constants/design';
 import { useHome, type HomeItemDTO } from '@/data/home';
-import { useOwnProducts, useProducts } from '@/data/products';
+import { useCatalog, useOwnProducts, useProducts } from '@/data/products';
 import { useAisles } from '@/hooks/use-aisles';
+import { useDelayed } from '@/hooks/use-delayed';
 
 type Group = { key: string; aisle: string; name: string; part: StockPart; data: HomeItemDTO[] };
 
@@ -21,7 +24,9 @@ export default function HomeScreen() {
   const { t, i18n } = useTranslation(['home', 'common', 'products']);
   const router = useRouter();
   const home = useHome();
-  const { data: products } = useProducts();
+  const own = useProducts();
+  const { data: products } = own;
+  const catalog = useCatalog();
   const aisles = useAisles();
   const [filter, setFilter] = useState<HomeFilter>('all');
   const [query, setQuery] = useState('');
@@ -37,8 +42,14 @@ export default function HomeScreen() {
   const fresh = filter === 'frozen' ? [] : items.filter(isThere('fresh'));
   const frozen = items.filter(isThere('frozen'));
 
+  // The names of the aisles come with the catalogue. When it fails, the things are there without them.
+  const isWithoutAisles = !aisles.length;
+  const isNamed = !isWithoutAisles || !catalog.isLoading || catalog.failureCount > 0;
+  const isReady = !!home.data && isNamed;
+  const isWaiting = useDelayed(!isReady) || !isReady;
+
   const order = aisles.map(({ id }) => id);
-  const groups: Group[] = sortBy(Object.entries(groupBy(fresh, ({ product }) => product.aisle)), ([aisle]) =>
+  const groups: Group[] = sortBy(Object.entries(groupBy(fresh, ({ product }) => (isWithoutAisles ? 'all' : product.aisle))), ([aisle]) =>
     order.indexOf(aisle)
   ).map(([aisle, data]) => ({ key: aisle, aisle, name: aisles.find(({ id }) => id === aisle)?.name ?? '', part: 'fresh', data }));
   if (frozen.length) groups.push({ key: 'frozen', aisle: 'mrozonki', name: t('frozen'), part: 'frozen', data: frozen });
@@ -52,14 +63,25 @@ export default function HomeScreen() {
     .flatMap(({ item, foundBy }) =>
       (['fresh', 'frozen'] as const).filter((part) => isThere(part)(item)).map((part) => ({ item, part, foundBy }))
     );
-  const results = parts.length ? (
+  const missing = !home.data
+    ? { query: home, what: t('not_loaded') }
+    : !products
+      ? { query: own, what: t('products_not_loaded') }
+      : null;
+  const results: ReactNode = missing ? (
+    <Pending {...missing} skeleton={<SkeletonRows count={4} start="tile" height="home" hasValue />} />
+  ) : parts.length ? (
     <Section>
       {parts.map(({ item, part, foundBy }) => (
         <StockRow key={`${item.product.id}-${part}`} item={item} part={part} query={query} foundBy={foundBy} />
       ))}
     </Section>
   ) : (
-    <Empty symbol="search" text={t('no_match')} />
+    <Empty
+      symbol="search"
+      text={t('no_match', { name: shorten(query.trim()) })}
+      action={{ label: t('add'), onPress: () => router.push({ pathname: '/add-to-home', params: { name: query.trim() } }) }}
+    />
   );
 
   const more = [
@@ -82,27 +104,27 @@ export default function HomeScreen() {
       {(scroll) => (
         <SectionList
           {...scroll}
-          sections={groups}
+          sections={isWaiting ? [] : groups}
           keyExtractor={({ product }) => String(product.id)}
           stickySectionHeadersEnabled={false}
           initialNumToRender={14}
           renderSectionHeader={({ section }) =>
             // The title of the screen already says it.
-            filter === 'frozen' ? null : <SectionHeader aisle={section.aisle} title={section.name} />
+            filter === 'frozen' || !section.name ? null : <SectionHeader aisle={section.aisle} title={section.name} />
           }
-          contentContainerStyle={[scroll.contentContainerStyle, filter === 'frozen' && groups.length > 0 && { paddingTop: 12 }]}
+          contentContainerStyle={[scroll.contentContainerStyle, (filter === 'frozen' || isWithoutAisles) && groups.length > 0 && { paddingTop: 12 }]}
           renderItem={({ item, index, section }) => (
             <Placed isFirst={index === 0} isLast={index === section.data.length - 1}>
               <StockRow item={item} part={section.part} />
             </Placed>
           )}
           ListEmptyComponent={
-            !home.data ? (
-              <Pending query={home} />
+            isWaiting ? (
+              <Pending query={home.data ? catalog : home} what={t('not_loaded')} skeleton={<HomeSkeleton />} />
             ) : filter !== 'all' ? (
               <Empty text={t(`none_${filter}`)} action={{ label: t('show_all'), onPress: () => setFilter('all') }} />
             ) : (
-              <Empty text={t('empty')} />
+              <Empty text={t('empty')} detail={t('empty_detail')} />
             )
           }
         />
@@ -110,3 +132,20 @@ export default function HomeScreen() {
     </Page>
   );
 }
+
+/** The end of a long one would push the button off the screen. */
+const shorten = (name: string) => (name.length > 40 ? `${name.slice(0, 39).trim()}…` : name);
+
+/** Two aisles, each with its tile and with rows under its name. */
+const HomeSkeleton = () =>
+  [3, 4].map((count) => (
+    <View key={count} style={{ paddingTop: ABOVE_AISLE }}>
+      <RowSkeleton start="tile" height="home" />
+      <View style={{ paddingLeft: axis.list - MARGIN }}>
+        <SkeletonRows count={count} height="home" hasValue />
+      </View>
+    </View>
+  ));
+
+/** `SectionHeader` is 40 high and stands 4 closer to what is above it. */
+const ABOVE_AISLE = GROUP_SPACE - 4 + 40 - rowHeight.home;
