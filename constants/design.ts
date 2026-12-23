@@ -44,11 +44,14 @@ export const rowHeight = { list: 52, home: 48, meal: 68, recipe: 56, empty: 56 }
 
 /** The tile of an aisle, a letter, the number of a step, a check. */
 export const MARK = 28;
+/** The mark of a step in "how it works". */
 export const DATE_MARK = 42;
-/** The photo of a dish in a row. */
+/** A day in the left column. Its number begins where the title of the screen does. */
+export const DAY_WIDTH = 34;
+/** The picture of a dish in a row: its photo or what stands in for it. */
 export const PHOTO = { width: 44, height: 44, borderRadius: 11 };
 
-/** The picture of a planned dish: its photo or the tile of the time of the day. */
+/** The same for a planned dish, with the time of the day in its corner. */
 export const MEAL_PHOTO = { width: 52, height: 52, borderRadius: 14 };
 
 /** Glass above the content. */

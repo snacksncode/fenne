@@ -35,6 +35,8 @@ export function DayRow({ day: { date, meals, isFailed }, isFirst, failure, onAdd
   const styles = useStyles();
   const today = useToday();
   const dayTitle = useDayTitle();
+  // Days that are still coming are as high as those with a meal.
+  const height = meals?.length || (!meals && !isFailed) ? 'meal' : 'empty';
   const { style, day, onDayLayout, onDateLayout } = useStickyDate();
   return (
     <View style={[styles.space, isFirst && styles.first]}>
@@ -54,7 +56,7 @@ export function DayRow({ day: { date, meals, isFailed }, isFirst, failure, onAdd
           ))}
           {!meals?.length &&
             (!meals || date < today ? (
-              <View style={{ height: rowHeight.empty }} />
+              <View style={{ height: rowHeight[height] }} />
             ) : (
               <Row start="date" height="empty" name={t('add')} isMuted onPress={onAdd} />
             ))}
@@ -66,7 +68,7 @@ export function DayRow({ day: { date, meals, isFailed }, isFirst, failure, onAdd
               haptics.tap();
               onAdd();
             }}
-            style={[styles.touch, { minHeight: meals?.length ? rowHeight.meal : rowHeight.empty }]}
+            style={[styles.touch, { minHeight: rowHeight[height] }]}
           >
             <DateMark date={date} />
           </Touch>
@@ -82,7 +84,7 @@ function Waited({ index, isOn, children }: { index: number; isOn: boolean; child
   return (
     <View style={{ paddingLeft: axis.date - INSET }}>
       <Placed isFirst isLast>
-        <RowSkeleton height="empty" index={index} />
+        <RowSkeleton height="meal" hasPhoto index={index} />
       </Placed>
     </View>
   );

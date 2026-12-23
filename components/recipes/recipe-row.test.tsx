@@ -7,7 +7,7 @@ jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) =>
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn() }) }));
 jest.mock('@/lib/sheet-context', () => ({ useSheets: () => ({ present: jest.fn() }) }));
 jest.mock('@/components/recipes/use-remove-recipe', () => ({ useRemoveRecipe: () => jest.fn() }));
-jest.mock('@/components/recipes/recipe-photo', () => ({ RecipePhoto: 'RecipePhoto' }));
+jest.mock('@/components/recipes/dish-picture', () => ({ DishPicture: 'DishPicture' }));
 jest.mock('@/components/native/text', () => ({ Text: 'Text' }));
 jest.mock('@/components/native/row', () => ({ Row: 'Row' }));
 

@@ -179,7 +179,7 @@ export default function ElementsScreen() {
       <SectionHeader title="W domu" />
       <SkeletonRows count={2} start="tile" hasValue />
       <SectionHeader title="Menu" />
-      <SkeletonRows count={2} start="date" hasDetail hasPhoto />
+      <SkeletonRows count={2} start="date" hasPhoto />
       <SectionHeader title="Przepisy" />
       <SkeletonRows count={2} start="letter" hasPhoto />
       <SectionHeader title="Bez znaku" />

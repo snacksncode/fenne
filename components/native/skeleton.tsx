@@ -4,7 +4,7 @@ import { View, type DimensionValue } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { INSET, Placed, RowFrame } from '@/components/native/section';
 import { Text } from '@/components/native/text';
-import { axis, DATE_MARK, MARK, PHOTO, rowHeight } from '@/constants/design';
+import { axis, DAY_WIDTH, MARK, MEAL_PHOTO, PHOTO, rowHeight } from '@/constants/design';
 import { useLargeText } from '@/hooks/use-large-text';
 import { createStyles } from '@/hooks/use-styles';
 
@@ -24,7 +24,9 @@ type Props = {
 /** A row that is still being fetched: as high as `Row`, with the same columns. */
 export function RowSkeleton({ hasDetail, hasValue, start = 'none', hasPhoto, height, index = 0 }: Props) {
   const styles = useStyles();
-  const minHeight = rowHeight[height ?? (start === 'none' && hasPhoto ? 'recipe' : usual[start])];
+  const kind = height ?? (start === 'none' && hasPhoto ? 'recipe' : usual[start]);
+  const minHeight = rowHeight[kind];
+  const photo = kind === 'meal' ? MEAL_PHOTO : PHOTO;
   const column = start === 'none' ? undefined : axis[start === 'date' || start === 'letter' ? 'date' : 'list'];
   // Under the name in large text, as in `Row`.
   const isLargeText = useLargeText();
@@ -48,7 +50,7 @@ export function RowSkeleton({ hasDetail, hasValue, start = 'none', hasPhoto, hei
             {/* In a column of its own, or its height would be counted from the whole row. */}
             {!isLargeText && <View>{value}</View>}
             {hasPhoto && (
-              <View style={[styles.fill, PHOTO, { marginVertical: (minHeight - PHOTO.height) / 2 - PADDING }]} />
+              <View style={[styles.fill, photo, { marginVertical: (minHeight - photo.height) / 2 - PADDING }]} />
             )}
           </View>
         </View>
@@ -114,7 +116,7 @@ const useStyles = createStyles((colors) => ({
   ink: { position: 'absolute', left: 0, right: 0, height: '56%', borderRadius: 5 },
   check: { width: MARK, height: MARK, borderRadius: MARK / 2 },
   tile: { width: MARK, height: MARK, borderRadius: MARK * 0.3 },
-  date: { width: DATE_MARK, height: DATE_MARK - 2, borderRadius: 9 },
+  date: { width: DAY_WIDTH, height: 40, borderRadius: 9 },
   letter: { width: 14, height: 16, borderRadius: 5 },
   none: {},
 }));

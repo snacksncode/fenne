@@ -58,6 +58,9 @@ const light = {
   doneTile: '#d3e6c8',
   quietTile: '#f3e4ca',
   quietSymbol: '#8a7460',
+  /** What stands in for the photo of a dish: quieter than a button. */
+  dishTile: '#f6ead5',
+  dishSymbol: '#bfa88c',
   /** What tints the glass above the content. */
   glass: '#fffdf9e6',
   /** The tabs that are not chosen, and what the chosen one stands on. */
@@ -111,6 +114,8 @@ const dark: Colors = {
   doneTile: '#2f4a2e',
   quietTile: '#46372c',
   quietSymbol: '#b49c87',
+  dishTile: '#3c2e25',
+  dishSymbol: '#83705f',
   glass: '#3f3025e0',
   tabQuiet: '#b49c87',
   tabChosen: '#5c493b',
@@ -141,6 +146,8 @@ export const palettes = {
       ...darkRaised,
       page: '#33261d',
       cell: '#33261d',
+      dishTile: '#413229',
+      dishSymbol: '#8a7665',
       cellPressed: '#3f3025',
       separator: '#45362b',
       control: '#4a3a2e',

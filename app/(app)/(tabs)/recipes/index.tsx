@@ -37,7 +37,7 @@ export default function RecipesScreen() {
       query={recipes}
       isSmall={isSmall}
       what={t('not_loaded')}
-      skeleton={isSmall ? <SkeletonRows height="recipe" /> : <SkeletonRows count={8} start="letter" />}
+      skeleton={isSmall ? <SkeletonRows hasPhoto /> : <SkeletonRows count={8} start="letter" hasPhoto />}
     />
   );
 

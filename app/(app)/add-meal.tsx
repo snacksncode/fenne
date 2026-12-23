@@ -3,7 +3,6 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, View } from 'react-native';
 import { sortBy } from 'remeda';
-import { DishPhoto } from '@/components/menu/dish-photo';
 import { MealPlace } from '@/components/menu/meal-place';
 import { useFailure } from '@/components/menu/use-failure';
 import { useMealChanges } from '@/components/menu/use-meal-changes';
@@ -13,6 +12,7 @@ import { Section } from '@/components/native/section';
 import { SkeletonRows } from '@/components/native/skeleton';
 import { Failed, Pending } from '@/components/native/states';
 import { Text } from '@/components/native/text';
+import { DishPicture } from '@/components/recipes/dish-picture';
 import { useRecipeSearch } from '@/components/recipes/search';
 import { useLikelyCategory, useMealOfDay, useSuggestedRecipes } from '@/data/meals';
 import { useRecipes, type MealCategory } from '@/data/recipes';
@@ -88,9 +88,8 @@ export default function AddMealScreen() {
       name={recipe.name.trim()}
       query={query}
       detail={ingredients.join(', ')}
-      // The same with a second line and without it.
-      height={name ? 'recipe' : undefined}
-      trailing={saving === recipe.id ? <ActivityIndicator /> : <DishPhoto recipeId={recipe.id} isSmall />}
+      height="recipe"
+      trailing={saving === recipe.id ? <ActivityIndicator /> : <DishPicture recipe={recipe} />}
       onPress={() => void pick(recipe.name, recipe.id)}
     />
   );
@@ -131,7 +130,7 @@ export default function AddMealScreen() {
       {failure ? (
         <Failed isSmall error={failure} what={t('recipes_not_loaded')} onRetry={() => recipes.refetch()} />
       ) : (
-        !recipes.data && <Pending query={recipes} skeleton={<SkeletonRows count={3} />} />
+        !recipes.data && <Pending query={recipes} skeleton={<SkeletonRows count={3} hasPhoto />} />
       )}
       {!name && isNew && (
         <View style={{ alignItems: 'center', gap: 6, padding: 24 }}>

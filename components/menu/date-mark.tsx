@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { Text } from '@/components/native/text';
-import { DATE_MARK } from '@/constants/design';
+import { DAY_WIDTH } from '@/constants/design';
 import { getWeekday } from '@/date-tools';
 import { createStyles } from '@/hooks/use-styles';
 import { useLargeText } from '@/hooks/use-large-text';
@@ -29,7 +29,7 @@ export function DateMark({ date }: { date: string }) {
         <Text
           variant="day"
           color={isToday ? 'onText' : date < today ? 'labelMuted' : 'label'}
-          maxFontSizeMultiplier={1.2}
+          maxFontSizeMultiplier={1.1}
         >
           {Number(date.slice(-2))}
         </Text>
@@ -39,13 +39,15 @@ export function DateMark({ date }: { date: string }) {
 }
 
 const useStyles = createStyles((colors) => ({
-  mark: { width: DATE_MARK, alignItems: 'center' },
+  mark: { width: DAY_WIDTH, alignItems: 'center' },
   // The stamp ends where the small line under the name of a dish does.
   raised: { marginBottom: 4 },
   // Around the larger number of today. The other days have the same, so that all numbers stand in one line.
-  wide: { width: DATE_MARK + 2 },
+  wide: { width: DAY_WIDTH + 4 },
   // A long name of a day stays whole in a narrow column.
   name: { marginHorizontal: -6 },
-  number: { alignSelf: 'stretch', alignItems: 'center' },
-  today: { marginTop: 1, marginHorizontal: -2, paddingTop: 3, paddingBottom: 1, borderRadius: 12, borderCurve: 'continuous', backgroundColor: colors.text },
+  // Wider than the number itself, which would break in two at the smallest rounding.
+  number: { alignSelf: 'stretch', alignItems: 'center', marginHorizontal: -4 },
+  // Around the number, which stays in line with the others.
+  today: { marginTop: 1, paddingTop: 3, paddingBottom: 1, borderRadius: 12, borderCurve: 'continuous', backgroundColor: colors.text },
 }));

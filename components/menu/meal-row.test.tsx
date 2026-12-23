@@ -8,7 +8,6 @@ let mockRecipes: { id: number; photo_id: number | null }[] | undefined;
 const mockPush = jest.fn();
 const mockPresent = jest.fn();
 
-jest.mock('react-native-reanimated', () => ({ __esModule: true, default: { View: 'AnimatedView' } }));
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
 jest.mock('@/lib/sheet-context', () => ({ useSheets: () => ({ present: mockPresent }) }));
 jest.mock('@/components/menu/day-scroll', () => ({ useAbovePlus: () => ({}) }));
@@ -18,17 +17,7 @@ jest.mock('@/components/native/row', () => {
   const { createElement } = jest.requireActual('react');
   return { Row: ({ trailing, ...props }: any) => createElement('Row', props, trailing) };
 });
-jest.mock('@/components/menu/meal-tile', () => ({ MealTile: 'MealTile' }));
-jest.mock('@/components/recipes/recipe-photo', () => {
-  const { useState } = jest.requireActual('react');
-  return {
-    RecipePhoto: 'RecipePhoto',
-    useLost: () => {
-      const [lost, setLost] = useState([]);
-      return [lost, (id: number) => setLost([...lost, id])];
-    },
-  };
-});
+jest.mock('@/components/recipes/dish-picture', () => ({ DishPicture: 'DishPicture' }));
 jest.mock('@/data/meals', () => ({ CATEGORIES: ['breakfast', 'lunch', 'dinner', 'snack', 'baking'] }));
 jest.mock('@/data/recipes', () => ({
   useRecipe: (id: number) => ({
@@ -60,27 +49,12 @@ it('says the time of the day to a screen reader without writing it', async () =>
   expect(all('Row')[0].props.detail).toBeUndefined();
 });
 
-it('shows the photo of a dish', async () => {
+it('has a picture with the time of the day, also for a dish that is only a name', async () => {
   await open();
-  expect(all('RecipePhoto')).toHaveLength(1);
-  expect(all('MealTile')).toHaveLength(0);
-});
-
-it('has the tile of the time of the day in the place of a photo that is not there', async () => {
-  await open({ recipe_id: null });
-  expect(all('MealTile')[0].props.category).toBe('dinner');
+  expect(all('DishPicture')[0].props).toMatchObject({ recipe: { photo_id: 7 }, category: 'dinner' });
   act(() => app.unmount());
-  mockRecipes = [{ id: 1, photo_id: null }];
-  await open();
-  expect(all('MealTile')).toHaveLength(1);
-  expect(all('RecipePhoto')).toHaveLength(0);
-});
-
-it('has the tile also when the photo cannot be loaded', async () => {
-  await open();
-  await act(async () => all('RecipePhoto')[0].props.onLost());
-  expect(all('MealTile')).toHaveLength(1);
-  expect(all('RecipePhoto')).toHaveLength(0);
+  await open({ recipe_id: null });
+  expect(all('DishPicture')[0].props).toMatchObject({ recipe: undefined, category: 'dinner' });
 });
 
 it('opens the recipe of a dish, also before the recipes are on the phone', async () => {

@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { groupBy } from 'remeda';
 import { DateMark } from '@/components/menu/date-mark';
-import { DishPhoto } from '@/components/menu/dish-photo';
+import { MealPicture } from '@/components/menu/meal-picture';
 import { useDayTitle } from '@/components/menu/use-day-title';
 import { useMealChanges } from '@/components/menu/use-meal-changes';
 import { FormPage } from '@/components/native/form-page';
@@ -51,8 +51,8 @@ export default function SwapMealScreen() {
                 start="date"
                 height="meal"
                 name={other.name.trim()}
-                detail={t(`categories.${other.category}`).toLocaleLowerCase()}
-                trailing={<DishPhoto recipeId={other.recipe_id} />}
+                spoken={t(`categories.${other.category}`).toLocaleLowerCase()}
+                trailing={<MealPicture meal={other} />}
                 onPress={() => void swapWith(other)}
               />
             ))}
@@ -83,7 +83,7 @@ function Waiting() {
       {Array.from({ length: 6 }, (_, index) => (
         <View key={index} style={{ paddingTop: GROUP_SPACE }}>
           <Placed isFirst isLast>
-            <RowSkeleton start="date" hasDetail index={index} />
+            <RowSkeleton start="date" hasPhoto index={index} />
           </Placed>
         </View>
       ))}

@@ -15,7 +15,7 @@ jest.mock('@/components/menu/use-meal-changes', () => ({ useMealChanges: () => (
 const mockPresent = jest.fn();
 jest.mock('@/lib/sheet-context', () => ({ useSheets: () => ({ present: mockPresent }) }));
 jest.mock('@/components/menu/meal-place', () => ({ MealPlace: 'MealPlace' }));
-jest.mock('@/components/menu/dish-photo', () => ({ DishPhoto: () => null }));
+jest.mock('@/components/recipes/dish-picture', () => ({ DishPicture: () => null }));
 jest.mock('@/components/native/search-page', () => {
   const { createElement } = jest.requireActual('react');
   return { SearchPage: ({ children, top, ...props }: any) => createElement('SearchPage', props, top, children) };
