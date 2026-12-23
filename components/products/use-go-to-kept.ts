@@ -5,7 +5,7 @@ export function useGoToKept() {
   const router = useRouter();
   /** `above` is how many screens lie on the product's own one. */
   return (keptId: number, above: number) => {
-    router.dismiss(above);
+    if (above) router.dismiss(above);
     router.replace({ pathname: '/product/[id]', params: { id: keptId } });
   };
 }

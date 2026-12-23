@@ -1,8 +1,9 @@
-import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryOptions, useIsMutating, useMutation, useMutationState, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { keys, refresh } from '@/data/keys';
 import { api, request } from '@/lib/api';
+import { ApiError } from '@/lib/errors';
 import { createProductSearch } from '@/utils/product-search';
 
 export type BaseUnit = 'g' | 'ml' | 'szt.';
@@ -134,6 +135,23 @@ export function useOwnProducts(query: string): OwnFound[] {
 export const useProduct = (id: number) =>
   useQuery({ ...productsQuery, select: (products) => products.find((product) => product.id === id) ?? null });
 
+/** For a product that is gone: the one it was merged into, or null when it was deleted. */
+export const useKeptProduct = (id: number) =>
+  useQuery({
+    queryKey: [...keys.products, id, 'kept'],
+    // Splitting or bringing back changes the answer, so an old one is never shown.
+    gcTime: 0,
+    queryFn: async () => {
+      try {
+        const product = await api.get<ProductDTO>(`/products/${id}`);
+        return product.id === id ? null : product;
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 404) return null;
+        throw error;
+      }
+    },
+  });
+
 /** Corrections of the household and the catalogue's conversions that they do not replace. */
 export function useConversions({ conversions, catalog_id }: Pick<ProductDTO, 'conversions' | 'catalog_id'>) {
   const { data: catalog } = useCatalog();
@@ -149,9 +167,25 @@ export function useConversions({ conversions, catalog_id }: Pick<ProductDTO, 'co
   ];
 }
 
-const useProductChange = <Variables, Result>(send: (variables: Variables) => Promise<Result>) => {
+const CHANGE = ['product'];
+const UPDATE = [...CHANGE, 'update'];
+
+/** True until everything that a change of a product touches has been read again. */
+export const useIsProductChanging = () => useIsMutating({ mutationKey: CHANGE }) > 0;
+
+/** What is being saved about the product, the latest value of each field. */
+export const usePendingChanges = (productId: number): ProductChanges =>
+  Object.assign(
+    {},
+    ...useMutationState({
+      filters: { mutationKey: UPDATE, status: 'pending' },
+      select: ({ state }) => state.variables as ProductChanges & { id: number },
+    }).filter(({ id }) => id === productId)
+  );
+
+const useProductChange = <Variables, Result>(send: (variables: Variables) => Promise<Result>, mutationKey = CHANGE) => {
   const client = useQueryClient();
-  return useMutation({ mutationFn: send, onSuccess: () => refresh(client, 'products') });
+  return useMutation({ mutationKey, mutationFn: send, onSuccess: () => refresh(client, 'products') });
 };
 
 /**
@@ -166,7 +200,8 @@ export const useCreateProduct = () =>
 
 export const useUpdateProduct = () =>
   useProductChange(({ id, ...changes }: ProductChanges & { id: number }) =>
-    api.patch<ProductDTO>(`/products/${id}`, changes)
+    api.patch<ProductDTO>(`/products/${id}`, changes),
+    UPDATE
   );
 
 export const useDeleteProduct = () => useProductChange((id: number) => api.delete(`/products/${id}`));
