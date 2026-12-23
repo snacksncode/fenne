@@ -22,6 +22,13 @@ export function writtenQuantity(product: ProductOption, { quantity, unit }: { qu
   return product.unit === 'szt.' ? { amount: count, unit: 'szt.' } : { packs: count };
 }
 
+/** Packs that stand on the shelves in shops: cream and yoghurt, milk, juice and water, then flour and sugar. */
+export const PACK_SIZES: Record<ProductOption['unit'], number[]> = {
+  g: [200, 250, 400, 500, 1000],
+  ml: [200, 500, 1000, 1500],
+  'szt.': [6, 10],
+};
+
 /** The size of one pack in the row, when it is known. */
 export function packOf({ pack_size, unit, product }: ListItemDTO) {
   if (pack_size) return { size: pack_size, unit };

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { ReactNode } from 'react';
 import { mealsAhead } from '@/components/list/arrange';
 import { MealSection } from '@/components/list/meal-section';
-import { packOf } from '@/components/list/quantity';
+import { PACK_SIZES, packOf } from '@/components/list/quantity';
 import { useRowActions } from '@/components/list/use-row-actions';
 import { AmountDial } from '@/components/native/amount-dial';
 import { Row } from '@/components/native/row';
@@ -73,7 +73,6 @@ function Details({ row }: { row: ListItemDTO }) {
   );
 }
 
-const SIZES = { g: [250, 500, 1000], ml: [250, 500, 1000], 'szt.': [6, 10] };
 const UNITS: Record<ListItemDTO['unit'], ListUnit[]> = {
   g: ['g', 'kg', 'ml', 'l', 'szt.'],
   ml: ['ml', 'l', 'g', 'kg', 'szt.'],
@@ -105,7 +104,7 @@ function Amounts({ row, children }: { row: ListItemDTO; children: ReactNode }) {
   };
   const choosePack = async () => {
     const current = pack?.unit === product.unit ? pack.size : 0;
-    const sizes = [...new Set([...SIZES[product.unit], product.pack_size ?? 0, current])].filter(Boolean).sort((a, b) => a - b);
+    const sizes = [...new Set([...PACK_SIZES[product.unit], product.pack_size ?? 0, current])].filter(Boolean).sort((a, b) => a - b);
     const chosen = await present('choice', {
       data: {
         title: t('list:pack'),

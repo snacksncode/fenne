@@ -1,11 +1,10 @@
 import { useTranslation } from 'react-i18next';
+import { PACK_SIZES } from '@/components/list/quantity';
 import { Question } from '@/components/native/question';
 import { useAmounts } from '@/components/products/amounts';
 import { useAnswerPackSize, useStopAskingForPack, type ListItemDTO } from '@/data/list';
 import { nameOf } from '@/data/list-rows';
 import { useSheets } from '@/lib/sheet-context';
-
-const SIZES = [200, 250, 400, 500];
 
 /** Asked once something has been bought whose pack nobody knows. The next tick takes its place. */
 export function PackQuestion({ row }: { row: ListItemDTO }) {
@@ -26,7 +25,7 @@ export function PackQuestion({ row }: { row: ListItemDTO }) {
   return (
     <Question
       answers={[
-        ...SIZES.map((size) => ({ label: format(size, unit), onPress: () => answer(row.id, size) })),
+        ...PACK_SIZES[unit].map((size) => ({ label: format(size, unit), onPress: () => answer(row.id, size) })),
         { label: t('list:other'), onPress: () => void askForOther() },
       ]}
       refusal={{ label: t('list:do_not_ask'), onPress: () => stopAsking(row.id) }}
