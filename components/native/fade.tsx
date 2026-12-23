@@ -5,14 +5,18 @@ import { createStyles } from '@/hooks/use-styles';
 
 /**
  * Under what floats at the bottom, so that no row can be read through it. The first thing in what floats. With `height`
- * only that far from the bottom, for a button in the corner that hides no rows.
+ * only that far from the bottom, for a button in the corner that hides no rows. `above` is how far over the button or
+ * the field the page is already solid, so that no scraps of a row stick out.
  */
-export function Fade({ height }: { height?: number }) {
+export function Fade({ height, above = 5 }: { height?: number; above?: number }) {
   const styles = useStyles();
   return (
     <View
       pointerEvents="none"
-      style={[styles.bottom, height !== undefined && { top: undefined, height: height + BOTTOM }]}
+      style={[
+        styles.bottom,
+        height === undefined ? { top: -above - BOTTOM } : { top: undefined, height: height + BOTTOM },
+      ]}
     />
   );
 }
@@ -46,13 +50,12 @@ export function Edge() {
 }
 
 /** A little below its buttons, so that nothing of a row sticks out between them and the edge. */
-const BAR = 51;
+export const BAR = 51;
 const BOTTOM = 14;
 const EDGE = 10;
 const useStyles = createStyles(({ page }) => ({
   bottom: {
     ...StyleSheet.absoluteFill,
-    top: -BOTTOM,
     experimental_backgroundImage: `linear-gradient(to bottom, ${page}00 0px, ${page} ${BOTTOM}px)`,
   },
   keyboard: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 0 },

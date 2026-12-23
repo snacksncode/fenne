@@ -1,5 +1,5 @@
 import { Stack, useIsFocused, useRouter, useScrollToTop } from 'expo-router';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Platform,
@@ -14,8 +14,9 @@ import { KeyboardStickyView } from 'react-native-keyboard-controller';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { initialWindowMetrics, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomBar, type BarProps } from '@/components/native/bottom-bar';
-import { Cover, Fade, KeyboardBack } from '@/components/native/fade';
+import { BAR, Cover, Fade, KeyboardBack } from '@/components/native/fade';
 import { Found } from '@/components/native/found';
+import { LinesContext, useLonelyLines } from '@/components/native/lines';
 import { RoundButton } from '@/components/native/round-button';
 import { SystemIcon, icons, type IconName } from '@/components/native/system-icon';
 import { Text } from '@/components/native/text';
@@ -157,6 +158,11 @@ export function Page({
       },
     },
   });
+  const { lines, check } = useLonelyLines();
+  // Android's bar is above the list and not over it.
+  const checkLines = () => Platform.OS === 'ios' && !isOpenAbove && check(() => insets.top + BAR);
+  // Rows can also move without a finger.
+  useEffect(() => void checkLines());
   const scroll: PageScroll = {
     ref: setList,
     // The very top is a place before the beginning, because of the bar.
@@ -174,10 +180,11 @@ export function Page({
         Math.max(covered, 0) +
         (search && isKeyboardOpen ? KEYBOARD : 0),
     },
-    ...((isTab || hasLargeTitle) && {
-      onScroll: ({ nativeEvent }) => setIsScrolled(nativeEvent.contentOffset.y > top + (isTab ? 20 : 40)),
-      scrollEventThrottle: 16,
-    }),
+    onScroll: ({ nativeEvent }) => {
+      if (isTab || hasLargeTitle) setIsScrolled(nativeEvent.contentOffset.y > top + (isTab ? 20 : 40));
+      checkLines();
+    },
+    scrollEventThrottle: 16,
   };
 
   return (
@@ -191,14 +198,16 @@ export function Page({
       {isTab && !isFinding && <TabTitle title={title} isSmall={isScrolled} />}
       {!isFinding && <PageButtons right={right} />}
       {/* The list has to stay the first one here, so that the system finds it. */}
-      {typeof children === 'function' ? (
-        children(scroll)
-      ) : (
-        <ScrollView {...scroll}>
-          {hasLargeTitle && <PageTitle>{title}</PageTitle>}
-          {children}
-        </ScrollView>
-      )}
+      <LinesContext value={lines}>
+        {typeof children === 'function' ? (
+          children(scroll)
+        ) : (
+          <ScrollView {...scroll}>
+            {hasLargeTitle && <PageTitle>{title}</PageTitle>}
+            {children}
+          </ScrollView>
+        )}
+      </LinesContext>
       {isFinding && (
         <View style={styles.results}>
           <Found query={query} top={Platform.OS === 'ios' ? insets.top : 0} below={below}>
@@ -214,7 +223,9 @@ export function Page({
         pointerEvents="box-none"
         style={[styles.floating, { paddingBottom: below }]}
       >
-        {(hasBar || question || isTab) && <Fade height={isOnlyAdd ? below - BAR_GAP : undefined} />}
+        {(hasBar || question || isTab) && (
+          <Fade height={isOnlyAdd ? below - BAR_GAP : undefined} above={footer ? 9 : undefined} />
+        )}
         {isFocused && <RefusedChangeBar />}
         {isFocused && <MessageBar />}
         {question}
