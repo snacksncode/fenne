@@ -32,7 +32,7 @@ export function DishPicture({ recipe, category, isMuted, style }: Props) {
         {recipe && photo !== null && !lost.includes(photo) ? (
           <RecipePhoto recipe={recipe} onLost={() => lose(photo)} style={shape} />
         ) : (
-          <DishPlaceholder shape={shape} hasBadge={!!category} />
+          <DishPlaceholder shape={shape} />
         )}
         {category && <Badge category={category} />}
       </View>
