@@ -116,9 +116,9 @@ function Code({ email, verify, isLogIn, onChangeAddress }: CodeProps) {
         {again.isSuccess ? (
           <Row name={t('code_sent_again')} isMuted />
         ) : (
-          <Row name={t('send_again')} tone="tint" onPress={sendAgain} />
+          <Row name={t('send_again')} onPress={sendAgain} />
         )}
-        <Row name={t('other_address')} tone="tint" onPress={onChangeAddress} />
+        <Row name={t('other_address')} onPress={onChangeAddress} />
       </Section>
     </>
   );

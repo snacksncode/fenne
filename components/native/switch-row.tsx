@@ -24,7 +24,7 @@ function Switch({ isOn }: { isOn: boolean }) {
   const colors = useColors();
   const progress = useCheckProgress(isOn);
   const track = useAnimatedStyle(() => ({
-    backgroundColor: interpolateColor(progress.get(), [0, 1], [colors.track, colors.label]),
+    backgroundColor: interpolateColor(progress.get(), [0, 1], [colors.track, colors.labelMuted]),
   }));
   const knob = useAnimatedStyle(() => ({
     backgroundColor: interpolateColor(progress.get(), [0, 1], [colors.knob, colors.page]),

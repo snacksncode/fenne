@@ -39,7 +39,7 @@ export function PersonSettings({ me, household }: { me: MeDTO; household: Househ
         {me.has_password && <Row name={t('change_password')} isLink onPress={() => void present('password')} />}
       </Section>
       <Section>
-        <Row name={t('log_out')} tone="tint" onPress={askToLogOut} />
+        <Row name={t('log_out')} onPress={askToLogOut} />
       </Section>
       <Section>
         <Row name={t('delete_account')} tone="destructive" onPress={askToDelete} />

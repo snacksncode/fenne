@@ -9,7 +9,7 @@ export default function AccountScreen() {
   const me = useMe();
   const household = useFamily();
   return (
-    <Page title={t('account')}>
+    <Page hasLargeTitle title={t('account')}>
       {me.data && household.data ? (
         <PersonSettings me={me.data} household={household.data} />
       ) : (

@@ -62,6 +62,7 @@ export function useFields({ send, ...props }: Props) {
     },
   });
   const isSending = useStore(form.store, ({ isSubmitting }) => isSubmitting);
+  const isFilled = useStore(form.store, ({ values }) => fields.every(([name]) => !!values[name]?.trim()));
   const error = useStore(form.store, ({ errorMap }) => errorMap.onSubmit);
 
   useReconnect(() => {
@@ -118,5 +119,5 @@ export function useFields({ send, ...props }: Props) {
     </>
   );
   const valueOf = (name: string) => form.state.values[name] ?? '';
-  return { rows, submit, isSending, valueOf };
+  return { rows, submit, isSending, isFilled, valueOf };
 }

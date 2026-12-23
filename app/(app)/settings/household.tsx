@@ -10,6 +10,7 @@ export default function HouseholdScreen() {
   const household = useFamily();
   return (
     <Page
+      hasLargeTitle
       title={t('household')}
       footer={me.data && household.data && <InviteButton me={me.data} household={household.data} />}
     >

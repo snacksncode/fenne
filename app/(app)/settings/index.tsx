@@ -7,6 +7,8 @@ import { Page } from '@/components/native/page';
 import { Row } from '@/components/native/row';
 import { Section } from '@/components/native/section';
 import { Pending } from '@/components/native/states';
+import { Text } from '@/components/native/text';
+import { GROUP_SPACE, MARGIN } from '@/constants/design';
 import { useMe } from '@/data/account';
 
 /** Helps when somebody reports a problem. The update has no number, only an id. */
@@ -18,7 +20,7 @@ export default function SettingsScreen() {
   const router = useRouter();
   const me = useMe();
   return (
-    <Page title={t('settings')}>
+    <Page hasLargeTitle title={t('settings')}>
       {me.data ? (
         <>
           <Section>
@@ -29,8 +31,10 @@ export default function SettingsScreen() {
           <AppSettings me={me.data} />
           <Section>
             <Row name={t('common:how_it_works')} isLink onPress={() => router.push('/how-it-works')} />
-            <Row name={t('version')} value={version} />
           </Section>
+          <Text variant="footnote" color="labelMuted" style={{ paddingTop: GROUP_SPACE, paddingHorizontal: MARGIN }}>
+            {`${t('version')} ${version}`}
+          </Text>
         </>
       ) : (
         <Pending query={me} />

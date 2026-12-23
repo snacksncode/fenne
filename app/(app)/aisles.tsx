@@ -4,5 +4,5 @@ import { Page } from '@/components/native/page';
 
 export default function AislesScreen() {
   const { t } = useTranslation('account');
-  return <Page title={t('aisle_order')}>{(scroll) => <AisleOrder scroll={scroll} />}</Page>;
+  return <Page hasLargeTitle title={t('aisle_order')}>{(scroll) => <AisleOrder scroll={scroll} />}</Page>;
 }

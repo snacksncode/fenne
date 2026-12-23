@@ -81,22 +81,21 @@ export function HouseholdSettings({ household, me }: Props) {
       </Section>
       <Section>
         <Row name={t('household_code')} value={code} />
-        <Row name={t('new_code')} tone="tint" onPress={askForNewCode} />
+        <Row name={t('new_code')} onPress={askForNewCode} />
       </Section>
       {isElsewhere && (
         <Section>
           <Row name={t('timezone')} value={formatTimezone(household.timezone!, i18n.language)} />
           <Row
             name={t('use_phone_timezone')}
-            tone="tint"
             onPress={() => update.mutate({ timezone: deviceTimezone() }, { onError: sayWhy })}
           />
         </Section>
       )}
       <Section>
-        <Row name={t('other_household')} tone="tint" onPress={() => void present('join-household')} />
-        {members.length > 1 && <Row name={t('leave')} tone="destructive" onPress={askToLeave} />}
+        <Row name={t('other_household')} onPress={() => void present('join-household')} />
       </Section>
+      <Section>{members.length > 1 && <Row name={t('leave')} tone="destructive" onPress={askToLeave} />}</Section>
     </>
   );
 }
