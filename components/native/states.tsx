@@ -32,7 +32,7 @@ export function Empty({ symbol, text, action, isAfterList }: EmptyProps) {
   );
 }
 
-/** The fox from the logo. Not on any other screen than the start, an empty one and the end of the shopping. */
+/** The fox from the logo. Only at the start, on an empty screen, at the end of the shopping and of "How it works". */
 export const Fox = ({ width = 148 }: { width?: number }) => (
   <Image
     source={require('@/assets/images/fox.png')}

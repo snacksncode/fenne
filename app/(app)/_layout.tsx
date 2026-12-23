@@ -19,7 +19,7 @@ export default function AppLayout() {
         modals.includes(route.name) ? <SurfaceContext value="sheet">{children}</SurfaceContext> : children
       }
     >
-      {['product/[id]/index', 'product/[id]/settings', 'product/[id]/history', 'product/[id]/conversions', 'items', 'recipe/[id]', 'cook/[id]', 'shopping/index', 'shopping/buy', 'settings/index', 'settings/account', 'settings/household', 'aisles'].map((name) => (
+      {['product/[id]/index', 'product/[id]/settings', 'product/[id]/history', 'product/[id]/conversions', 'items', 'recipe/[id]', 'cook/[id]', 'shopping/index', 'shopping/buy', 'settings/index', 'settings/account', 'settings/household', 'aisles', 'how-it-works'].map((name) => (
         <Stack.Screen key={name} name={name} options={pageOptions(colors)} />
       ))}
       {modals.map((name) => (
