@@ -5,6 +5,7 @@ import { Touch } from '@/components/native/touch';
 import { MARGIN } from '@/constants/design';
 import { createStyles } from '@/hooks/use-styles';
 import { haptics } from '@/lib/haptics';
+import { fitPills } from '@/utils/fit-pills';
 
 type Props = {
   /** `isChosen` only where something is chosen, so not for the one that shows more. */
@@ -15,6 +16,12 @@ type Props = {
 export function Pills({ pills }: Props) {
   const styles = useStyles();
   const row = useRef<ScrollViewInstance>(null);
+  const [width, setWidth] = useState(0);
+  const [words, setWords] = useState<Record<string, number>>({});
+  const { padding, gap } = fitPills(
+    pills.map(({ label }) => words[label] ?? 0),
+    width
+  );
   // What is chosen from the start has to be in sight. Later a finger is already there.
   const [atStart] = useState(() => pills.findIndex(({ isChosen }) => isChosen));
   return (
@@ -23,7 +30,8 @@ export function Pills({ pills }: Props) {
       horizontal
       showsHorizontalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
-      contentContainerStyle={styles.pills}
+      onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)}
+      contentContainerStyle={[styles.pills, { gap }]}
     >
       {pills.map(({ label, isChosen, onPress }, index) => (
         <Touch
@@ -33,7 +41,8 @@ export function Pills({ pills }: Props) {
           onLayout={
             index === atStart
               ? ({ nativeEvent: { layout } }) => {
-                  if (index > 1) row.current?.scrollTo({ x: layout.x - 3 * MARGIN, animated: false });
+                  const isHidden = !!width && layout.x + layout.width > width;
+                  if (isHidden) row.current?.scrollTo({ x: layout.x - 3 * MARGIN, animated: false });
                 }
               : undefined
           }
@@ -41,9 +50,14 @@ export function Pills({ pills }: Props) {
             haptics.select();
             onPress();
           }}
-          style={[styles.pill, isChosen && styles.chosen]}
+          style={[styles.pill, { paddingHorizontal: padding }, isChosen && styles.chosen]}
         >
-          <Text variant="section" color={isChosen ? 'onText' : 'label'} maxFontSizeMultiplier={2}>
+          <Text
+            variant="section"
+            color={isChosen ? 'onText' : 'label'}
+            maxFontSizeMultiplier={2}
+            onLayout={({ nativeEvent: { layout } }) => setWords((all) => ({ ...all, [label]: layout.width }))}
+          >
             {label}
           </Text>
         </Touch>
@@ -53,12 +67,11 @@ export function Pills({ pills }: Props) {
 }
 
 const useStyles = createStyles((colors) => ({
-  pills: { gap: 8, paddingHorizontal: MARGIN },
+  pills: { paddingHorizontal: MARGIN },
   pill: {
     minHeight: 44,
     justifyContent: 'center',
     paddingVertical: 8,
-    paddingHorizontal: 16,
     borderRadius: 22,
     backgroundColor: colors.control,
   },
