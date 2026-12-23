@@ -16,10 +16,10 @@ import { initialWindowMetrics, useSafeAreaInsets } from 'react-native-safe-area-
 import { BottomBar, type BarProps } from '@/components/native/bottom-bar';
 import { BAR, Cover, Fade, FOOTER_FADE, FOOTER_SPACE, KeyboardBack } from '@/components/native/fade';
 import { Found } from '@/components/native/found';
-import { LinesContext, useLonelyLines } from '@/components/native/lines';
+import { LinesContext, TitleHeightContext, useLonelyLines } from '@/components/native/lines';
 import { RoundButton } from '@/components/native/round-button';
 import { SystemIcon, icons, type IconName } from '@/components/native/system-icon';
-import { Text } from '@/components/native/text';
+import { MOST, Text } from '@/components/native/text';
 import { Touch } from '@/components/native/touch';
 import { Glass } from '@/components/native/glass';
 import { MessageBar, RefusedChangeBar } from '@/components/native/message-bar';
@@ -158,6 +158,7 @@ export function Page({
   const top = Platform.OS === 'ios' ? -(insets.top + SYSTEM_BAR) : 0;
   // The chosen tab pressed again. The Menu has a list of its own, which goes to today.
   const isStill = useReducedMotion();
+  const { fontScale } = useWindowDimensions();
   const [list, setList] = useState<Scrollable | null>(null);
   useScrollToTop({
     current: {
@@ -209,14 +210,16 @@ export function Page({
       {!isFinding && <PageButtons right={right} />}
       {/* The list has to stay the first one here, so that the system finds it. */}
       <LinesContext value={lines}>
-        {typeof children === 'function' ? (
-          children(scroll, top)
-        ) : (
-          <ScrollView {...scroll}>
-            {hasLargeTitle && <PageTitle>{title}</PageTitle>}
-            {children}
-          </ScrollView>
-        )}
+        <TitleHeightContext value={hasLargeTitle ? TITLE_SPACE + type.title.lineHeight * Math.min(fontScale, MOST.title) : 0}>
+          {typeof children === 'function' ? (
+            children(scroll, top)
+          ) : (
+            <ScrollView {...scroll}>
+              {hasLargeTitle && <PageTitle>{title}</PageTitle>}
+              {children}
+            </ScrollView>
+          )}
+        </TitleHeightContext>
       </LinesContext>
       {isFinding && (
         <View style={styles.results}>
@@ -476,11 +479,12 @@ function DrawnButtons({ buttons }: { buttons: PageButton[] }) {
 const SYSTEM_BAR = Number.parseInt(String(Platform.Version), 10) >= 26 ? 54 : 44;
 /** More than any of them. Only so that the last row can be moved above it. */
 const KEYBOARD = 300;
+const TITLE_SPACE = 6;
 const SMALL_TITLE = type.headline.fontSize / type.title.fontSize;
 const useStyles = createStyles((colors) => ({
   results: { ...StyleSheet.absoluteFill, backgroundColor: colors.page },
   floating: { position: 'absolute', left: 0, right: 0, bottom: 0, gap: BAR_GAP, paddingHorizontal: FLOATING_MARGIN },
-  title: { paddingTop: 6, paddingHorizontal: MARGIN },
+  title: { paddingTop: TITLE_SPACE, paddingHorizontal: MARGIN },
   label: { height: 44, borderRadius: 22, justifyContent: 'center', paddingHorizontal: 16 },
   footer: { flexDirection: 'row', gap: BAR_GAP },
   drawn: { flexDirection: 'row', alignItems: 'center' },

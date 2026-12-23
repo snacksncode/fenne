@@ -1,8 +1,9 @@
 import type { UseQueryResult } from '@tanstack/react-query';
-import { useState, type ReactNode } from 'react';
+import { use, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Clipboard, Image, useWindowDimensions, View } from 'react-native';
 import { Button } from '@/components/native/button';
+import { TitleHeightContext } from '@/components/native/lines';
 import { DoneTile, EmptyTile } from '@/components/native/empty-tile';
 import type { IconName } from '@/components/native/system-icon';
 import { Text } from '@/components/native/text';
@@ -35,8 +36,9 @@ type EmptyProps = {
 export function Empty({ symbol, text, detail, action, isDone, isQuiet = symbol === 'search', isAfterList }: EmptyProps) {
   const styles = useStyles();
   const { height } = useWindowDimensions();
+  const top = useTop();
   return (
-    <View style={[styles.container, { paddingTop: height * (isAfterList ? 0.13 : TOP) }]}>
+    <View style={[styles.container, { paddingTop: isAfterList ? height * 0.13 : top }]}>
       {isDone ? <DoneTile symbol={symbol} /> : <EmptyTile symbol={symbol} tone={isQuiet ? 'quiet' : 'new'} />}
       <View style={styles.words}>
         <Text variant="title2" style={styles.text}>
@@ -115,7 +117,7 @@ type FailedProps = {
 export function Failed({ error, what, onRetry, isSmall }: FailedProps) {
   const { t } = useTranslation(['common', 'errors']);
   const styles = useStyles();
-  const { height } = useWindowDimensions();
+  const top = useTop();
   const isOnline = useIsOnline();
   const [tries, setTries] = useState(0);
   const [isTrying, setIsTrying] = useState(false);
@@ -135,7 +137,7 @@ export function Failed({ error, what, onRetry, isSmall }: FailedProps) {
   return (
     <View
       accessibilityLiveRegion="polite"
-      style={isSmall ? styles.small : [styles.container, { paddingTop: height * TOP }]}
+      style={isSmall ? styles.small : [styles.container, { paddingTop: top }]}
     >
       <EmptyTile symbol={isOffline ? 'offline' : 'warning'} tone="quiet" size={isSmall ? 48 : undefined} />
       <View style={styles.words}>
@@ -177,8 +179,9 @@ function ErrorNumber({ children }: { children: string }) {
   );
 }
 
-/** Of the screen, the same everywhere. */
-const TOP = 0.2;
+/** The same height on every screen, also under a large title. */
+const useTop = () => useWindowDimensions().height * 0.2 - use(TitleHeightContext);
+
 const NO_CONNECTION = new Error('No connection');
 const numberStyle = { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6 } as const;
 const useStyles = createStyles(() => ({

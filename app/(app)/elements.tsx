@@ -78,6 +78,23 @@ export default function ElementsScreen() {
         },
       ]}
     >
+      <SectionHeader title="Jeszcze pusto" />
+      <View style={tiles}>
+        {(['list', 'home', 'recipe', 'calendar', 'product', 'history'] as const).map((symbol) => (
+          <EmptyTile key={symbol} symbol={symbol} tone="new" />
+        ))}
+      </View>
+      <SectionHeader title="Zrobione" />
+      <View style={tiles}>
+        <DoneTile symbol="list" />
+        <DoneTile symbol="home" />
+      </View>
+      <SectionHeader title="Nie pasuje, zniknęło, błąd" />
+      <View style={tiles}>
+        {(['search', 'freeze', 'reminder', 'product', 'warning', 'offline'] as const).map((symbol) => (
+          <EmptyTile key={symbol} symbol={symbol} tone="quiet" />
+        ))}
+      </View>
       <AmountDial label="Ilość" value={amount} unit="szt." step={1} min={1} onChange={setAmount} />
       <SectionHeader title="Warzywa i owoce" aisle="warzywa-i-owoce" />
       <Placed isFirst isLast={false}>
@@ -169,23 +186,6 @@ export default function ElementsScreen() {
       <SkeletonRows count={2} hasDetail />
       <Failed isSmall error={broken} what="Nie udało się wczytać historii." onRetry={wait} />
       <Failed error={lost} what="Nie udało się wczytać przepisów." onRetry={wait} />
-      <SectionHeader title="Jeszcze pusto" />
-      <View style={tiles}>
-        {(['list', 'home', 'recipe', 'calendar', 'product', 'history'] as const).map((symbol) => (
-          <EmptyTile key={symbol} symbol={symbol} tone="new" />
-        ))}
-      </View>
-      <SectionHeader title="Zrobione" />
-      <View style={tiles}>
-        <DoneTile symbol="list" />
-        <DoneTile symbol="home" />
-      </View>
-      <SectionHeader title="Nie pasuje, zniknęło, błąd" />
-      <View style={tiles}>
-        {(['search', 'freeze', 'reminder', 'product', 'warning', 'offline'] as const).map((symbol) => (
-          <EmptyTile key={symbol} symbol={symbol} tone="quiet" />
-        ))}
-      </View>
       <Empty isDone symbol="list" text="Wszystko kupione" detail="To, co odhaczyliście, jest już w domu." action={{ label: 'Wyczyść kupione', onPress: () => {} }} />
       <Empty isQuiet symbol="freeze" text="Nic nie jest zamrożone" action={{ label: 'Pokaż wszystko', onPress: () => {} }} />
       <Empty symbol="recipe" text="Nie ma jeszcze przepisów" detail="Dodaj pierwszy, a potem wybierzesz go do Menu." />

@@ -6,6 +6,9 @@ type Lines = Map<ViewInstance, (isAlone: boolean) => void>;
 /** Lines between the rows of a list, each with what hides it. */
 export const LinesContext = createContext<Lines | null>(null);
 
+/** How far a large title of its own moves the content down, for what stands at the same height on every screen. */
+export const TitleHeightContext = createContext(0);
+
 /** The `ref` of a line between rows, and whether to hide it. */
 export function useLine() {
   const lines = use(LinesContext);
