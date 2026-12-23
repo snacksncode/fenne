@@ -92,7 +92,7 @@ export default function ImportRecipeScreen() {
             }}
             style={styles.byHand}
           >
-            <Text variant="headline" color="tint" maxFontSizeMultiplier={2} style={styles.centered}>
+            <Text variant="headline" maxFontSizeMultiplier={2} style={styles.centered}>
               {t('import_by_hand')}
             </Text>
           </Touch>
