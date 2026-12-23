@@ -30,10 +30,15 @@ jest.mock('@rails/actioncable', () => ({
 }));
 // `Stack.Protected` decides between the app and signing in, so it is as in the router: only what passes is there.
 jest.mock('expo-router', () => {
-  const Stack = ({ children }: { children: React.ReactNode }) => children;
-  Stack.displayName = 'Stack';
-  Stack.Protected = ({ guard, children }: { guard: boolean; children: React.ReactNode }) => (guard ? children : null);
-  Stack.Screen = ({ name }: { name: string }) => jest.requireActual('react').createElement(name === '(app)' ? MockApp : 'SignIn');
+  function Stack({ children }: { children: React.ReactNode }) {
+    return children;
+  }
+  Stack.Protected = function Protected({ guard, children }: { guard: boolean; children: React.ReactNode }) {
+    return guard ? children : null;
+  };
+  Stack.Screen = function Screen({ name }: { name: string }) {
+    return jest.requireActual('react').createElement(name === '(app)' ? MockApp : 'SignIn');
+  };
   return {
     Stack,
     ThemeProvider: ({ children }: { children: React.ReactNode }) => children,
