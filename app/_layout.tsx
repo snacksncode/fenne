@@ -107,9 +107,6 @@ function RootLayout() {
       <Stack.Protected guard={!token}>
         <Stack.Screen name="(auth)" options={{ animationTypeForReplace: 'pop' }} />
       </Stack.Protected>
-      <Stack.Protected guard={__DEV__}>
-        <Stack.Screen name="components" />
-      </Stack.Protected>
     </Stack>
   );
 }
