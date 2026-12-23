@@ -156,13 +156,16 @@ export const useWaitingChanges = () =>
     select: describe,
   });
 
-/** `useQuery` for data that can be changed without a connection. */
-export function useQueryWithChanges<Data, Key extends QueryKey>(options: UseQueryOptions<Data, DefaultError, Data, Key>) {
+/** `useQuery` for data that can be changed without a connection. `arrange` puts it in order after the changes. */
+export function useQueryWithChanges<Data, Key extends QueryKey>(
+  options: UseQueryOptions<Data, DefaultError, Data, Key>,
+  arrange = (data: Data) => data
+) {
   const waiting = useWaitingChanges();
   const queryHash = hashKey(options.queryKey);
   return useQuery({
     ...options,
-    select: (data: Data) => withChanges(data, queryHash, waiting),
+    select: (data: Data) => arrange(withChanges(data, queryHash, waiting)),
   });
 }
 

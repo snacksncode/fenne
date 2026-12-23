@@ -1,27 +1,29 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
+import { keys } from '@/data/keys';
 import { api } from '@/lib/api';
 import { removePushToken } from '@/lib/notifications';
 import { signOut } from '@/lib/session';
-import { useLogOut, useStart } from './account';
+import { useLogOut, useStart, useUpdateMe } from './account';
 
 const mockSetSessionToken = jest.fn();
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ i18n: { language: 'pl' } }) }));
 jest.mock('@/contexts/session', () => ({ useSession: () => ({ token: null, setSessionToken: mockSetSessionToken }) }));
-jest.mock('@/lib/api', () => ({ api: { post: jest.fn() }, apiFor: jest.fn() }));
+jest.mock('@/lib/api', () => ({ api: { post: jest.fn(), patch: jest.fn(async () => ({})) }, apiFor: jest.fn() }));
 jest.mock('@/lib/notifications', () => ({ removePushToken: jest.fn() }));
 jest.mock('@/lib/session', () => ({ signOut: jest.fn(async () => {}) }));
 
 const post = jest.mocked(api.post);
 const never = () => new Promise<never>(() => {});
 const client = new QueryClient({ defaultOptions: { mutations: { networkMode: 'always', gcTime: Infinity } } });
-let account: { logOut: ReturnType<typeof useLogOut>; start: ReturnType<typeof useStart> };
+let account: { logOut: ReturnType<typeof useLogOut>; start: ReturnType<typeof useStart>; update: ReturnType<typeof useUpdateMe> };
 let screen: ReactTestRenderer;
 function Screen() {
   const logOut = useLogOut();
   const start = useStart();
-  useEffect(() => { account = { logOut, start }; });
+  const update = useUpdateMe();
+  useEffect(() => { account = { logOut, start, update }; });
   return null;
 }
 
@@ -73,4 +75,15 @@ test('starting again after a lost answer is the same request', async () => {
   expect(lost).toMatchObject({ name: 'Ja', language: 'pl', request_id: expect.any(String) });
   expect(again).toEqual(lost);
   expect(mockSetSessionToken).toHaveBeenCalledWith('token');
+});
+
+test('another language reads again everything that names products', async () => {
+  const named = [keys.products, keys.recipes, keys.home, keys.list, keys.shoppingPreview(null)];
+  const isOld = () => named.map((queryKey) => client.getQueryState(queryKey)?.isInvalidated);
+  named.forEach((queryKey) => client.setQueryData(queryKey, []));
+  await act(async () => void (await account.update.mutateAsync({ reminder_time: '18:00' })));
+  expect(isOld().slice(0, 4)).toEqual([false, false, false, false]);
+
+  await act(async () => void (await account.update.mutateAsync({ language: 'en' })));
+  expect(isOld()).toEqual([true, true, true, true, true]);
 });

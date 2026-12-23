@@ -105,9 +105,10 @@ export const useUpdateMe = () => {
   return useMutation({
     mutationFn: (details: Partial<Pick<MeDTO, 'name' | 'language' | 'reminder_time'>>) =>
       api.patch<MeDTO>('/me', details),
-    onSuccess: (me) => {
+    onSuccess: (me, { language }) => {
       client.setQueryData(keys.me, me);
-      void refresh(client, 'family');
+      // The server names products in the person's language, also inside of recipes, the list and "W domu".
+      void refresh(client, 'family', ...(language ? (['products'] as const) : []));
     },
   });
 };

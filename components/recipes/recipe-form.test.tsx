@@ -24,6 +24,7 @@ jest.mock('@/data/recipes', () => ({
   useCreateRecipe: () => ({ mutateAsync: mockCreate }),
   useUpdateRecipe: () => ({ mutateAsync: mockUpdate }),
 }));
+jest.mock('@/query-client', () => ({ queryClient: { getQueryData: () => undefined } }));
 jest.mock('@/hooks/use-styles', () => ({ useColors: () => ({}), createStyles: () => () => ({}) }));
 jest.mock('@/hooks/use-delayed', () => ({ useDelayed: (isOn: boolean) => isOn }));
 jest.mock('@/i18n/error-messages', () => ({ errorMessage: () => 'why' }));

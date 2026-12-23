@@ -35,6 +35,12 @@ describe('V2', () => {
     expect(names([own(1, 'Masło orzechowe', 'maslo-orzechowe', 3)], 'masło')).toEqual(['masło', 'Masło orzechowe']);
   });
 
+  it('finds a translated product by both languages', () => {
+    const milk = own(1, 'masło', 'maslo', 3);
+    for (const query of ['mas', 'but', 'butter', 'kostka masła']) expect(names([milk], query)[0]).toBe('masło');
+    expect(names([{ ...milk, name: 'butter', names: ['butter'] }], 'masło', 'en')[0]).toBe('butter');
+  });
+
   it('puts a name that begins with the query before one that has it further on, but what was chosen before what is not at home', () => {
     expect(names([own(1, 'Pierś z kurczaka', 'piers-z-kurczaka', 9)], 'kurcz')).toEqual(['Pierś z kurczaka', 'kurczak cały']);
     expect(names([own(1, 'Pierś z kurczaka', 'piers-z-kurczaka')], 'kurcz')).toEqual(['kurczak cały', 'Pierś z kurczaka']);

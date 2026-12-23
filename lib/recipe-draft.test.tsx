@@ -2,7 +2,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect } from 'react';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
+import { keys } from '@/data/keys';
 import type { ImportedRecipeDTO } from '@/data/recipes';
+import { queryClient } from '@/query-client';
 import { changedFields, draftByHand, draftFromImport, draftOnTopOf, recipeInput, useRecipeDraft, type RecipeDraft } from './recipe-draft';
 
 const mockPerson = { me: 1, household: 10 };
@@ -50,6 +52,15 @@ it('waits for the person who left it, in the same household', async () => {
   expect(screen.saved).toBeNull();
   await reopen({ me: 1, household: 10 });
   expect(screen.saved).toEqual(draft);
+});
+
+it('comes back with the names that products have now', async () => {
+  const [other] = draft.ingredients;
+  screen.save({ ...draft, ingredients: [{ ...other, product_id: 5, name: 'Jajka' }, other] });
+  queryClient.setQueryData(keys.products, [{ id: 5, name: 'Eggs' }]);
+  await reopen();
+  expect(screen.saved?.ingredients.map(({ name }) => name)).toEqual(['Eggs', other.name]);
+  queryClient.clear();
 });
 
 it('is separate for a new recipe and for every edited one', async () => {

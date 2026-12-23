@@ -2,7 +2,10 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState } from 'react';
 import { isDeepEqual, pick, pickBy } from 'remeda';
 import { useFamily, useMe } from '@/data/account';
+import { keys } from '@/data/keys';
+import type { ProductDTO } from '@/data/products';
 import type { ImportedIngredientDTO, ImportedRecipeDTO, RecipeInput } from '@/data/recipes';
+import { queryClient } from '@/query-client';
 import { isHtmlEmpty } from '@/utils/is-html-empty';
 
 /** `text` and `uncertain` are there only after an import. */
@@ -66,6 +69,15 @@ export function draftOnTopOf<T extends RecipeDraft>(current: T, draft: T): T {
   };
 }
 
+/** A draft may have waited since before a change of the language or of a product's name. */
+function withCurrentNames(draft: RecipeDraft): RecipeDraft {
+  const names = new Map(queryClient.getQueryData<ProductDTO[]>(keys.products)?.map(({ id, name }) => [id, name]));
+  return {
+    ...draft,
+    ingredients: draft.ingredients.map((one) => ({ ...one, name: names.get(one.product_id ?? 0) ?? one.name })),
+  };
+}
+
 // Saves go one after another, so an older one never wins.
 let writing: Promise<unknown> = Promise.resolve();
 const write = (task: () => Promise<unknown>) => {
@@ -88,7 +100,7 @@ export function useRecipeDraft(recipeId?: number) {
     let isCurrent = true;
     void writing
       .then(() => AsyncStorage.getItem(key))
-      .then((draft) => (draft ? (JSON.parse(draft) as RecipeDraft) : null))
+      .then((draft) => (draft ? withCurrentNames(JSON.parse(draft)) : null))
       .catch(() => null)
       .then((draft) => isCurrent && setSaved(draft));
     return () => {

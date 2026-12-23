@@ -8,8 +8,11 @@ import { nameKey } from '@/utils/name-key';
  * conversions between measures, which only the server knows. Its answer always replaces what was counted here.
  */
 
-/** As the household writes it. Older names can have spaces around them. */
+/** What somebody wrote or the name in the person's language. Older names can have spaces around them. */
 export const nameOf = ({ label, product }: Pick<ListItemDTO, 'label' | 'product'>) => (label ?? product.name).trim();
+
+export const sortByName = (rows: ListItemDTO[], language: string) =>
+  [...rows].sort((one, other) => nameOf(one).localeCompare(nameOf(other), language));
 
 /** A row also answers to the ids of those that became a part of it. */
 export const findRow = (rows: ListItemDTO[], id: string) =>

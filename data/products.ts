@@ -22,6 +22,7 @@ export type ConversionDTO = { ile: number; miara: string; na: number; baza: Base
 
 export type ProductDTO = {
   id: number;
+  /** In the person's language when the catalogue knows it. The server chooses it. */
   name: string;
   /** All names of the product, `name` included. */
   names: string[];

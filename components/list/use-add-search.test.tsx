@@ -78,7 +78,7 @@ it('never takes anything away with the key of the keyboard', async () => {
   expect(search.query).toBe('');
   await enter('krem babci');
   await enter('Krem babci');
-  expect(onList()).toEqual([['Masło', null], ['krem babci', null]]);
+  expect(onList()).toEqual([['krem babci', null], ['Masło', null]]);
   await run(() => search.onChange('krem babci'));
   await touch(({ typed }) => typed!);
   expect(rows).toHaveLength(2);
