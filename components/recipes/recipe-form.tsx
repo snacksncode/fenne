@@ -3,9 +3,9 @@ import { useSetAtom } from 'jotai';
 import { nanoid } from 'nanoid/non-secure';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Keyboard, StyleSheet, TextInput, View, type TextInputInstance } from 'react-native';
+import { Keyboard, StyleSheet, TextInput, View } from 'react-native';
 import type { EnrichedTextInputInstance } from 'react-native-enriched-html';
-import { capitalize } from 'remeda';
+import { capitalize, isDeepEqual } from 'remeda';
 import { Field } from '@/components/native/field';
 import { Pills } from '@/components/native/pills';
 import { Row } from '@/components/native/row';
@@ -24,7 +24,6 @@ import { MARGIN, type } from '@/constants/design';
 import { CATEGORIES } from '@/data/meals';
 import { useCreateRecipe, useUpdateRecipe, type Effort, type RecipeDTO } from '@/data/recipes';
 import { useColors } from '@/hooks/use-styles';
-import { haptics } from '@/lib/haptics';
 import { showMessage } from '@/lib/message';
 import { recipeInput, useRecipeDraft, type RecipeDraft } from '@/lib/recipe-draft';
 import { useSheets } from '@/lib/sheet-context';
@@ -95,11 +94,9 @@ function Form({ recipe, original, opened, onChange, onSaved }: FormProps) {
 
   const [draft, setDraft] = useState(opened);
   const [isRestored, setIsRestored] = useState(opened !== original);
-  const [isNameMissing, setIsNameMissing] = useState(false);
   const [isWriting, setIsWriting] = useState(false);
   const [format, setFormat] = useState<NotesFormat | null>(null);
   const isSaving = useRef(false);
-  const nameInput = useRef<TextInputInstance>(null);
   const notes = useRef<EnrichedTextInputInstance>(null);
 
   const keep = useEffectEvent(onChange);
@@ -140,15 +137,11 @@ function Form({ recipe, original, opened, onChange, onSaved }: FormProps) {
     // Deleting the photo of a recipe that has none changes nothing.
     if (photo !== undefined) change({ photo: photo ?? (recipe?.photo_id ? null : undefined) });
   };
+  const isUnchanged = !!recipe && isDeepEqual(draft, original);
   const mealTypes = draft.meal_types ?? [];
 
   const save = async () => {
     if (isSaving.current) return;
-    if (!draft.name.trim()) {
-      haptics.refuse();
-      setIsNameMissing(true);
-      return nameInput.current?.focus();
-    }
     isSaving.current = true;
     await attempt(async () => {
       const input = recipeInput({
@@ -176,7 +169,7 @@ function Form({ recipe, original, opened, onChange, onSaved }: FormProps) {
   return (
     <FormPage
       title={t(recipe ? 'edit' : 'new')}
-      save={{ label: t('save'), onPress: () => void save() }}
+      save={{ label: t('save'), isDisabled: !draft.name.trim() || isUnchanged, onPress: () => void save() }}
       toolbar={isWriting && <NotesToolbar editor={notes} format={format} />}
     >
       {isRestored && (
@@ -195,10 +188,9 @@ function Form({ recipe, original, opened, onChange, onSaved }: FormProps) {
       )}
       <View style={styles.top}>
         <TextInput
-          ref={nameInput}
           accessibilityLabel={t('name')}
           placeholder={t('name')}
-          placeholderTextColor={isNameMissing ? colors.destructive : colors.labelFaint}
+          placeholderTextColor={colors.labelFaint}
           value={draft.name}
           onChangeText={(text) => change({ name: text })}
           autoFocus={!draft.name}

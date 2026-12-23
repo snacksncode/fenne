@@ -91,6 +91,7 @@ export function IngredientSheet({ data: { ingredient, isNew } }: SheetProps<'rec
         <>
           <Section>
             <Field
+              isOpen
               label={t('own_name')}
               accessibilityLabel={t('own_name')}
               placeholder={ingredient.name}

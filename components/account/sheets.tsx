@@ -70,7 +70,7 @@ function NameSheet() {
   const { dismiss } = useSheets();
   const { data: me } = useMe();
   const { mutateAsync: update } = useUpdateMe();
-  const { rows, submit, isSending } = useFields({
+  const { rows, submit, isSending, isFilled } = useFields({
     fields: {
       name: {
         label: t('your_name'),
@@ -85,7 +85,7 @@ function NameSheet() {
     },
   });
   return (
-    <Sheet title={t('your_name')} save={{ label: t('save'), onPress: submit, isSaving: isSending }}>
+    <Sheet title={t('your_name')} save={{ label: t('save'), onPress: submit, isSaving: isSending, isDisabled: !isFilled }}>
       {rows}
     </Sheet>
   );
@@ -111,7 +111,7 @@ function PasswordSheet() {
   const { t } = useTranslation('account');
   const { dismiss } = useSheets();
   const change = useChangePassword();
-  const { rows, submit, isSending } = useFields({
+  const { rows, submit, isSending, isFilled } = useFields({
     fields: {
       current_password: { label: t('current_password'), autoFocus: true, secureTextEntry: true, autoComplete: 'current-password' },
       new_password: {
@@ -127,7 +127,7 @@ function PasswordSheet() {
     },
   });
   return (
-    <Sheet title={t('change_password')} save={{ label: t('save'), onPress: submit, isSaving: isSending }}>
+    <Sheet title={t('change_password')} save={{ label: t('save'), onPress: submit, isSaving: isSending, isDisabled: !isFilled }}>
       {rows}
     </Sheet>
   );
