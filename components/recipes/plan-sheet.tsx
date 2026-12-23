@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 import { capitalize } from 'remeda';
@@ -8,6 +8,7 @@ import { Pills } from '@/components/native/pills';
 import { Row } from '@/components/native/row';
 import { RowFrame, Section } from '@/components/native/section';
 import { Sheet } from '@/components/native/sheet';
+import { Failed } from '@/components/native/states';
 import { SystemIcon } from '@/components/native/system-icon';
 import { Text } from '@/components/native/text';
 import { axis, MARGIN, rowHeight } from '@/constants/design';
@@ -25,7 +26,11 @@ export function PlanSheet({ data: { recipe } }: SheetProps<'recipe-plan'>) {
   const today = useToday();
   const { dismiss } = useSheets();
   const { add } = useMealChanges();
-  const { data: meals = [] } = useMeals(today, shiftMonth(today, 3));
+  const planned = useMeals(today, shiftMonth(today, 3));
+  const meals = planned.data ?? [];
+  // The query forgets its error while it tries again.
+  const [failure, setFailure] = useState<Error | null>(null);
+  if (planned.error && planned.error !== failure) setFailure(planned.error);
   const [category, setCategory] = useState(recipe.meal_types[0] ?? 'lunch');
   const isLargeText = useLargeText();
   // In the largest text a week would not leave room for the way to the next days.
@@ -33,12 +38,19 @@ export function PlanSheet({ data: { recipe } }: SheetProps<'recipe-plan'>) {
   const [weeks, setWeeks] = useState(0);
   const [chosen, setChosen] = useState<string | null>(null);
 
+  // Two quick touches come before the first one is drawn.
+  const isSaving = useRef(false);
+
   const plan = async (date: string) => {
-    if (chosen) return;
+    if (isSaving.current) return;
+    isSaving.current = true;
     setChosen(date);
     const isSaved = await add(recipe.name, { date, category, recipe_id: recipe.id });
     if (isSaved) void dismiss('recipe-plan', true);
-    else setChosen(null);
+    else {
+      isSaving.current = false;
+      setChosen(null);
+    }
   };
   return (
     <Sheet title={t('to_menu')}>
@@ -64,6 +76,10 @@ export function PlanSheet({ data: { recipe } }: SheetProps<'recipe-plan'>) {
         ))}
         {weeks < 7 && <Row name={t('later_days')} start="date" onPress={() => setWeeks(weeks + 1)} />}
       </Section>
+      {/* Under the days, so that they do not move and can still be chosen. */}
+      {!planned.data && failure && (
+        <Failed isSmall error={failure} what={t('menu_failed')} onRetry={() => planned.refetch()} />
+      )}
     </Sheet>
   );
 }
