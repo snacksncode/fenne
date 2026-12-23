@@ -39,8 +39,12 @@ export async function request<T, M = undefined>(
     const json = status === 304 ? null : await response.json().catch(() => null);
 
     if (getSession().revision !== revision) throw new SessionChangedError();
-    // The sign-in page of a hotel also answers with a 401, and says nothing about our session.
-    if (status === 401 && json?.status !== 'error') throw new Error('Unreadable answer');
+    if (status >= 400 && status < 500 && json?.status !== 'error') {
+      // Something before our server refuses a large photo, and the same one would be refused again.
+      if (status === 413) throw new ApiError(status, { photo: ['too_large'] });
+      // The sign-in page of a hotel also answers with a 401 or a 403, and says nothing about us.
+      throw new Error('Unreadable answer');
+    }
     if (status === 401 && token) {
       await expireSession(token).catch(console.error);
       throw new SessionChangedError();

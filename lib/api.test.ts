@@ -1,6 +1,10 @@
 /// <reference types="jest" />
 import { QueryClient } from '@tanstack/react-query';
+import { changeLanguage, t } from 'i18next';
 import { catalogQuery } from '@/data/products';
+import pl from '@/i18n/pl';
+import { errorMessage } from '@/i18n/error-messages';
+import '@/i18n';
 import { api } from './api';
 import { ApiError, isFinalError, SessionChangedError } from './errors';
 import { expireSession } from './session';
@@ -64,6 +68,22 @@ it.each([
   expect(error).not.toBeInstanceOf(ApiError);
   // A waiting change is sent again later.
   expect(isFinalError(error)).toBe(false);
+});
+
+it.each([400, 403, 404, 407, 429])('takes a %s from somebody else for a lost connection', async (status) => {
+  respond(answer(status, '<html>Hotel sign-in</html>'), answer(status, '{"status":"error","errors":{"base":["not_found"]}}'));
+  const strange = await failure(api.get('/me'));
+  expect(strange).not.toBeInstanceOf(ApiError);
+  expect(isFinalError(strange)).toBe(false);
+  expect(await failure(api.get('/me'))).toMatchObject({ status, errors: { base: ['not_found'] } });
+});
+
+it('says that a photo is too large also when our server has not seen it', async () => {
+  respond(answer(413, '<html>Request Entity Too Large</html>'));
+  await changeLanguage('pl');
+  const error = await failure(api.put('/recipes/1/photo', new FormData()));
+  expect(isFinalError(error)).toBe(true);
+  expect(errorMessage(error, t)).toBe(pl.errors.fields.photo.too_large);
 });
 
 it('keeps the catalogue when the server has the same one', async () => {
