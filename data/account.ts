@@ -5,6 +5,7 @@ import { useSession } from '@/contexts/session';
 import { keys, refresh } from '@/data/keys';
 import { api } from '@/lib/api';
 import { assertNothingWaiting } from '@/lib/changes';
+import { createOnce } from '@/lib/create-once';
 import { ApiError } from '@/lib/errors';
 import { removePushToken } from '@/lib/notifications';
 import { changeHousehold, forgetAccount, signOut } from '@/lib/session';
@@ -66,7 +67,8 @@ const useSignIn = <Variables>(send: (variables: Variables) => Promise<SessionDTO
 export const useStart = () => {
   const { language } = useTranslation().i18n;
   return useSignIn((person: { name: string; join_code?: string }) =>
-    api.post<SessionDTO>('/guest', { ...person, language, timezone: deviceTimezone() })
+    // Without it, another try after a lost answer would leave an empty household behind.
+    createOnce<SessionDTO>('/guest', { ...person, language, timezone: deviceTimezone() })
   );
 };
 
@@ -117,12 +119,27 @@ export const useChangePassword = () =>
       api.post('/change_password', passwords),
   });
 
+/** Of the two things that the server is told while logging out. */
+const GOODBYE = 2500;
+
+/** Waits for the server, but not long, and does not mind a failure. The request itself goes on. */
+const politely = (request: Promise<unknown>) =>
+  new Promise<void>((resolve) => {
+    const timer = setTimeout(resolve, GOODBYE);
+    void request
+      .catch(() => {})
+      .then(() => {
+        clearTimeout(timer);
+        resolve();
+      });
+  });
+
 export const useLogOut = () =>
   useMutation({
     mutationFn: async () => {
-      await removePushToken().catch(() => {});
+      await politely(removePushToken());
       // Without a connection the token stays valid on the server, but this phone forgets it.
-      await api.post('/logout').catch(() => {});
+      await politely(api.post('/logout'));
       await signOut();
     },
   });
