@@ -18,7 +18,8 @@ type Entry = {
 
 /**
  * Finds products of the household and of the catalogue on the phone, by any of their names. Those chosen before come
- * first, the most often chosen at the top.
+ * first, the most often chosen at the top. Those found only by a part of
+ * another of their names come after the names that can be seen.
  */
 export function createProductSearch({ products, catalog, language }: {
   products: ProductDTO[];
@@ -46,7 +47,9 @@ export function createProductSearch({ products, catalog, language }: {
     const exact = entries.filter(({ names }) => names.includes(key));
     let found = entries.filter((entry) => matches(entry, tokens, startsWith));
     if (!found.length) found = entries.filter((entry) => matches(entry, tokens, startsAlmostWith));
-    const sorted = sortBy(found, [({ picks }) => picks, 'desc'], (entry) => rank(entry, key), ({ option }) => (option.id === null ? 1 : 0));
+    const isHidden = ({ names, words }: Entry) =>
+      names.includes(key) || tokens.every((token) => words[0].some((word) => word.startsWith(token))) ? 0 : 1;
+    const sorted = sortBy(found, isHidden, [({ picks }) => picks, 'desc'], (entry) => rank(entry, key), ({ option }) => (option.id === null ? 1 : 0));
 
     const known = exact.find(({ option }) => option.id !== null) ?? exact[0];
     return {

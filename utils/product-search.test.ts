@@ -81,9 +81,9 @@ describe('V2', () => {
   const names = (products: Product[], query: string, language = 'pl') =>
     createProductSearch({ products, catalog: catalogue, language }).search(query).options.map(({ name }) => name);
 
-  it('puts first what the household chose most often', () => {
+  it('puts first what the household chose most often, but after the names that can be seen', () => {
     const products = [own(1, 'Kurczak', 'kurczak-caly', 2), own(2, 'Pierś z kurczaka', 'piers-z-kurczaka', 9), own(3, 'Chipsy', null)];
-    expect(names(products, 'chi')).toEqual(['Pierś z kurczaka', 'Kurczak', 'Chipsy']);
+    expect(names(products, 'chi')).toEqual(['Chipsy', 'Pierś z kurczaka', 'Kurczak']);
     expect(names([own(1, 'Pieprz czarny', 'pieprz-czarny', 1), own(2, 'Papryka', 'papryka')], 'pepper')).toEqual(['Pieprz czarny', 'Papryka']);
     expect(names([own(1, 'Masło orzechowe', 'maslo-orzechowe', 3)], 'masło')).toEqual(['Masło orzechowe', 'masło']);
   });
