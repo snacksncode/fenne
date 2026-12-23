@@ -23,7 +23,7 @@ export default {
     shopping_name: 'Shopping from the Menu',
     shopping: 'What the dishes still need goes on the List.',
     list: 'What you check off is at home right away.',
-    home: 'What you eat disappears from here overnight.',
+    home: 'The ingredients of the day’s dishes disappear from here overnight.',
   },
   back: 'Back',
   close: 'Close',
