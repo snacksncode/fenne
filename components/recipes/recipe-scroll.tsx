@@ -1,6 +1,8 @@
-import { Stack, useIsFocused, usePathname } from 'expo-router';
+import { Stack, useIsFocused, useRouter } from 'expo-router';
+import { useNavigationState, useRoute } from 'expo-router/react-navigation';
 import { StatusBar } from 'expo-status-bar';
 import { useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, {
   interpolate,
@@ -15,6 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 import type { PageScroll } from '@/components/native/page';
 import { Text } from '@/components/native/text';
+import { PhotoButton } from '@/components/recipes/photo-button';
 import { RecipePhoto } from '@/components/recipes/recipe-photo';
 import { MARGIN } from '@/constants/design';
 import type { RecipeDTO } from '@/data/recipes';
@@ -28,12 +31,22 @@ const EDGE = 28;
 const FADE = 16;
 
 /** The photo from edge to edge, if there is one, and over its bottom the name and the rest of the recipe. */
-export function RecipeScroll({ recipe, children, ...scroll }: PageScroll & { recipe: RecipeDTO; children: ReactNode }) {
+export function RecipeScroll({
+  recipe,
+  children,
+  onEdit,
+  ...scroll
+}: PageScroll & { recipe: RecipeDTO; children: ReactNode; onEdit: () => void }) {
+  const { t } = useTranslation(['recipes', 'common']);
+  const router = useRouter();
   const styles = useStyles();
   const isFocused = useIsFocused();
-  const path = usePathname();
+  const { key } = useRoute();
   // The cards of iOS leave the top of the photo uncovered.
-  const isUnderCard = Platform.OS === 'ios' && (path.startsWith('/edit-recipe/') || path === '/add-ingredients');
+  const isUnderCard = useNavigationState(
+    ({ routes }) =>
+      Platform.OS === 'ios' && routes[routes.findIndex((route) => route.key === key) + 1]?.name === 'edit-recipe/[id]'
+  );
   const insets = useSafeAreaInsets();
   const isLargeText = useLargeText();
   const photoHeight = useWindowDimensions().height * 0.3;
@@ -42,6 +55,8 @@ export function RecipeScroll({ recipe, children, ...scroll }: PageScroll & { rec
   const nameEnd = useSharedValue(Infinity);
   const name = recipe.name.trim();
   const hasPhoto = recipe.photo_id !== null;
+  // Android has a bar of its own above the photo.
+  const hasButtons = hasPhoto && Platform.OS === 'ios';
   const above = hasPhoto ? photoHeight - EDGE : 0;
   const bar = Platform.OS === 'ios' ? insets.top + BAR : 0;
   // The clock and the battery are over the photo.
@@ -59,8 +74,23 @@ export function RecipeScroll({ recipe, children, ...scroll }: PageScroll & { rec
           headerTitle: () => <BarName name={name} offset={offset} end={nameEnd} />,
           // The system would fog the photo.
           ...(hasPhoto && { scrollEdgeEffects: { top: 'hidden' } }),
+          ...(hasButtons && { headerBackVisible: false }),
         }}
       />
+      {hasButtons && (
+        <>
+          <Stack.Toolbar placement="left">
+            <Stack.Toolbar.View hidesSharedBackground>
+              <PhotoButton symbol="back" label={t('common:back')} onPress={() => router.back()} />
+            </Stack.Toolbar.View>
+          </Stack.Toolbar>
+          <Stack.Toolbar placement="right">
+            <Stack.Toolbar.View hidesSharedBackground>
+              <PhotoButton symbol="edit" label={t('change')} onPress={onEdit} />
+            </Stack.Toolbar.View>
+          </Stack.Toolbar>
+        </>
+      )}
       {(isFocused || isUnderCard) && isUnderStatus && <StatusBar style="light" />}
       <Animated.ScrollView {...scroll} ref={list} {...(hasPhoto && { contentInsetAdjustmentBehavior: 'never' })}>
         {hasPhoto && (
@@ -97,7 +127,12 @@ function BarName({ name, offset, end }: { name: string; offset: SharedValue<numb
   return (
     // The same name is read from the content.
     <Animated.View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={shown}>
-      <Text variant="headline" numberOfLines={1} maxFontSizeMultiplier={1.2} style={StyleSheet.flatten({ maxWidth: 230 })}>
+      <Text
+        variant="headline"
+        numberOfLines={1}
+        maxFontSizeMultiplier={1.2}
+        style={StyleSheet.flatten({ maxWidth: 230 })}
+      >
         {name}
       </Text>
     </Animated.View>
@@ -125,7 +160,7 @@ const useStyles = createStyles((colors) => ({
     top: 0,
     left: 0,
     right: 0,
-    experimental_backgroundImage: 'linear-gradient(#00000066, #00000000)',
+    experimental_backgroundImage: 'linear-gradient(#0000008c, #00000073 45%, #00000000)',
   },
   bar: {
     position: 'absolute',

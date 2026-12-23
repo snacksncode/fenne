@@ -1,9 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import { SystemIcon } from '@/components/native/system-icon';
 import { Touch } from '@/components/native/touch';
+import { PhotoGlass } from '@/components/recipes/photo-button';
 import { RecipePhoto } from '@/components/recipes/recipe-photo';
-import { Glass } from '@/components/ui/glass';
 import { CARD_RADIUS } from '@/constants/design';
 import type { RecipeDTO } from '@/data/recipes';
 import { createStyles } from '@/hooks/use-styles';
@@ -30,16 +29,13 @@ export function PhotoField({ recipe, local, onPress }: Props) {
         style={styles.photo}
       />
       <View style={styles.corner}>
-        <Glass style={styles.button}>
-          <SystemIcon of="edit" size={21} />
-        </Glass>
+        <PhotoGlass symbol="edit" size={40} />
       </View>
     </Touch>
   );
 }
 
 const useStyles = createStyles(() => ({
-  photo: { height: 200, borderRadius: CARD_RADIUS },
+  photo: { height: 156, borderRadius: CARD_RADIUS },
   corner: { position: 'absolute', right: 10, bottom: 10 },
-  button: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
 }));
