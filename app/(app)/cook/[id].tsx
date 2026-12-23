@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { Platform, ScrollView, View, type LayoutChangeEvent, type ScrollViewInstance } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { CookSkeleton } from '@/components/cook/cook-skeleton';
 import { CookIngredients } from '@/components/cook/ingredients';
 import { Step } from '@/components/cook/step';
 import { TimerPill } from '@/components/cook/timer-pill';
@@ -14,7 +15,6 @@ import { Page, type PageScroll } from '@/components/native/page';
 import { Row } from '@/components/native/row';
 import { Section } from '@/components/native/section';
 import { Empty, Pending } from '@/components/native/states';
-import { SkeletonRows } from '@/components/native/skeleton';
 import { BAR_GAP } from '@/constants/design';
 import { useCooking } from '@/data/cooking';
 import { useRecipe, useRecipes, type RecipeDTO } from '@/data/recipes';
@@ -26,6 +26,8 @@ import { useSheets } from '@/lib/sheet-context';
 
 export default function CookScreen() {
   const { t } = useTranslation(['recipes', 'shopping']);
+  const styles = useStyles();
+  const isLargeText = useLargeText();
   const { id } = useLocalSearchParams<{ id: string }>();
   const recipes = useRecipes();
   const { data: recipe } = useRecipe(Number(id));
@@ -37,22 +39,23 @@ export default function CookScreen() {
   return (
     <Page
       title={t('cook')}
-      footer={isPending && <Button variant="main" title={t('step_next')} isDisabled onPress={() => {}} style={BUTTON} />}
+      footer={
+        isPending && (
+          <View style={[styles.buttons, isLargeText && styles.stacked]}>
+            <Button variant="glass" title={t('ingredients')} isDisabled onPress={() => {}} style={!isLargeText && styles.button} />
+            <Button variant="main" title={t('step_next')} isDisabled onPress={() => {}} style={!isLargeText && styles.button} />
+          </View>
+        )
+      }
     >
       {isPending ? (
-        <Pending
-          query={recipes}
-          what={t('shopping:cook.not_loaded')}
-          skeleton={<SkeletonRows start="tile" height="meal" hasDetail count={4} />}
-        />
+        <Pending query={recipes} what={t('shopping:cook.not_loaded')} skeleton={<CookSkeleton />} />
       ) : (
         <Empty isQuiet symbol="recipe" text={t('gone')} />
       )}
     </Page>
   );
 }
-
-const BUTTON = { flex: 1 };
 
 function Cook({ recipe }: { recipe: RecipeDTO }) {
   useKeepAwake();
