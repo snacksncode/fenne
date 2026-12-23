@@ -1,5 +1,6 @@
 export default {
   check: 'Take a look in the kitchen',
+  check_bar: 'Kitchen',
   buy: 'To buy',
 
   until_when: 'Until when are you shopping?',

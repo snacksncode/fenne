@@ -46,6 +46,7 @@ export default function ShoppingScreen() {
     <Page
       hasLargeTitle
       title={isNothingPlanned ? t('buy') : t('check')}
+      barTitle={isNothingPlanned ? undefined : t('check_bar')}
       buttons={isReady ? days : []}
       footer={
         isReady && !isNothingPlanned && <Button variant="main" title={t('next')} onPress={next} style={styles.main} />

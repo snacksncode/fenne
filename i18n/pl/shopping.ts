@@ -1,5 +1,6 @@
 export default {
   check: 'Rzuć okiem w\u00a0kuchni',
+  check_bar: 'W\u00a0kuchni',
   buy: 'Do kupienia',
 
   until_when: 'Do kiedy kupujecie?',

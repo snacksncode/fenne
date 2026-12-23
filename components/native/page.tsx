@@ -91,6 +91,8 @@ type Props = BarProps & {
    * Also on a screen with the way back, when it is a list of its own. A long list of its own shows `PageTitle` first.
    */
   hasLargeTitle?: boolean;
+  /** Instead of a large title that is too long for the bar. */
+  barTitle?: string;
   /** The content already shows the title, larger. */
   isTitleInside?: boolean;
   /** A photo goes up to the edge of the phone, under the buttons. */
@@ -110,6 +112,7 @@ export function Page({
   title,
   isTab = false,
   hasLargeTitle = false,
+  barTitle = title,
   isTitleInside = false,
   isOpenAbove = false,
   buttons = [],
@@ -193,7 +196,7 @@ export function Page({
     <>
       <Stack.Screen
         options={{
-          title: isTitleInside || isTab || (hasLargeTitle && !isScrolled) ? '' : title,
+          title: isTitleInside || isTab || (hasLargeTitle && !isScrolled) ? '' : barTitle,
           headerBackVisible: true,
         }}
       />
