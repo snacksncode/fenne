@@ -99,10 +99,10 @@ const addChange = defineRowChange<AddRow>({
   apply: addRow,
 });
 
-const quantityChange = defineRowChange<{ id: string; quantity: Quantity }>({
+const quantityChange = defineRowChange<{ id: string; quantity: Quantity; at: string }>({
   name: 'list.quantity',
   changes: ['list', 'home'],
-  request: ({ id, quantity }, api) => api.patch(`/list_items/${id}`, quantity),
+  request: ({ id, quantity, at }, api) => api.patch(`/list_items/${id}`, { ...quantity, at }),
   apply: setQuantity,
 });
 
@@ -160,7 +160,7 @@ export const useAddToList = () => {
 /** How much to buy only this time. The product stays as it was. Also corrects something already ticked. */
 export const useSetListQuantity = () => {
   const change = useChange(quantityChange);
-  return (id: string, quantity: Quantity) => change({ id, quantity });
+  return (id: string, quantity: Quantity) => change({ id, quantity, at: new Date().toISOString() });
 };
 
 /** Ticking is buying. `bought` says how much, in the row's packs or unit, when it is not everything; the rest stays. */
