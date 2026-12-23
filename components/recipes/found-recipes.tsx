@@ -19,7 +19,6 @@ export function FoundRecipes({ recipes, query }: { recipes: RecipeDTO[]; query: 
       <Section>
         <Row
           name={t('create', { name })}
-          tone="tint"
           height="recipe"
           onPress={() => router.push({ pathname: '/new-recipe', params: { name } })}
         />
