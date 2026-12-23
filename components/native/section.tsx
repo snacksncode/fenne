@@ -102,7 +102,7 @@ const useStyles = createStyles((colors) => ({
     marginTop: GROUP_SPACE - (HEADER - TILE) / 2,
     paddingHorizontal: MARGIN,
   },
-  mark: { minWidth: axis.list - MARGIN },
+  mark: { minWidth: axis.list - MARGIN, paddingRight: 8 },
   title: { flexShrink: 1 },
   open: { backgroundColor: colors.cell },
   line: {

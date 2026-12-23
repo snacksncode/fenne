@@ -14,6 +14,9 @@ const light = {
   /** Only the main action. Its text is never white. */
   primary: '#f48c42',
   onPrimary: '#3b2618',
+  /** The main button when there is nothing to do yet. */
+  primaryOff: '#fbd2af',
+  onPrimaryOff: '#6a5040',
   /** Links and words that need attention. */
   accent: '#9a430a',
   /** Small marks, e.g. dots in the calendar. */
@@ -39,7 +42,7 @@ const light = {
   /** A row. The same as the page, apart from a card in a sheet. */
   cell: '#fef7ea',
   cellPressed: '#f5e8d0',
-  separator: '#e5d3b4',
+  separator: '#eaddc6',
   label: '#4a3e36',
   /** Values, headers of sections and other words of less weight. */
   labelMuted: '#7a6452',
@@ -55,10 +58,17 @@ const light = {
   control: '#f5e8d0',
   /** Of a switch that is off. */
   knob: '#fffaf0',
+  trackOn: '#7a6452',
+  knobOn: '#fffaf0',
+  /** Under what was typed in the search. */
+  match: '#f3d9ab',
   good: '#2e6b34',
   destructive: '#a32a2a',
   /** What tints the glass above the content. */
   glass: '#fffdf9e6',
+  /** The tabs that are not chosen, and what the chosen one stands on. */
+  tabQuiet: '#765e4e',
+  tabChosen: '#f0e2c8',
   /** Under white words, e.g. the button that removes after a swipe. */
   destructiveFill: '#d13a2e',
   neutralFill: '#8a7c70',
@@ -79,6 +89,8 @@ const dark: Colors = {
   track: '#5a4638',
   primary: '#f48c42',
   onPrimary: '#2a1a10',
+  primaryOff: '#714526',
+  onPrimaryOff: '#f0dcc3',
   accent: '#ffab6e',
   mark: '#d9713a',
   success: '#b9dba7',
@@ -105,9 +117,14 @@ const dark: Colors = {
   barMain: '#dd6f20',
   control: '#413126',
   knob: '#c9b39d',
+  trackOn: '#94775f',
+  knobOn: '#fbf0de',
+  match: '#6b4a2c',
   good: '#9fd496',
   destructive: '#ffb0a3',
   glass: '#3f3025e0',
+  tabQuiet: '#b49c87',
+  tabChosen: '#5c493b',
   destructiveFill: '#d13a2e',
   neutralFill: '#75695f',
   uncertain: '#f9954d2e',

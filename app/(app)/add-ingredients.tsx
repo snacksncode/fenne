@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, type TextInputInstance } from 'react-native';
 import { capitalize } from 'remeda';
 import { SheetHeader } from '@/components/native/sheet-header';
+import { KeyboardBack } from '@/components/native/fade';
 import { SearchField } from '@/components/native/search-field';
 import { useAmounts, useWrittenMeasures } from '@/components/products/amounts';
 import { FoundProducts } from '@/components/products/found-products';
@@ -75,6 +76,7 @@ export default function AddIngredientsScreen() {
       <SheetHeader isModal title={title} onClose={() => router.back()} />
       <SearchField
         ref={field}
+        isFlat
         symbol="search"
         placeholder={t('ingredient_example')}
         value={query}
@@ -111,8 +113,9 @@ export default function AddIngredientsScreen() {
           />
         )}
       </ScrollView>
+      <KeyboardBack />
     </>
   );
 }
 
-const styles = StyleSheet.create({ field: { marginTop: 14, marginHorizontal: MARGIN } });
+const styles = StyleSheet.create({ field: { marginTop: 6, marginHorizontal: MARGIN } });

@@ -118,8 +118,7 @@ export function Calendar({ month, onMonthChange, selected, from = selected, mark
                   >
                     {Number(day.slice(-2))}
                   </Text>
-                  {/* There also without a mark, so that all numbers stand in one line. */}
-                  <View style={[styles.dot, !!marks[day] && (isFull ? styles.dotOnFull : styles.marked)]} />
+                  {!!marks[day] && <View style={[styles.dot, isFull && styles.dotOnFull]} />}
                 </View>
               </Pressable>
             );
@@ -149,7 +148,7 @@ const useStyles = createStyles((colors) => ({
   day: { width: DAY, height: DAY, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   chosen: { borderWidth: 2, borderColor: colors.text, backgroundColor: colors.control },
   full: { borderWidth: 0, backgroundColor: colors.text },
-  dot: { width: 4, height: 4, marginTop: -2, borderRadius: 2 },
-  marked: { backgroundColor: colors.labelMuted },
+  // Not in the flow, so that the number stands in the middle.
+  dot: { position: 'absolute', bottom: 5, width: 4, height: 4, borderRadius: 2, backgroundColor: colors.labelMuted },
   dotOnFull: { backgroundColor: colors.onText },
 }));

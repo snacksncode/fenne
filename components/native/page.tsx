@@ -1,4 +1,4 @@
-import { Stack, useIsFocused, useRouter } from 'expo-router';
+import { Stack, useIsFocused, useRouter, useScrollToTop } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type ScrollViewProps } from 'react-native';
@@ -6,7 +6,7 @@ import { KeyboardStickyView } from 'react-native-keyboard-controller';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { initialWindowMetrics, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomBar, type BarProps } from '@/components/native/bottom-bar';
-import { Cover, Fade } from '@/components/native/fade';
+import { Cover, Fade, KeyboardBack } from '@/components/native/fade';
 import { RoundButton } from '@/components/native/round-button';
 import { SystemIcon, icons, type IconName } from '@/components/native/system-icon';
 import { Text } from '@/components/native/text';
@@ -46,6 +46,13 @@ export type PageButton = {
   items?: MenuItem[];
 };
 
+/** A `ScrollView`, a `FlashList` or a `SectionList`. */
+type Scrollable = {
+  getScrollResponder?: () => Scrollable | undefined;
+  scrollToOffset?: (to: { offset: number; animated: boolean }) => void;
+  scrollTo?: (to: { y: number; animated: boolean }) => void;
+};
+
 /** For the list of a page that scrolls by itself. The system makes room for the bars. */
 export type PageScroll = Pick<
   ScrollViewProps,
@@ -55,7 +62,11 @@ export type PageScroll = Pick<
   | 'contentContainerStyle'
   | 'onScroll'
   | 'scrollEventThrottle'
->;
+  | 'scrollToOverflowEnabled'
+> & {
+  /** For a second touch of the tab. */
+  ref: (list: any) => void;
+};
 
 type Props = BarProps & {
   title: string;
@@ -113,24 +124,39 @@ export function Page({
   // What was found starts at the top, and the bar of the system stays there empty, so that the list keeps its place.
   const isFinding = isSearchOpen && !!search?.results;
   const hasBar = !!search || !!add || !!footer;
+  const isOnlyAdd = !search && !footer && !question;
+  const isAboveTabs = insets.bottom > (initialWindowMetrics?.insets.bottom ?? 0);
+  const below = isAboveTabs || Platform.OS === 'android' ? insets.bottom + BAR_GAP : Math.max(insets.bottom, 16);
+  // iOS adds its own inset to a list, but it knows nothing about our tabs.
+  const covered = Platform.OS === 'ios' ? insets.bottom - (initialWindowMetrics?.insets.bottom ?? 0) : insets.bottom;
   // On iOS the content starts under the bar, so its offset is negative at the top.
-  const top = Platform.OS === 'ios' ? -(insets.top + BAR_HEIGHT) : 0;
+  const top = Platform.OS === 'ios' ? -(insets.top + SYSTEM_BAR) : 0;
+  // The chosen tab pressed again. The Menu has a list of its own, which goes to today.
+  const [list, setList] = useState<Scrollable | null>(null);
+  useScrollToTop({
+    current: {
+      scrollToTop: () => {
+        if (list?.scrollToOffset) list.scrollToOffset({ offset: top, animated: true });
+        else (list?.getScrollResponder?.() ?? list)?.scrollTo?.({ y: top, animated: true });
+      },
+    },
+  });
   const scroll: PageScroll = {
+    ref: setList,
+    // The very top is a place before the beginning, because of the bar.
+    scrollToOverflowEnabled: true,
     contentInsetAdjustmentBehavior: 'automatic',
     keyboardShouldPersistTaps: 'handled',
     keyboardDismissMode: 'on-drag',
     // The last row can always be moved above the glass.
     contentContainerStyle: {
-      paddingBottom: 32 + (hasBar ? BAR_HEIGHT + BAR_GAP : 0) + (search && isKeyboardOpen ? KEYBOARD : 0),
+      paddingBottom: 32 + Math.max(covered, 0) + (hasBar ? BAR_HEIGHT + BAR_GAP : 0) + (search && isKeyboardOpen ? KEYBOARD : 0),
     },
     ...((isTab || hasLargeTitle) && {
       onScroll: ({ nativeEvent }) => setIsScrolled(nativeEvent.contentOffset.y > top + (isTab ? 20 : 40)),
       scrollEventThrottle: 16,
     }),
   };
-  // On iOS the tabs are a part of the inset.
-  const isAboveTabs = insets.bottom > (initialWindowMetrics?.insets.bottom ?? 0);
-  const below = isAboveTabs || Platform.OS === 'android' ? insets.bottom + BAR_GAP : Math.max(insets.bottom, 16);
 
   return (
     <>
@@ -153,6 +179,7 @@ export function Page({
         <View style={styles.results}>
           <ScrollView
             {...scroll}
+            ref={null}
             onScroll={undefined}
             contentInsetAdjustmentBehavior="never"
             contentContainerStyle={[scroll.contentContainerStyle, Platform.OS === 'ios' && { paddingTop: insets.top }]}
@@ -162,13 +189,14 @@ export function Page({
         </View>
       )}
       {!isOpenAbove && <Cover isBarHidden={isFinding} />}
+      {search && <KeyboardBack />}
       <KeyboardStickyView
         enabled={!!search}
         offset={{ closed: 0, opened: below - BAR_GAP }}
         pointerEvents="box-none"
         style={[styles.floating, { paddingBottom: below }]}
       >
-        {(hasBar || question) && <Fade />}
+        {(hasBar || question || isTab) && <Fade height={isOnlyAdd ? below - BAR_GAP : undefined} />}
         {isFocused && <RefusedChangeBar />}
         {isFocused && <MessageBar />}
         {question}
@@ -342,6 +370,8 @@ function DrawnButtons({ buttons }: { buttons: PageButton[] }) {
   );
 }
 
+/** The navigation bar of iOS, which is higher since the glass. */
+const SYSTEM_BAR = Number.parseInt(String(Platform.Version), 10) >= 26 ? 54 : 44;
 /** More than any of them. Only so that the last row can be moved above it. */
 const KEYBOARD = 300;
 const BAR_LABEL = { fontFamily: type.section.fontFamily, fontSize: type.section.fontSize };

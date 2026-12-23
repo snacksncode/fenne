@@ -1,5 +1,5 @@
 import { TrueSheet } from '@lodev09/react-native-true-sheet';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { ScrollView, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SheetHeader } from '@/components/native/sheet-header';
@@ -14,6 +14,7 @@ type Props = {
   title: string;
   /** The check in the corner, for a sheet that saves. Otherwise everything is saved at once. */
   save?: { label: string; onPress: () => void; isSaving?: boolean; isDisabled?: boolean };
+  rename?: ComponentProps<typeof SheetHeader>['rename'];
   /** Sections. */
   children: ReactNode;
 };
@@ -27,7 +28,7 @@ export function Sheet(props: Props) {
   );
 }
 
-function SheetFrame({ title, save, children }: Props) {
+function SheetFrame({ title, rename, save, children }: Props) {
   const styles = useStyles();
   const colors = useColors();
   const insets = useSafeAreaInsets();
@@ -36,6 +37,7 @@ function SheetFrame({ title, save, children }: Props) {
   const { height } = useWindowDimensions();
   const [contentHeight, setContentHeight] = useState(0);
   const [isPresented, setIsPresented] = useState(false);
+  const [isInFront, setIsInFront] = useState(true);
   const message = useMessage();
   // What was said before the sheet opened belongs to the screen under it.
   const [earlier] = useState(message);
@@ -47,7 +49,7 @@ function SheetFrame({ title, save, children }: Props) {
 
   const header = (
     <View>
-      <SheetHeader title={title} save={save} onClose={() => void session.dismiss()} />
+      <SheetHeader title={title} rename={rename} save={save} onClose={() => void session.dismiss()} />
       {message !== earlier && (
         <View style={styles.message}>
           <MessageBar />
@@ -65,6 +67,10 @@ function SheetFrame({ title, save, children }: Props) {
       // Solid, because a sheet of glass takes the gray of the shade behind it.
       backgroundColor={colors.page}
       header={header}
+      // Under another sheet only that one has it.
+      grabber={isInFront}
+      onWillBlur={() => setIsInFront(false)}
+      onWillFocus={() => setIsInFront(true)}
       onDidPresent={() => setIsPresented(true)}
       onDidDismiss={session.didDismiss}
     >

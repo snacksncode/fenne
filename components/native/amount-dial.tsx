@@ -181,7 +181,7 @@ function StepButton({ symbol, label, isOff, onStep }: StepProps) {
       style={styles.button}
     >
       <View style={isOff && styles.off}>
-        <SystemIcon of={symbol} size={24} />
+        <SystemIcon isFixed of={symbol} size={24} />
       </View>
     </Touch>
   );

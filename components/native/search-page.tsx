@@ -2,7 +2,7 @@ import { Stack, useNavigation, useRouter } from 'expo-router';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { ScrollView, View, type TextInputInstance } from 'react-native';
 import { KeyboardStickyView } from 'react-native-keyboard-controller';
-import { Edge } from '@/components/native/fade';
+import { Edge, KeyboardBack } from '@/components/native/fade';
 import { SearchField } from '@/components/native/search-field';
 import { SheetHeader } from '@/components/native/sheet-header';
 import { MessageBar } from '@/components/ui/message-bar';
@@ -39,6 +39,7 @@ export function SearchPage({ title, placeholder, query, onQueryChange, onSubmit,
       <SheetHeader isModal title={title} onClose={() => router.back()} />
       <SearchField
         ref={field}
+        isFlat
         symbol="search"
         placeholder={placeholder}
         value={query}
@@ -57,6 +58,7 @@ export function SearchPage({ title, placeholder, query, onQueryChange, onSubmit,
           <Edge />
         </View>
       </View>
+      <KeyboardBack />
       <KeyboardStickyView offset={{ closed: -32, opened: -12 }} pointerEvents="box-none" style={styles.message}>
         <MessageBar />
       </KeyboardStickyView>
@@ -66,7 +68,7 @@ export function SearchPage({ title, placeholder, query, onQueryChange, onSubmit,
 
 const useStyles = createStyles((colors) => ({
   page: { flex: 1, backgroundColor: colors.page },
-  field: { marginTop: 14, marginHorizontal: MARGIN },
+  field: { marginTop: 6, marginHorizontal: MARGIN },
   found: { flex: 1 },
   edge: { position: 'absolute', top: 0, left: 0, right: 0 },
   message: { position: 'absolute', left: MARGIN, right: MARGIN, bottom: 0 },

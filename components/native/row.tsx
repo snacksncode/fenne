@@ -135,9 +135,9 @@ function Content({ actions, ...props }: Props & { actions: RowAction[] }) {
         <View style={styles.texts}>
           {isChecked === undefined || role === 'switch' || query ? (
             // In larger letters long words would break in the middle.
-            <Text variant="headline" color={color} numberOfLines={lines} maxFontSizeMultiplier={2.4}>
-              {query ? <Matching query={query}>{name}</Matching> : name}
-            </Text>
+            <Name query={query} color={color} numberOfLines={lines}>
+              {name}
+            </Name>
           ) : (
             <Checked isMuted={isMuted} isStruck={isMuted && isChecked} numberOfLines={lines}>
               {name}
@@ -156,11 +156,7 @@ function Content({ actions, ...props }: Props & { actions: RowAction[] }) {
           {isLargeText && amount}
         </View>
         {!isLargeText && amount}
-        {action && (
-          <Text variant="section">
-            {action}
-          </Text>
-        )}
+        {action && <Text variant="section">{action}</Text>}
         {trailing}
         {isLink && <SystemIcon of="chevron" size={18} color="labelFaint" />}
         {isExpanded !== undefined && (
@@ -179,17 +175,46 @@ type CheckedProps = { isMuted?: boolean; isStruck?: boolean; numberOfLines?: num
 
 const Checked = ({ isStruck, ...props }: CheckedProps) => <Strike progress={useCheckProgress(!!isStruck)} {...props} />;
 
-/** The whole name is equally strong, and what was typed is marked in it as with a highlighter. */
-function Matching({ query, children }: { query: string; children: string }) {
+type NameProps = { query?: string; color: keyof Colors; numberOfLines?: number; children: string };
+
+/**
+ * What was typed is marked as with a highlighter: the same words stand under the name, and only their marks can be seen.
+ * Marks inside a text could have neither round corners nor space around them.
+ */
+function Name({ query, color, numberOfLines, children }: NameProps) {
   const styles = useStyles();
-  return matchingParts(children, query).map(({ text, isMatch }, index) =>
-    isMatch ? (
-      <Text key={index} variant="headline" style={styles.match}>
-        {text}
+  /** Where the first line ends. In the next ones nothing is marked. */
+  const [end, setEnd] = useState(Infinity);
+  const parts = query ? matchingParts(children, query) : [];
+  const starts = parts.map((_, index) => parts.slice(0, index).reduce((length, { text }) => length + text.length, 0));
+  return (
+    <View>
+      <View
+        pointerEvents="none"
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        style={styles.marks}
+      >
+        {parts.map(({ text, isMatch }, index) => (
+          <View key={index} style={isMatch && starts[index] < end && styles.match}>
+            <Text variant="headline" numberOfLines={1} style={styles.unseen}>
+              {/* A space at the end of a text has no width. */}
+              {text.replace(/ /g, '\u00a0')}
+            </Text>
+          </View>
+        ))}
+      </View>
+      <Text
+        variant="headline"
+        color={color}
+        numberOfLines={numberOfLines}
+        onTextLayout={
+          query ? ({ nativeEvent: { lines } }) => setEnd(lines.length > 1 ? lines[0].text.length : Infinity) : undefined
+        }
+      >
+        {children}
       </Text>
-    ) : (
-      text
-    )
+    </View>
   );
 }
 
@@ -285,7 +310,9 @@ const useStyles = createStyles((colors) => ({
   pressed: { backgroundColor: colors.cellPressed },
   main: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, paddingRight: INSET },
   texts: { flex: 1, gap: 1 },
-  match: { backgroundColor: colors.track },
+  marks: { ...StyleSheet.absoluteFill, bottom: undefined, flexDirection: 'row', overflow: 'visible' },
+  match: { marginHorizontal: -2, paddingHorizontal: 2, borderRadius: 4, backgroundColor: colors.match },
+  unseen: { opacity: 0 },
   expanded: { transform: [{ rotate: '180deg' }] },
   value: { maxWidth: '50%', textAlign: 'right' },
   actions: { flexDirection: 'row' },

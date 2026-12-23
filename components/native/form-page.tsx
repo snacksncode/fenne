@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { PageButton } from '@/components/native/page';
+import { KeyboardBack } from '@/components/native/fade';
 import { INSET } from '@/components/native/section';
 import { SheetHeader } from '@/components/native/sheet-header';
 import { MessageBar } from '@/components/ui/message-bar';
@@ -36,6 +37,7 @@ export function FormPage({ title, save, toolbar, children }: Props) {
       >
         {children}
       </KeyboardAwareScrollView>
+      <KeyboardBack />
       <View pointerEvents="box-none" style={[styles.floating, { paddingBottom: insets.bottom + 8 }]}>
         <MessageBar />
       </View>

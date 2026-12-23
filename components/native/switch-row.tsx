@@ -24,10 +24,10 @@ function Switch({ isOn }: { isOn: boolean }) {
   const colors = useColors();
   const progress = useCheckProgress(isOn);
   const track = useAnimatedStyle(() => ({
-    backgroundColor: interpolateColor(progress.get(), [0, 1], [colors.track, colors.labelMuted]),
+    backgroundColor: interpolateColor(progress.get(), [0, 1], [colors.track, colors.trackOn]),
   }));
   const knob = useAnimatedStyle(() => ({
-    backgroundColor: interpolateColor(progress.get(), [0, 1], [colors.knob, colors.page]),
+    backgroundColor: interpolateColor(progress.get(), [0, 1], [colors.knob, colors.knobOn]),
     transform: [{ translateX: progress.get() * TRAVEL }],
   }));
   return (

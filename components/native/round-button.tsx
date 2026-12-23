@@ -2,7 +2,6 @@ import { ActivityIndicator, View } from 'react-native';
 import { SystemIcon, type IconName } from '@/components/native/system-icon';
 import { Touch } from '@/components/native/touch';
 import { Glass } from '@/components/ui/glass';
-import { BAR_HEIGHT } from '@/constants/design';
 import { createStyles, useColors } from '@/hooks/use-styles';
 import { haptics } from '@/lib/haptics';
 
@@ -25,11 +24,7 @@ export function RoundButton({ symbol, label, isMain, isBusy, isDisabled, size = 
   const content = isBusy ? (
     <ActivityIndicator color={isMain ? colors.onPrimary : colors.label} />
   ) : (
-    <SystemIcon
-      of={symbol}
-      size={size === BAR_HEIGHT ? 24 : 21}
-      color={isMain ? (isDisabled ? 'labelMuted' : 'onPrimary') : 'label'}
-    />
+    <SystemIcon of={symbol} isFixed size={22} color={isMain ? (isDisabled ? 'onPrimaryOff' : 'onPrimary') : 'label'} />
   );
   return (
     <Touch
@@ -54,5 +49,5 @@ export function RoundButton({ symbol, label, isMain, isBusy, isDisabled, size = 
 const useStyles = createStyles((colors) => ({
   button: { alignItems: 'center', justifyContent: 'center' },
   main: { backgroundColor: colors.primary, boxShadow: '0 2px 10px #4a3e3626' },
-  muted: { backgroundColor: colors.control, boxShadow: 'none' },
+  muted: { backgroundColor: colors.primaryOff, boxShadow: 'none' },
 }));

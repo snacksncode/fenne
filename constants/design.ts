@@ -39,6 +39,7 @@ export const PHOTO = { width: 44, height: 44, borderRadius: 11 };
 /** Glass above the content. */
 export const FLOATING_MARGIN = 20;
 export const BAR_HEIGHT = 50;
+export const TAB_BAR_HEIGHT = 58;
 /** From a bar to the tabs, to the keyboard and between bars. */
 export const BAR_GAP = 8;
 

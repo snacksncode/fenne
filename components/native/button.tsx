@@ -23,7 +23,7 @@ export function Button({ title, symbol, variant = 'quiet', isLoading, isDisabled
   const styles = useStyles();
   const colors = useColors();
   const isMuted = variant === 'main' && isDisabled;
-  const color = isMuted ? 'labelMuted' : variant === 'main' ? 'onPrimary' : variant === 'chosen' ? 'onText' : 'label';
+  const color = isMuted ? 'onPrimaryOff' : variant === 'main' ? 'onPrimary' : variant === 'chosen' ? 'onText' : 'label';
   const isOff = isLoading || isDisabled;
   return (
     <Touch
@@ -35,7 +35,7 @@ export function Button({ title, symbol, variant = 'quiet', isLoading, isDisabled
         onPress();
       }}
       containerStyle={style}
-      style={[styles.button, styles[isMuted ? 'quiet' : variant]]}
+      style={[styles.button, styles[isMuted ? 'muted' : variant]]}
     >
       {variant === 'glass' && <Glass style={[StyleSheet.absoluteFill, styles.round]} />}
       {/* Not the button itself: glass inside something half transparent is not drawn. */}
@@ -61,6 +61,7 @@ const useStyles = createStyles((colors) => ({
   },
   round: { borderRadius: BAR_HEIGHT / 2 },
   main: { backgroundColor: colors.primary },
+  muted: { backgroundColor: colors.primaryOff },
   quiet: { backgroundColor: colors.control },
   glass: {},
   chosen: { backgroundColor: colors.text },

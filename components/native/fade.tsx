@@ -1,11 +1,20 @@
 import { Platform, StyleSheet, View } from 'react-native';
+import { KeyboardStickyView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { createStyles } from '@/hooks/use-styles';
 
-/** Under what floats at the bottom, so that no row can be read through it. The first thing in what floats. */
-export function Fade() {
+/**
+ * Under what floats at the bottom, so that no row can be read through it. The first thing in what floats. With `height`
+ * only that far from the bottom, for a button in the corner that hides no rows.
+ */
+export function Fade({ height }: { height?: number }) {
   const styles = useStyles();
-  return <View pointerEvents="none" style={styles.bottom} />;
+  return (
+    <View
+      pointerEvents="none"
+      style={[styles.bottom, height !== undefined && { top: undefined, height: height + BOTTOM }]}
+    />
+  );
 }
 
 /** Under the navigation bar of iOS: the page itself, instead of the fog of the system that covers whole rows. */
@@ -21,6 +30,16 @@ export function Cover({ isBarHidden }: { isBarHidden?: boolean }) {
   );
 }
 
+/** Under the keyboard, whose glass would show the rows behind it. */
+export function KeyboardBack() {
+  const styles = useStyles();
+  return (
+    <KeyboardStickyView pointerEvents="none" style={styles.keyboard}>
+      <View style={styles.back} />
+    </KeyboardStickyView>
+  );
+}
+
 /** Under anything that a list goes behind. */
 export function Edge() {
   return <View pointerEvents="none" style={useStyles().edge} />;
@@ -28,14 +47,16 @@ export function Edge() {
 
 /** To the lower edge of its buttons. */
 const BAR = 46;
-const BOTTOM = 28;
-const EDGE = 14;
+const BOTTOM = 20;
+const EDGE = 8;
 const useStyles = createStyles(({ page }) => ({
   bottom: {
     ...StyleSheet.absoluteFill,
     top: -BOTTOM,
-    experimental_backgroundImage: `linear-gradient(to bottom, ${page}00 0px, ${page} ${BOTTOM + 2}px)`,
+    experimental_backgroundImage: `linear-gradient(to bottom, ${page}00 0px, ${page} ${BOTTOM}px)`,
   },
+  keyboard: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 0 },
+  back: { height: 500, backgroundColor: page },
   cover: { position: 'absolute', top: 0, left: 0, right: 0 },
   solid: { backgroundColor: page },
   edge: { height: EDGE, experimental_backgroundImage: `linear-gradient(to bottom, ${page}, ${page}00)` },
