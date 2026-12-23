@@ -1,0 +1,56 @@
+/// <reference types="jest" />
+import { act, create, type ReactTestRenderer } from 'react-test-renderer';
+import { MessageBar, RefusedChangeBar } from '@/components/native/message-bar';
+import { ApiError } from '@/lib/errors';
+
+let mockRefused: { error: Error; thing: string | null; dismiss: () => void };
+const mockHide = jest.fn();
+let mockReconnect: () => void;
+const mockMessage = { text: 'offline', isOffline: true };
+jest.mock('react-i18next', () => ({
+  useTranslation: () => ({ t: (key: string | string[], values?: { thing: string }) => [key, values?.thing ?? []].flat(2).slice(0, values ? 2 : 1).join(' ') }),
+}));
+jest.mock('react-native-reanimated', () => ({
+  __esModule: true,
+  default: { View: 'View' },
+  FadeInDown: { duration: () => undefined },
+  FadeOutDown: { duration: () => undefined },
+}));
+jest.mock('@/components/native/text', () => ({ Text: 'Text' }));
+jest.mock('@/hooks/use-reconnect', () => ({ useReconnect: (callback: () => void) => { mockReconnect = callback; } }));
+jest.mock('@/lib/changes', () => ({ useFailedChange: () => mockRefused }));
+jest.mock('@/lib/haptics', () => ({ haptics: { refuse: jest.fn(), tap: jest.fn() } }));
+jest.mock('@/lib/message', () => ({ useMessage: () => mockMessage, hideMessage: () => mockHide() }));
+
+let app: ReactTestRenderer;
+const draw = (element: React.ReactElement) => act(() => { app = create(element); });
+const text = () => app.root.findAllByType('Text' as never)[0].props.children;
+const refuse = (thing: string | null) => {
+  mockRefused = { error: new ApiError(500, {}), thing, dismiss: jest.fn() };
+  draw(<RefusedChangeBar />);
+};
+afterEach(() => {
+  act(() => app.unmount());
+  jest.useRealTimers();
+});
+
+it('names what was not saved, when the phone knew it', () => {
+  refuse('masło');
+  expect(text()).toBe('change_refused_named masło errors:server');
+});
+
+it('says only that a change was not saved when the thing has no name', () => {
+  refuse(null);
+  expect(text()).toBe('change_refused errors:server');
+});
+
+it('stays long enough to be read, also when the connection is back at once', () => {
+  jest.useFakeTimers();
+  draw(<MessageBar />);
+  jest.advanceTimersByTime(1000);
+  mockReconnect();
+  expect(mockHide).not.toHaveBeenCalled();
+  jest.advanceTimersByTime(4000);
+  mockReconnect();
+  expect(mockHide).toHaveBeenCalledTimes(1);
+});

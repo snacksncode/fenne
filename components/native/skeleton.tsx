@@ -70,7 +70,7 @@ function Bar({ variant, width }: { variant: 'headline' | 'subheadline' | 'footno
   const styles = useStyles();
   return (
     <View style={[styles.bar, { width }]}>
-      <Text variant={variant} style={styles.unseen}>
+      <Text variant={variant} numberOfLines={1} style={styles.unseen}>
         {' '}
       </Text>
       <View style={[styles.fill, styles.ink]} />

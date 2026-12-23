@@ -146,9 +146,9 @@ export function AmountDial({
               keyboardType="decimal-pad"
               selectionColor={colors.primary}
               maxFontSizeMultiplier={1.5}
-              style={[styles.number, (typed ?? text).length > 6 && styles.long, isUnknown && styles.empty]}
+              style={[styles.number, (typed ?? text).length > 6 && styles.long, (typed ?? text).length > 9 && styles.longest, isUnknown && styles.empty]}
             />
-            <Text variant="body" color="labelMuted" maxFontSizeMultiplier={1.6} style={styles.unit}>
+            <Text variant="body" color="labelMuted" numberOfLines={isUnknown ? 2 : 1} maxFontSizeMultiplier={1.6} style={styles.unit}>
               {isUnknown ? t('write_amount') : unit}
             </Text>
           </Pressable>
@@ -228,6 +228,7 @@ const useStyles = createStyles((colors) => ({
   number: { ...inField(type.amount), minWidth: 28, flexShrink: 1, padding: 0, textAlign: 'right', color: colors.label },
   // Still whole between the buttons.
   long: { fontSize: type.title.fontSize },
+  longest: { fontSize: type.title2.fontSize },
   // Empty, over the words, to be touched and found by the screen reader.
   empty: { ...StyleSheet.absoluteFill },
   detail: { textAlign: 'center' },

@@ -46,7 +46,7 @@ export function RefusedChangeBar() {
   }, [isRefused]);
 
   if (!refused) return null;
-  const what = refused.thing ? t('change_refused_named', { name: refused.thing }) : t('change_refused');
+  const what = refused.thing ? t('change_refused_named', { thing: refused.thing }) : t('change_refused');
   const text = `${what} ${errorMessage(refused.error, t)}`;
   return <Bar text={text} action={{ label: t('ok'), onPress: refused.dismiss }} />;
 }
