@@ -1,4 +1,3 @@
-import { FlashList } from '@shopify/flash-list';
 import { useIsFocused, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -6,11 +5,13 @@ import { ScrollView, View } from 'react-native';
 import { NotificationQuestion } from '@/components/account/notification-question';
 import { arrange } from '@/components/list/arrange';
 import { ItemRow } from '@/components/list/item-row';
+import { useListVisit } from '@/components/list/list-top';
 import { PackQuestion } from '@/components/list/pack-question';
 import { useAddSearch } from '@/components/list/use-add-search';
 import { Button } from '@/components/native/button';
 import { Page } from '@/components/native/page';
 import { Placed, SectionHeader } from '@/components/native/section';
+import { SteadyList } from '@/components/native/steady-list';
 import { Empty, Pending } from '@/components/native/states';
 import { useCheck, useClearBought, useList, useListSeen, useUncheck, type ListItemDTO } from '@/data/list';
 import { findRow, nameOf } from '@/data/list-rows';
@@ -51,6 +52,7 @@ export default function ListScreen() {
     const boughtId = await present('list-item', { data: { id: row.id, name: nameOf(row) } });
     if (boughtId) setAskedId(boughtId);
   };
+  const visit = useListVisit();
   const search = useAddSearch();
   const clearBought = { label: t('list:clear_bought'), onPress: () => clear.mutate(undefined, { onError: (error) => showError(error, t) }) };
   const bought = rows.filter(({ checked_at }) => checked_at).length;
@@ -64,15 +66,17 @@ export default function ListScreen() {
       add={{ label: t('list:add') }}
       question={asked?.checked_at && asked.ask_pack ? <PackQuestion row={asked} /> : <NotificationQuestion />}
     >
-      {(scroll) =>
+      {(scroll, top) =>
         // Without the catalogue nobody knows the names of aisles.
         !list.data || !aisles.length ? (
           <ScrollView {...scroll}>
             <Pending query={list.data ? catalog : list} />
           </ScrollView>
         ) : (
-          <FlashList
-            {...scroll}
+          <SteadyList
+            scroll={scroll}
+            top={top}
+            resetKey={visit}
             data={entries}
             keyExtractor={(entry) => (entry.type === 'aisle' ? entry.aisle.id : entry.row.id)}
             getItemType={({ type }) => type}

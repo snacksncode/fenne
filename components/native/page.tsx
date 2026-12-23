@@ -103,8 +103,8 @@ type Props = BarProps & {
   question?: ReactNode;
   /** One or two buttons at the bottom, next to each other, the main one last. */
   footer?: ReactNode;
-  /** Sections, or a function with a long list. */
-  children: ReactNode | ((scroll: PageScroll) => ReactNode);
+  /** Sections, or a function with a long list. `top` is the offset of its very top. */
+  children: ReactNode | ((scroll: PageScroll, top: number) => ReactNode);
 };
 
 /** Every screen. */
@@ -205,7 +205,7 @@ export function Page({
       {/* The list has to stay the first one here, so that the system finds it. */}
       <LinesContext value={lines}>
         {typeof children === 'function' ? (
-          children(scroll)
+          children(scroll, top)
         ) : (
           <ScrollView {...scroll}>
             {hasLargeTitle && <PageTitle>{title}</PageTitle>}

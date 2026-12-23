@@ -1,13 +1,14 @@
-import { FlashList } from '@shopify/flash-list';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet } from 'react-native';
 import { sortBy } from 'remeda';
 import { arrange } from '@/components/list/arrange';
+import { showListFromTop } from '@/components/list/list-top';
 import { Button } from '@/components/native/button';
 import { Page, PageTitle } from '@/components/native/page';
 import { Placed, SectionHeader } from '@/components/native/section';
+import { SteadyList } from '@/components/native/steady-list';
 import { Empty, Pending } from '@/components/native/states';
 import { BuyRow } from '@/components/shopping/buy-row';
 import { asListRow } from '@/components/shopping/as-list-row';
@@ -44,6 +45,7 @@ export function BuyPage({ shopping, isFirst = false }: Props) {
     hideMessage();
     try {
       await save.mutateAsync();
+      showListFromTop();
       router.dismissTo('/groceries');
     } catch (error) {
       setSaved(null);
@@ -72,10 +74,11 @@ export function BuyPage({ shopping, isFirst = false }: Props) {
         )
       }
     >
-      {(scroll) =>
+      {(scroll, top) =>
         isReady ? (
-          <FlashList
-            {...scroll}
+          <SteadyList
+            scroll={scroll}
+            top={top}
             data={entries}
             keyExtractor={(entry) => (entry.type === 'aisle' ? entry.aisle.id : entry.row.id)}
             getItemType={({ type }) => type}
