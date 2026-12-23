@@ -29,6 +29,7 @@ export function FormPage({ title, save, toolbar, children }: Props) {
     <>
       <Stack.Screen options={{ title, headerShown: false }} />
       <SheetHeader isModal title={title} onClose={() => router.back()} save={save} />
+      <View pointerEvents="none" style={styles.top} />
       <KeyboardAwareScrollView
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="interactive"
@@ -37,6 +38,7 @@ export function FormPage({ title, save, toolbar, children }: Props) {
       >
         {children}
       </KeyboardAwareScrollView>
+      <View pointerEvents="none" style={[styles.bottom, { height: insets.bottom + BOTTOM }]} />
       <KeyboardBack />
       <View pointerEvents="box-none" style={[styles.floating, { paddingBottom: insets.bottom + 8 }]}>
         <MessageBar />
@@ -46,6 +48,23 @@ export function FormPage({ title, save, toolbar, children }: Props) {
   );
 }
 
-const useStyles = createStyles(() => ({
+const TOP = 14;
+const BOTTOM = 28;
+const useStyles = createStyles(({ page }) => ({
+  // Takes no place, and the rows go away softly under the header.
+  top: {
+    height: TOP,
+    marginBottom: -TOP,
+    zIndex: 1,
+    experimental_backgroundImage: `linear-gradient(to bottom, ${page}, ${page}00)`,
+  },
+  // Solid where round corners, also of a sheet above this one, would cut the rows.
+  bottom: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    experimental_backgroundImage: `linear-gradient(to bottom, ${page}00 0px, ${page} ${BOTTOM}px)`,
+  },
   floating: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: INSET },
 }));
