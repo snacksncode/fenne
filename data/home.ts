@@ -135,10 +135,17 @@ export const useSetStock = () => {
   return (product_id: number, correction: Correction) => change(product_id, { kind: 'set', ...correction });
 };
 
-/** "Mamy": it is there and its time starts again. */
+/** Nothing in the freezer runs out of time, so there is nothing that "Mamy" could start again. */
+export const isOnlyFrozen = (item: HomeItemDTO | undefined) => !!item && item.fresh === 0 && item.frozen !== 0;
+
+/** "Mamy": it is there and its time starts again. For the server it is about the fresh part, which it would make up. */
 export const useConfirmStock = () => {
   const change = useStockChange();
-  return (product_id: number, since?: string) => change(product_id, { kind: 'have', since });
+  const { data: items } = useHome();
+  return (product_id: number, since?: string) => {
+    if (isOnlyFrozen(items?.find(({ product }) => product.id === product_id))) return;
+    change(product_id, { kind: 'have', since });
+  };
 };
 
 const useHomeChange = <Variables>(
