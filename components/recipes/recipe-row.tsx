@@ -1,13 +1,14 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Row } from '@/components/native/row';
 import { Text } from '@/components/native/text';
 import { RecipePhoto } from '@/components/recipes/recipe-photo';
 import { useRemoveRecipe } from '@/components/recipes/use-remove-recipe';
-import { PHOTO, rowHeight, type } from '@/constants/design';
+import { PHOTO, rowHeight } from '@/constants/design';
 import type { RecipeDTO } from '@/data/recipes';
+import { useLargeText } from '@/hooks/use-large-text';
 import { useSheets } from '@/lib/sheet-context';
 
 type Props = {
@@ -60,23 +61,19 @@ export function RecipeRow({ recipe, query, letter }: Props) {
   return letter ? <View onLayout={({ nativeEvent }) => setHeight(nativeEvent.layout.height)}>{row}</View> : row;
 }
 
-/** In the line of the name, which is the first one when a long name has more. */
+/** On the baseline of the name, or of its first line when it has more. */
 function Letter({ rowHeight: height, children }: { rowHeight: number; children: string }) {
-  const { fontScale } = useWindowDimensions();
-  // Smaller than the largest names, so that there is always some air between them.
-  const lineHeight = (type.headline.lineHeight * Math.min(fontScale, NAME)) / Math.min(fontScale, LETTER);
+  const isLargeText = useLargeText();
   return (
     <View style={height > rowHeight.recipe && { height: height - 2 * PADDING }}>
-      <Text variant="date" color="labelMuted" maxFontSizeMultiplier={LETTER} style={{ lineHeight }}>
+      {/* Among large names it is as large as they are, so that it keeps to their lines. */}
+      <Text variant={isLargeText ? 'headline' : 'date'} color="labelMuted">
         {children}
       </Text>
     </View>
   );
 }
 
-/** The most that a letter and a name can grow. */
-const LETTER = 1.5;
-const NAME = 2.4;
 /** Of a row, above and below its texts. */
 const PADDING = 8;
 const styles = StyleSheet.create({

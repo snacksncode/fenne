@@ -11,7 +11,8 @@ export function useNotesStyle() {
       h2: { fontSize: 20, bold: true },
       h3: { fontSize: 17, bold: true },
       a: { color: tint, textDecorationLine: 'underline' },
-      ol: { markerColor: labelMuted, gapWidth: 10 },
+      // The number stands in the middle of its place, so half of it goes into the gap.
+      ol: { markerColor: labelMuted, gapWidth: 17 },
       ul: { bulletColor: labelMuted, gapWidth: 10 },
     },
   } as const;

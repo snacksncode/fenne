@@ -27,7 +27,10 @@ export function PlanSheet({ data: { recipe } }: SheetProps<'recipe-plan'>) {
   const { add } = useMealChanges();
   const { data: meals = [] } = useMeals(today, shiftMonth(today, 3));
   const [category, setCategory] = useState(recipe.meal_types[0] ?? 'lunch');
-  const [weeks, setWeeks] = useState(1);
+  const isLargeText = useLargeText();
+  // In the largest text a week would not leave room for the way to the next days.
+  const first = isLargeText ? 5 : 7;
+  const [weeks, setWeeks] = useState(0);
   const [chosen, setChosen] = useState<string | null>(null);
 
   const plan = async (date: string) => {
@@ -49,7 +52,7 @@ export function PlanSheet({ data: { recipe } }: SheetProps<'recipe-plan'>) {
         />
       </View>
       <Section>
-        {getNextDays(today, weeks * 7).map((day) => (
+        {getNextDays(today, first + weeks * 7).map((day) => (
           <Day
             key={day}
             date={day}
@@ -59,7 +62,7 @@ export function PlanSheet({ data: { recipe } }: SheetProps<'recipe-plan'>) {
             onPress={() => void plan(day)}
           />
         ))}
-        {weeks < 8 && <Row name={t('later_days')} start="date" onPress={() => setWeeks(weeks + 1)} />}
+        {weeks < 7 && <Row name={t('later_days')} start="date" onPress={() => setWeeks(weeks + 1)} />}
       </Section>
     </Sheet>
   );
@@ -91,13 +94,11 @@ function Day({ date, planned, isChosen, onPress }: DayProps) {
           color="labelMuted"
           numberOfLines={isLargeText ? undefined : 1}
           maxFontSizeMultiplier={2}
-          style={[styles.dishes, styles.low]}
+          style={styles.dishes}
         >
           {planned.join(', ')}
         </Text>
-        <View style={styles.low}>
-          <SystemIcon of={isChosen ? 'check' : 'add'} color="labelMuted" />
-        </View>
+        <SystemIcon of={isChosen ? 'check' : 'add'} color="labelMuted" />
       </Pressable>
     </RowFrame>
   );
@@ -114,6 +115,4 @@ const useStyles = createStyles((colors) => ({
   pressed: { backgroundColor: colors.cellPressed },
   date: { width: axis.date - MARGIN },
   dishes: { flex: 1, paddingRight: 12 },
-  // In one line with the number of the day, below its name.
-  low: { paddingTop: 17 },
 }));

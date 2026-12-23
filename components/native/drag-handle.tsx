@@ -1,5 +1,5 @@
 import { useCallback, useEffect, type ReactNode } from 'react';
-import { View } from 'react-native';
+import { useColorScheme, View } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 import { useAnimatedRef } from 'react-native-reanimated';
 import { useCustomHandleContext, useIsInPortalOutlet, useItemContext } from 'react-native-sortables';
@@ -20,6 +20,7 @@ type Props = {
 /** What a row is dragged by, at its right end. Goes next to a `Row` whose `trailing` is `handleSpace`, in a `Sortable.Grid` with `customHandle`. */
 export function DragHandle({ label, value, moves, onMoveUp, onMoveDown }: Props) {
   const styles = useStyles();
+  const isDark = useColorScheme() === 'dark';
   return (
     <Handle>
       <View
@@ -34,7 +35,7 @@ export function DragHandle({ label, value, moves, onMoveUp, onMoveDown }: Props)
         onAccessibilityAction={({ nativeEvent }) =>
           (nativeEvent.actionName === 'increment' ? onMoveDown : onMoveUp)?.()
         }
-        style={styles.handle}
+        style={[styles.handle, isDark && styles.onDark]}
       >
         <SystemIcon of="drag" size={18} color="labelFaint" />
       </View>
@@ -71,4 +72,5 @@ function Handle({ children }: { children: ReactNode }) {
 const useStyles = createStyles(() => ({
   place: { position: 'absolute', top: 0, bottom: 0, right: 0, width: HANDLE + 2 * INSET },
   handle: { flex: 1, alignItems: 'center', justifyContent: 'center', opacity: 0.6 },
+  onDark: { opacity: 0.88 },
 }));

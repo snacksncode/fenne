@@ -27,7 +27,7 @@ export function PhotoGlass({ symbol, size }: { symbol: IconName; size: number })
   const styles = useStyles();
   const { glass } = useColors();
   const shape = [styles.round, { width: size, height: size, borderRadius: size / 2 }];
-  const icon = <SystemIcon of={symbol} size={21} />;
+  const icon = <SystemIcon isFixed of={symbol} size={21} />;
   if (!useGlass()) return <View style={[shape, styles.solid]}>{icon}</View>;
   return (
     <GlassView style={shape}>
