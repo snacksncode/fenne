@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { ScrollView } from 'react-native';
 import { useDayTitle } from '@/components/menu/use-day-title';
 import { SystemIcon } from '@/components/native/system-icon';
 import { Text } from '@/components/native/text';
@@ -31,10 +31,17 @@ export function MealPlace({ date, category, onMove, onCategoryChange }: Props) {
     if (next && next !== category) onCategoryChange(next);
   };
   return (
-    <View style={styles.place}>
+    // In one line also in the largest text. A touch does not wait for the keyboard to hide.
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      alwaysBounceHorizontal={false}
+      keyboardShouldPersistTaps="handled"
+      contentContainerStyle={styles.place}
+    >
       <Part label={t('day')} value={dayTitle(date)} onPress={onMove} />
       <Part label={t('category')} value={t(`categories.${category}`)} onPress={() => void chooseCategory()} />
-    </View>
+    </ScrollView>
   );
 }
 
@@ -56,7 +63,7 @@ function Part({ label, value, onPress }: { label: string; value: string; onPress
 }
 
 const useStyles = createStyles((colors) => ({
-  place: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingTop: 16, paddingHorizontal: MARGIN },
+  place: { gap: 8, paddingTop: 16, paddingHorizontal: MARGIN },
   part: {
     minHeight: 44,
     flexDirection: 'row',
