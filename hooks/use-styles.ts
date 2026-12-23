@@ -2,12 +2,13 @@ import { createContext, useContext } from 'react';
 import { StyleSheet, useColorScheme, type TextStyle, type ViewStyle } from 'react-native';
 import { palettes, type Colors } from '@/constants/colors';
 
-/** Set by `Sheet` and by a card, so that the same components also look right inside it. */
-export const SurfaceContext = createContext<'screen' | 'sheet' | 'card'>('screen');
+type Surface = 'screen' | 'sheet' | 'card';
+/** Set by `Sheet`, by the modal screens and by a card, so that the same components also look right inside it. */
+export const SurfaceContext = createContext<Surface>('screen');
 
-export function useColors(): Colors {
+export function useColors(other?: Surface): Colors {
   const surface = useContext(SurfaceContext);
-  return palettes[useColorScheme() === 'dark' ? 'dark' : 'light'][surface];
+  return palettes[useColorScheme() === 'dark' ? 'dark' : 'light'][other ?? surface];
 }
 
 const allColors = Object.values(palettes).flatMap((palette) => Object.values(palette));
