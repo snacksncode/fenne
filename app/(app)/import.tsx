@@ -1,10 +1,13 @@
-import { useRouter } from 'expo-router';
+import { Stack, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TextInput, View } from 'react-native';
+import { useKeyboardState } from 'react-native-keyboard-controller';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/components/native/button';
-import { FormPage } from '@/components/native/form-page';
+import { SheetHeader } from '@/components/native/sheet-header';
 import { Text } from '@/components/native/text';
+import { Touch } from '@/components/native/touch';
 import { CARD_RADIUS, MARGIN, type } from '@/constants/design';
 import { useImportRecipe, type ImportedRecipeDTO } from '@/data/recipes';
 import { createStyles, useColors } from '@/hooks/use-styles';
@@ -19,6 +22,8 @@ export default function ImportRecipeScreen() {
   const styles = useStyles();
   const colors = useColors();
   const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const keyboardHeight = useKeyboardState((state) => state.height);
   const { save } = useRecipeDraft();
   const { mutate, isPending, data, error, reset } = useImportRecipe();
   const [text, setText] = useState('');
@@ -39,8 +44,10 @@ export default function ImportRecipeScreen() {
 
   const refused = error ? errorMessage(error, t) : data?.problem && t(`import_problem.${data.problem}`);
   return (
-    <FormPage title={t('import')}>
-      <View style={styles.content}>
+    <>
+      <Stack.Screen options={{ title: t('import'), headerShown: false }} />
+      <SheetHeader isModal title={t('import')} onClose={() => router.back()} />
+      <View style={[styles.content, { paddingBottom: Math.max(keyboardHeight, insets.bottom) + 16 }]}>
         <View style={styles.field}>
           <TextInput
             accessibilityLabel={t('import_example')}
@@ -54,6 +61,7 @@ export default function ImportRecipeScreen() {
             }}
             editable={!isPending}
             multiline
+            maxFontSizeMultiplier={2}
             maxLength={MAX_IMPORT}
             autoFocus
             autoCapitalize="none"
@@ -64,29 +72,58 @@ export default function ImportRecipeScreen() {
           />
         </View>
         {refused && (
-          <Text variant="subheadline" color="destructive" accessibilityLiveRegion="assertive">
+          <Text variant="subheadline" color="destructive" accessibilityLiveRegion="assertive" maxFontSizeMultiplier={2}>
             {refused}
           </Text>
         )}
-        {!!text.trim() && <Button title={t('import_read')} variant="main" isLoading={isPending} onPress={start} />}
+        <Button
+          title={t('import_read')}
+          variant="main"
+          isLoading={isPending}
+          isDisabled={!text.trim()}
+          onPress={start}
+        />
         {/* The link stays in the recipe also when there is nothing to read behind it. */}
-        {data?.problem && data.source_url && <Button title={t('import_by_hand')} onPress={() => open(data)} />}
+        {data?.problem && data.source_url && (
+          <Touch
+            onPress={() => {
+              haptics.tap();
+              open(data);
+            }}
+            style={styles.byHand}
+          >
+            <Text variant="headline" color="tint" maxFontSizeMultiplier={2} style={styles.centered}>
+              {t('import_by_hand')}
+            </Text>
+          </Touch>
+        )}
       </View>
-    </FormPage>
+    </>
   );
 }
 
 const { lineHeight: _, ...font } = type.body;
 const useStyles = createStyles((colors) => ({
-  content: { gap: 12, paddingTop: 16, paddingHorizontal: MARGIN },
-  // A long recipe scrolls inside, so that the button stays above the keyboard.
+  content: { flex: 1, gap: 12, paddingTop: 16, paddingHorizontal: MARGIN },
+  // Grows with a long recipe, but only as far as the button still stays above the keyboard.
   field: {
-    height: 180,
+    flexShrink: 1,
+    minHeight: 120,
     paddingVertical: 14,
     paddingHorizontal: 16,
     borderRadius: CARD_RADIUS,
     borderCurve: 'continuous',
     backgroundColor: colors.control,
   },
-  input: { ...font, flex: 1, paddingTop: 0, paddingBottom: 0, textAlignVertical: 'top', color: colors.label },
+  input: {
+    ...font,
+    flexShrink: 1,
+    minHeight: 92,
+    paddingTop: 0,
+    paddingBottom: 0,
+    textAlignVertical: 'top',
+    color: colors.label,
+  },
+  byHand: { minHeight: 44, justifyContent: 'center' },
+  centered: { textAlign: 'center' },
 }));

@@ -85,9 +85,9 @@ export default {
   import_by_hand: 'Write the recipe by hand',
   import_problem: {
     invalid_url: 'This link does not lead to a page with a recipe.',
-    unreachable: 'This page cannot be opened. You can paste the recipe itself.',
-    too_large: 'This page is too large. You can paste the recipe itself.',
-    no_recipe: 'There is no recipe to read on this page. You can paste it here.',
+    unreachable: 'This page cannot be opened, so paste the recipe itself.',
+    too_large: 'This page is too large, so paste the recipe itself.',
+    no_recipe: 'There is no recipe on this page, so paste it here.',
     unavailable: 'This cannot be read.',
   },
   uncertain: 'To check: {{name}}',

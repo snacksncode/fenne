@@ -85,9 +85,9 @@ export default {
   import_by_hand: 'Wpisz przepis ręcznie',
   import_problem: {
     invalid_url: 'Ten link nie prowadzi do strony z przepisem.',
-    unreachable: 'Tej strony nie da się otworzyć. Możesz wkleić sam przepis.',
-    too_large: 'Ta strona jest za duża. Możesz wkleić sam przepis.',
-    no_recipe: 'Na tej stronie nie widać przepisu. Możesz wkleić go tutaj.',
+    unreachable: 'Tej strony nie da się otworzyć, wklej sam przepis.',
+    too_large: 'Ta strona jest za duża, wklej sam przepis.',
+    no_recipe: 'Na tej stronie nie widać przepisu, wklej go tutaj.',
     unavailable: 'Tego nie da się odczytać.',
   },
   uncertain: 'Do sprawdzenia: {{name}}',
