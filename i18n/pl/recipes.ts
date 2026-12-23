@@ -4,7 +4,6 @@ export default {
   edit: 'Edycja przepisu',
   import: 'Import przepisu',
   cook: 'Gotowanie',
-  idea: 'pomysł',
 
   search: 'Szukaj przepisu',
   create: 'Dodaj „{{name}}”',
@@ -19,7 +18,6 @@ export default {
   to_menu: 'Do Menu',
   change_in_menu: 'Zmień w Menu',
   later_days: 'Kolejne dni',
-  meal: 'Posiłek',
   delete: 'Usuń przepis',
   deleted: 'Usunięto „{{name}}”',
   gone: 'Tego przepisu już nie ma',
@@ -71,8 +69,6 @@ export default {
   suggest: 'Podpowiadaj w Menu',
 
   cook_start: 'Gotuj',
-  step: 'Krok {{number}} z {{count}}',
-  step_back: 'Wstecz',
   step_next: 'Dalej',
   timer_start: 'Włącz',
   timer_stop: 'Zatrzymaj',

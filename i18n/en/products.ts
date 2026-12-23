@@ -13,7 +13,6 @@ export default {
   name: 'Name',
   aisle: 'Aisle',
   pack: 'One pack',
-  unknown: 'not sure',
   ask_pack: 'Ask about the pack after buying',
 
   pieces: 'pieces',

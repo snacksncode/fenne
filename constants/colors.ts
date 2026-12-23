@@ -4,12 +4,9 @@ const light = {
   /** Buttons, fields and a pressed row. */
   fill: '#f6e8cf',
   text: '#4a3e36',
-  textMuted: '#7a6452',
   /** On `text` used as a background, e.g. a selected chip. */
   onText: '#fef7ea',
   line: '#eedbb9',
-  /** Empty circles and secondary icons. */
-  outline: '#a08a76',
   track: '#ecd7b2',
   /** Only the main action. Its text is never white. */
   primary: '#f48c42',
@@ -17,26 +14,14 @@ const light = {
   /** The main button when there is nothing to do yet. */
   primaryOff: '#fbd2af',
   onPrimaryOff: '#6a5040',
-  /** Links and words that need attention. */
-  accent: '#9a430a',
-  /** Small marks, e.g. dots in the calendar. */
-  mark: '#c65f1f',
-  success: '#2f6233',
-  successFill: '#e1ecd2',
-  switchOn: '#3f7d43',
-  danger: '#a32a2a',
   /** What stands in for glass. */
   bar: '#f6e8cf',
-  sheet: '#fff9ef',
-  /** Something set apart inside a sheet. */
-  card: '#fffdf8',
   message: '#4a3e36',
   onMessage: '#fef7ea',
   messageAction: '#ffb27a',
   /** A quiet round button on any background. */
   overlay: '#493d3414',
 
-  // Below: `components/native`. Above, what is left of the older screens, except for `primary`.
   /** Every screen. */
   page: '#fef7ea',
   /** A row. The same as the page, apart from a card in a sheet. */
@@ -83,24 +68,14 @@ const dark: Colors = {
   background: '#2b1f17',
   fill: '#413126',
   text: '#f7ecd9',
-  textMuted: '#c9b39d',
   onText: '#2b1f17',
   line: '#4a392d',
-  outline: '#a08a76',
   track: '#4a392d',
   primary: '#f48c42',
   onPrimary: '#2a1a10',
   primaryOff: '#714526',
   onPrimaryOff: '#f0dcc3',
-  accent: '#ffab6e',
-  mark: '#d9713a',
-  success: '#b9dba7',
-  successFill: '#36452c',
-  switchOn: '#6fae66',
-  danger: '#ffb0a3',
   bar: '#3f3025',
-  sheet: '#33261d',
-  card: '#2b1f17',
   message: '#f8ecd9',
   onMessage: '#2b1f17',
   messageAction: '#9a430a',
@@ -131,7 +106,6 @@ const dark: Colors = {
   uncertain: '#f9954d2e',
 };
 
-/** The first three of a sheet and of a card are for V1. */
 const lightRaised = { ...light, fill: '#f3e2c4', line: '#e6d2ae', track: '#e6cfa6' };
 const darkRaised = { ...dark, fill: '#4d3c30', line: '#524033', track: '#524033' };
 

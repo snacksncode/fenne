@@ -4,7 +4,6 @@ export default {
   edit: 'Edit recipe',
   import: 'Import recipe',
   cook: 'Cooking',
-  idea: 'idea',
 
   search: 'Search recipes',
   create: 'Add “{{name}}”',
@@ -19,7 +18,6 @@ export default {
   to_menu: 'Add to Menu',
   change_in_menu: 'Change in Menu',
   later_days: 'More days',
-  meal: 'Meal',
   delete: 'Delete recipe',
   deleted: 'Deleted “{{name}}”',
   gone: 'This recipe is gone',
@@ -71,8 +69,6 @@ export default {
   suggest: 'Suggest in the Menu',
 
   cook_start: 'Cook',
-  step: 'Step {{number}} of {{count}}',
-  step_back: 'Back',
   step_next: 'Next',
   timer_start: 'Start',
   timer_stop: 'Stop',

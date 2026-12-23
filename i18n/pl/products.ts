@@ -13,7 +13,6 @@ export default {
   name: 'Nazwa',
   aisle: 'Dział',
   pack: 'Jedno opakowanie',
-  unknown: 'nie wiem',
   ask_pack: 'Pytaj o opakowanie po zakupie',
 
   pieces: 'sztuk',
