@@ -14,7 +14,7 @@ export function UsedIn({ productId }: { productId: number }) {
   const recipes = useRecipes();
   const isHeld = useDelayed(!recipes.data);
   if (!recipes.data || isHeld) {
-    return <Pending query={recipes} what={t('recipes_not_loaded')} skeleton={<SkeletonRows count={3} />} />;
+    return <Pending isSmall query={recipes} what={t('recipes_not_loaded')} skeleton={<SkeletonRows count={3} />} />;
   }
 
   const used = recipes.data.filter(({ ingredients }) => ingredients.some(({ product }) => product.id === productId));

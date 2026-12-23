@@ -67,7 +67,7 @@ export default function ProductScreen() {
           {home.data && !isHomeHeld ? (
             <Stock product={{ name, aisle, ...rest }} item={item} />
           ) : (
-            <Pending query={home} what={t('stock_not_loaded')} skeleton={<StockSkeleton />} />
+            <Pending isSmall query={home} what={t('stock_not_loaded')} skeleton={<StockSkeleton />} />
           )}
           {home.data && <WaitingMeals productId={id} item={item} />}
           {further}

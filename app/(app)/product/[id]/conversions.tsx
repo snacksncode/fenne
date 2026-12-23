@@ -46,7 +46,7 @@ function Conversions({ product }: { product: ProductDTO }) {
         {!conversions.length && !isMissing && <Row name={t('no_conversions')} isMuted />}
       </Section>
       {(isMissing || isHeld) && (
-        <Pending query={catalog} what={t('conversions_not_loaded')} skeleton={<SkeletonRows count={3} hasValue />} />
+        <Pending isSmall query={catalog} what={t('conversions_not_loaded')} skeleton={<SkeletonRows count={3} hasValue />} />
       )}
       <Section>
         <Row name={t('conversion_new')} tone="tint" onPress={() => void present('product-conversion', { data: { product } })} />

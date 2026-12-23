@@ -63,13 +63,15 @@ type PendingProps = {
   what?: string;
   /** Rows as in what is being fetched. */
   skeleton?: ReactNode;
+  /** For one part of a screen, while the rest works. */
+  isSmall?: boolean;
 };
 
 /**
  * For a query without data, in the place of that data only. It waits before showing the skeleton. A screen that also
  * wants it to stay long enough not to blink keeps it for as long as its own `useDelayed(!query.data)`.
  */
-export function Pending({ query, what, skeleton }: PendingProps) {
+export function Pending({ query, what, skeleton, isSmall }: PendingProps) {
   const { t } = useTranslation('common');
   const styles = useStyles();
   // The query forgets its error as soon as it tries again, but until that ends the person still sees what has failed.
@@ -79,7 +81,11 @@ export function Pending({ query, what, skeleton }: PendingProps) {
   const failure = query.error ?? (query.errorUpdateCount === 0 ? null : last) ?? (isPaused ? NO_CONNECTION : null);
   const isLate = useDelayed(!failure);
 
-  if (failure) return <Failed error={failure} what={what ?? t('not_loaded')} onRetry={() => query.refetch()} />;
+  if (failure) {
+    return (
+      <Failed isSmall={isSmall} error={failure} what={what ?? t('not_loaded')} onRetry={() => query.refetch()} />
+    );
+  }
   if (!isLate) return null;
   return (
     skeleton ?? (

@@ -21,7 +21,7 @@ export function WaitingMeals({ productId, item }: { productId: number; item: Hom
     recipes.some(({ id, ingredients }) => id === recipeId && ingredients.some(({ product }) => product.id === productId));
   const meals = item?.meals ?? (planned.data ?? []).filter(({ recipe_id }) => isUsedIn(recipe_id));
   // While it is being fetched nothing moves, because perhaps there are no meals at all.
-  if (!item && !planned.data) return <Pending query={planned} what={t('meals_not_loaded')} skeleton={<></>} />;
+  if (!item && !planned.data) return <Pending isSmall query={planned} what={t('meals_not_loaded')} skeleton={<></>} />;
   return (
     <MealSection meals={meals} onOpen={(id) => router.push({ pathname: '/recipe/[id]', params: { id } })} />
   );

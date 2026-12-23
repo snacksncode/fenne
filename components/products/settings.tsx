@@ -125,7 +125,7 @@ export function ProductSettings({ product }: { product: ProductDTO }) {
           onPress={() => router.push({ pathname: '/product/[id]/conversions', params: { id } })}
         />
       </Section>
-      {!catalog.data && <Pending query={catalog} what={t('aisles_not_loaded')} skeleton={<></>} />}
+      {!catalog.data && <Pending isSmall query={catalog} what={t('aisles_not_loaded')} skeleton={<></>} />}
       <Section>
         {unit !== 'szt.' && !pack_size && (
           <SwitchRow name={t('ask_pack')} value={shown.ask_pack} onChange={(ask_pack) => change(t('ask_pack'), { ask_pack })} />
