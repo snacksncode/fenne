@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { Button } from '@/components/native/button';
 import { Text } from '@/components/native/text';
 import { Glass } from '@/components/ui/glass';
-import { createStyles } from '@/hooks/use-styles';
+import { createStyles, SurfaceContext } from '@/hooks/use-styles';
 
 type Props = { children: ReactNode; answers: { label: string; onPress: () => void }[] };
 
@@ -15,11 +15,14 @@ export function Question({ children, answers }: Props) {
       <Text variant="headline" accessibilityLiveRegion="polite">
         {children}
       </Text>
-      <View style={styles.answers}>
-        {answers.map(({ label, onPress }) => (
-          <Button key={label} variant="quiet" title={label} onPress={onPress} style={styles.answer} />
-        ))}
-      </View>
+      {/* On dark glass the buttons of a page could not be told from it. */}
+      <SurfaceContext value="card">
+        <View style={styles.answers}>
+          {answers.map(({ label, onPress }) => (
+            <Button key={label} variant="quiet" title={label} onPress={onPress} style={styles.answer} />
+          ))}
+        </View>
+      </SurfaceContext>
     </Glass>
   );
 }
