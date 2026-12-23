@@ -90,7 +90,7 @@ export default function HomeScreen() {
             // The title of the screen already says it.
             filter === 'frozen' ? null : <SectionHeader aisle={section.aisle} title={section.name} />
           }
-          contentContainerStyle={[scroll.contentContainerStyle, filter === 'frozen' && { paddingTop: 12 }]}
+          contentContainerStyle={[scroll.contentContainerStyle, filter === 'frozen' && groups.length > 0 && { paddingTop: 12 }]}
           renderItem={({ item, index, section }) => (
             <Placed isFirst={index === 0} isLast={index === section.data.length - 1}>
               <StockRow item={item} part={section.part} />
@@ -100,7 +100,7 @@ export default function HomeScreen() {
             !home.data ? (
               <Pending query={home} />
             ) : filter !== 'all' ? (
-              <Empty symbol={filter === 'frozen' ? 'freeze' : 'reminder'} text={t(`none_${filter}`)} />
+              <Empty text={t(`none_${filter}`)} action={{ label: t('show_all'), onPress: () => setFilter('all') }} />
             ) : (
               <Empty text={t('empty')} />
             )

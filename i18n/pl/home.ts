@@ -5,6 +5,7 @@ export default {
   no_match: 'Nie ma tego w domu.',
   none_frozen: 'Nic nie jest zamrożone.',
   none_remind: 'O niczym nie przypominamy.',
+  show_all: 'Pokaż wszystko',
   filter_all: 'Wszystko',
   filter_frozen: 'Zamrożone',
   filter_remind: 'Przypomnij',

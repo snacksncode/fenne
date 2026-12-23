@@ -5,6 +5,7 @@ export default {
   no_match: 'You do not have it at home.',
   none_frozen: 'Nothing is frozen.',
   none_remind: 'No reminders for anything at home.',
+  show_all: 'Show everything',
   filter_all: 'Everything',
   filter_frozen: 'Frozen',
   filter_remind: 'Reminders',
