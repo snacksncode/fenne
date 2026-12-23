@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { uniqueBy } from 'remeda';
 import { Row } from '@/components/native/row';
 import { SearchPage } from '@/components/native/search-page';
 import { Section } from '@/components/native/section';
@@ -61,11 +62,16 @@ export function AddStock() {
     setSimilar(created && other ? { added: created.product, other } : null);
   };
 
-  const answer = (isMerged: boolean) => {
+  /** Both rows become the one of the product that stays. Gives the way back. */
+  const join = ({ added: written, other }: Similar, kept: ProductDTO) => {
     setSimilar(null);
-    if (!isMerged || !similar) return;
-    const { added: gone, other } = similar;
-    setAdded((others) => others.map((one) => (one.option.id === gone.id ? { ...one, option: other } : one)));
+    const isEither = ({ option }: { option: ProductOption }) => option.id === written.id || option.id === other.id;
+    const joined = uniqueBy(
+      added.map((one) => (isEither(one) ? { ...one, option: kept } : one)),
+      ({ option }) => option.id
+    );
+    setAdded(joined);
+    return () => setAdded((now) => [...now.filter((one) => !joined.includes(one)), ...added]);
   };
 
   const toFound = (option: ProductOption) => {
@@ -87,7 +93,7 @@ export function AddStock() {
       onQueryChange={setQuery}
       onSubmit={typed && !added.some(({ option }) => option.name === typed.name) ? () => void pick(typed) : undefined}
     >
-      {similar && <IsSame {...similar} onAnswer={answer} />}
+      {similar && <IsSame {...similar} onRefuse={() => setSimilar(null)} onJoin={(kept) => join(similar, kept)} />}
       <FoundProducts
         query={query}
         added={isQueried ? [] : added.map(({ option }) => toFound(option))}
@@ -99,25 +105,31 @@ export function AddStock() {
   );
 }
 
+type IsSameProps = Similar & { onRefuse: () => void; onJoin: (kept: ProductDTO) => () => void };
+
 /** After writing a name that looks like a typo of another product. */
-function IsSame({ added, other, onAnswer }: Similar & { onAnswer: (isMerged: boolean) => void }) {
+function IsSame({ added, other, onRefuse, onJoin }: IsSameProps) {
   const { t } = useTranslation(['home', 'products']);
   const attempt = useAttempt();
   const merge = useMergeProducts();
   const split = useSplitProduct();
   const combine = () =>
     attempt(async () => {
-      await merge.mutateAsync({ id: other.id, otherId: added.id });
-      onAnswer(true);
+      const kept = await merge.mutateAsync({ id: other.id, otherId: added.id });
+      const gone = kept.id === other.id ? added : other;
+      const restore = onJoin(kept);
       showMessage({
-        text: t('products:merge_done', { name: other.name }),
-        undo: () => split.mutateAsync({ id: other.id, name: added.name }),
+        text: t('products:merge_done', { name: gone.name }),
+        undo: async () => {
+          await split.mutateAsync({ id: kept.id, name: gone.name });
+          restore();
+        },
       });
     });
   return (
     <Section title={t('same', { name: added.name, other: other.name })}>
       <Row name={t('same_yes')} tone="tint" onPress={() => void combine()} />
-      <Row name={t('same_no')} tone="tint" onPress={() => onAnswer(false)} />
+      <Row name={t('same_no')} tone="tint" onPress={onRefuse} />
     </Section>
   );
 }

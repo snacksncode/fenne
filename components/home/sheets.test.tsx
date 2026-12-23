@@ -8,9 +8,14 @@ const mockSetStock = jest.fn();
 const mockConfirm = jest.fn();
 const mockAdd = jest.fn();
 const mockUndo = jest.fn();
+const mockCreate = jest.fn();
+const mockMerge = jest.fn();
+const mockSplit = jest.fn();
+const mockShowMessage = jest.fn();
+let mockProducts: object[] = [];
 const mockProduct = { id: 1, name: 'Mleko', aisle: 'nabial-i-jajka', unit: 'ml', pack_size: 1000 };
 
-jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'pl' } }) }));
+jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string, values?: { name?: string }) => [key, values?.name].filter(Boolean).join(' '), i18n: { language: 'pl' } }) }));
 jest.mock('@/data/home', () => ({
   useSetStock: () => mockSetStock,
   useConfirmStock: () => mockConfirm,
@@ -20,10 +25,10 @@ jest.mock('@/data/home', () => ({
   useHome: () => ({ data: [] }),
 }));
 jest.mock('@/data/products', () => ({
-  useCreateProduct: () => ({}),
-  useMergeProducts: () => ({}),
-  useSplitProduct: () => ({}),
-  useProducts: () => ({ data: [] }),
+  useCreateProduct: () => ({ mutateAsync: mockCreate }),
+  useMergeProducts: () => ({ mutateAsync: mockMerge }),
+  useSplitProduct: () => ({ mutateAsync: mockSplit }),
+  useProducts: () => ({ data: mockProducts }),
   useProductSearch: () => ({ options: [mockProduct], foundBy: new Map(), typed: null, isNew: false }),
 }));
 jest.mock('@/components/products/use-changes', () => ({
@@ -33,7 +38,7 @@ jest.mock('@/components/products/use-changes', () => ({
 jest.mock('@/components/home/use-stock-words', () => ({ useStockWords: () => ({ relative: (day: string) => day }) }));
 jest.mock('@/hooks/use-today', () => ({ useToday: () => '2026-12-04' }));
 jest.mock('@/hooks/use-styles', () => ({ createStyles: () => () => ({}) }));
-jest.mock('@/lib/message', () => ({ showMessage: () => {} }));
+jest.mock('@/lib/message', () => ({ showMessage: (message: object) => mockShowMessage(message) }));
 jest.mock('@/lib/sheet-context', () => ({ useSheets: () => ({}) }));
 jest.mock('@/components/products/found-products', () => ({ FoundProducts: 'FoundProducts' }));
 jest.mock('@/components/native/search-page', () => ({ SearchPage: 'SearchPage' }));
@@ -99,4 +104,26 @@ it('adds something once after a quick second tap and takes it back after a later
   await act(async () => tap());
   expect(mockUndo).toHaveBeenCalledWith({ id: 7, undone: true });
   expect(find('FoundProducts').added).toEqual([]);
+});
+
+describe('a name with a typo', () => {
+  const zucchini = { ...mockProduct, id: 7, name: 'Cukinia', unit: 'szt.', pack_size: null };
+  const typo = { ...zucchini, id: 8, name: 'cukinnia' };
+  const names = () => find('FoundProducts').added.map(({ option }: any) => option.name);
+
+  it.each([['the other one', zucchini, typo], ['the new one', typo, zucchini]])('becomes one row when %s stays', async (_, kept, gone) => {
+    mockProducts = [zucchini];
+    mockCreate.mockResolvedValue({ product: typo, similarId: 7 });
+    mockMerge.mockResolvedValue(kept);
+    mockAdd.mockResolvedValue({ id: 5 });
+    open(<AddStock />);
+    await act(async () => find('FoundProducts').onPick({ ...typo, id: null }));
+    await act(async () => screen.root.findAllByType('Row' as never)[0].props.onPress());
+    expect(names()).toEqual([kept.name]);
+    const { text, undo } = mockShowMessage.mock.calls[0][0];
+    expect(text).toBe(`products:merge_done ${gone.name}`);
+    await act(async () => undo());
+    expect(mockSplit).toHaveBeenCalledWith({ id: kept.id, name: gone.name });
+    expect(names()).toEqual(['cukinnia']);
+  });
 });

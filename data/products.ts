@@ -174,7 +174,7 @@ export const useDeleteProduct = () => useProductChange((id: number) => api.delet
 export const useRestoreProduct = () =>
   useProductChange((id: number) => api.post<ProductDTO>(`/products/${id}/restore`));
 
-/** `id` stays and takes over everything from `otherId`. */
+/** Gives the one that stays and takes over everything from the other. It can be either of them, so `id` may be gone. */
 export const useMergeProducts = () =>
   useProductChange(({ id, otherId }: { id: number; otherId: number }) =>
     api.post<ProductDTO>(`/products/${id}/merge`, { product_id: otherId })

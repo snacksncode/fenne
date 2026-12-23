@@ -5,6 +5,7 @@ import { Row } from '@/components/native/row';
 import { Section } from '@/components/native/section';
 import { SwitchRow } from '@/components/native/switch-row';
 import { useAmounts } from '@/components/products/amounts';
+import { useGoToKept } from '@/components/products/use-go-to-kept';
 import { useAttempt, useSaveProduct } from '@/components/products/use-changes';
 import {
   useDeleteProduct,
@@ -34,6 +35,7 @@ export function ProductSettings({ product }: { product: ProductDTO }) {
   const aisles = useAisles();
   const split = useSplitProduct();
   const merge = useMergeProducts();
+  const goToKept = useGoToKept();
   const remove = useDeleteProduct();
   const restore = useRestoreProduct();
   const { id, name, unit, pack_size, keep_days } = product;
@@ -65,7 +67,11 @@ export function ProductSettings({ product }: { product: ProductDTO }) {
   const separate = (other: string) =>
     attempt(async () => {
       const [, separated] = await split.mutateAsync({ id, name: other });
-      showMessage({ text: t('split_done', { name: other.trim() }), undo: () => merge.mutateAsync({ id, otherId: separated.id }) });
+      const joinAgain = async () => {
+        const kept = await merge.mutateAsync({ id, otherId: separated.id });
+        if (kept.id !== id) goToKept(kept.id, 1);
+      };
+      showMessage({ text: t('split_done', { name: other.trim() }), undo: joinAgain });
     });
   const removeProduct = () =>
     attempt(async () => {
