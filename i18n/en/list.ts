@@ -1,6 +1,6 @@
 export default {
   empty: 'Empty List',
-  empty_detail: 'Shopping from the Menu and anything you add will be here.',
+  empty_detail: 'Add something or take the shopping from the Menu.',
   all_bought: 'Everything is bought',
   all_bought_detail: 'Nothing to do until the next shopping.',
   done: 'All done',
@@ -15,7 +15,7 @@ export default {
   remove: 'Remove',
   clear_bought: 'Clear bought',
   not_cleared: 'Bought things were not cleared.',
-  products_detail: 'Everything you buy or write in a recipe will be here.',
+  products_detail: 'They come from your shopping and recipes.',
 
   part: 'Buy a part',
   pack: 'Pack',

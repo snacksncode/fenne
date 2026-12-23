@@ -1,6 +1,6 @@
 export default {
   empty: 'Pusta Lista',
-  empty_detail: 'Tu trafią zakupy z Menu i wszystko, co dopiszecie.',
+  empty_detail: 'Dopiszcie coś albo weźcie zakupy z Menu.',
   all_bought: 'Wszystko kupione',
   all_bought_detail: 'Macie spokój do następnych zakupów.',
   done: 'Zakupy zrobione',
@@ -15,7 +15,7 @@ export default {
   remove: 'Usuń',
   clear_bought: 'Wyczyść kupione',
   not_cleared: 'Nie wyczyszczono kupionych.',
-  products_detail: 'Trafi tu wszystko, co kupicie albo wpiszecie w przepisie.',
+  products_detail: 'Pojawią się po zakupach i z przepisów.',
 
   part: 'Kup część',
   pack: 'Opakowanie',
