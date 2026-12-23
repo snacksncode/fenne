@@ -81,7 +81,8 @@ export function RecipeScroll({
           headerTitle: () => <BarName name={name} offset={offset} end={nameEnd} />,
           // The system would fog the photo.
           ...(hasPhoto && { scrollEdgeEffects: { top: 'hidden' } }),
-          ...(hasButtons && { headerBackVisible: false }),
+          // Said both ways, because options that are left out stay as they were, and a photo can be lost.
+          headerBackVisible: !hasButtons,
         }}
       />
       {hasButtons && (
