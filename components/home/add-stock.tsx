@@ -24,7 +24,7 @@ type Similar = { added: ProductDTO; other: ProductDTO };
 export function AddStock() {
   const { t } = useTranslation('home');
   const [query, setQuery] = useState('');
-  const { options, typed, isNew } = useProductSearch(query);
+  const { options, foundBy, typed, isNew } = useProductSearch(query);
   const { data: products = [] } = useProducts();
   const { data: items = [] } = useHome();
   const { describe } = useAmounts();
@@ -73,6 +73,7 @@ export function AddStock() {
     return {
       option,
       isPicked: added.some((other) => other.option.name === option.name),
+      foundBy: foundBy.get(option),
       value: item?.fresh ? describe(item.fresh, item.product) : undefined,
     };
   };

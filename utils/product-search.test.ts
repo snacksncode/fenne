@@ -44,6 +44,48 @@ describe('V2', () => {
     expect(names([own(1, 'Babcine', null, 9, { names: ['Babcine', 'Papka'] })], 'pap')).toEqual(['papryka', 'papier toaletowy', 'Babcine']);
   });
 
+  describe('a household with English names that writes in Polish', () => {
+    const dairy = {
+      produkty: [
+        entry('mleko', 'Mleko', 'Milk', ['mleko UHT'], ['whole milk']),
+        entry('mleko-kozie', 'Mleko kozie', 'Goat milk'),
+        entry('miod', 'Miód', 'Honey', ['miodek']),
+        entry('piers', 'Pierś z kurczaka', 'Chicken breast'),
+        entry('kurczak-pieczony', 'Kurczak pieczony', 'Roast chicken'),
+        entry('sledz', 'Śledź', 'Herring'),
+        entry('herbata', 'Herbata', 'Tea'),
+        entry('maka', 'Mąka pszenna', 'Plain flour', ['mąka']),
+        entry('mak', 'Mak niebieski', 'Poppy seeds', ['mak']),
+      ],
+    } as unknown as CatalogDTO;
+    const products = [own(1, 'Milk', 'mleko'), own(2, 'Honey', 'miod'), own(3, 'Chicken Breast', 'piers')];
+    const search = (query: string, more: Product[] = [], language = 'pl') => {
+      const { options, foundBy, typed, meant, isNew } = createProductSearch({ products: [...products, ...more], catalog: dairy, language }).search(query);
+      return { names: options.map(({ name }) => name), foundBy: options.map((option) => foundBy.get(option)), typed, meant, isNew };
+    };
+
+    it('finds its own products by the main name of the catalogue, before those it does not have', () => {
+      expect(search('mlek')).toMatchObject({ names: ['Milk', 'Mleko kozie'], foundBy: ['Mleko', undefined] });
+      expect(search('mlek', [], 'en').names[0]).toBe('Milk');
+      expect(search('kurcz')).toMatchObject({ names: ['Kurczak pieczony', 'Chicken Breast'], foundBy: [undefined, 'Pierś z kurczaka'] });
+      expect(search('milk')).toMatchObject({ names: ['Milk'], foundBy: [undefined] });
+    });
+
+    it('does not take a herring for tea', () => {
+      expect(search('her').names).toEqual(['Herbata']);
+      expect(search('herr')).toMatchObject({ names: ['Śledź'], foundBy: ['Herring'] });
+      expect(search('her', [own(4, 'Herbata', 'herbata'), own(5, 'Śledź', 'sledz', 9)]).names).toEqual(['Herbata', 'Śledź']);
+    });
+
+    it('knows other forms of a name', () => {
+      expect(search('miodu')).toMatchObject({ names: ['Honey'], foundBy: ['Miód'], meant: { id: 2 }, isNew: true });
+      expect(search('mąki pszennej')).toMatchObject({ names: ['Mąka pszenna'], meant: { name: 'Mąka pszenna' } });
+      expect(search('mąki').names[0]).toBe('Mąka pszenna');
+      expect(search('piersi z kurczaka').names[0]).toBe('Chicken Breast');
+      expect(search('miodu babci')).toMatchObject({ names: [], meant: null, isNew: true });
+    });
+  });
+
   it('then the whole name, its beginning and other words', () => {
     expect(names([], 'kurczak')).toEqual(['kurczak cały', 'pierś z kurczaka']);
     expect(names([], 'butter', 'en')).toEqual(['butter', 'peanut butter']);

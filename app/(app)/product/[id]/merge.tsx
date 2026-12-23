@@ -18,7 +18,7 @@ export default function MergeScreen() {
   const router = useRouter();
   const id = useProductId();
   const [query, setQuery] = useState('');
-  const others = useOwnProducts(query).filter((other) => other.id !== id);
+  const others = useOwnProducts(query).filter(({ product }) => product.id !== id);
   const attempt = useAttempt();
   const merge = useMergeProducts();
   const split = useSplitProduct();
@@ -38,11 +38,12 @@ export default function MergeScreen() {
   return (
     <SearchPage title={t('merge')} placeholder={t('search')} query={query} onQueryChange={setQuery}>
       <Section>
-        {isQueried && others.slice(0, MOST).map((other) => (
+        {isQueried && others.slice(0, MOST).map(({ product: other, foundBy }) => (
           <Row
             key={other.id}
             name={other.name.trim()}
             query={query}
+            detail={foundBy}
             leading={<AisleTile aisle={other.aisle} />}
             onPress={merge.isPending ? undefined : () => void combine(other)}
           />

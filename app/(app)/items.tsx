@@ -7,7 +7,7 @@ import { Page } from '@/components/native/page';
 import { Row } from '@/components/native/row';
 import { Placed, Section } from '@/components/native/section';
 import { Empty, Pending } from '@/components/native/states';
-import { useOwnProducts, useProducts, type ProductDTO } from '@/data/products';
+import { useOwnProducts, useProducts } from '@/data/products';
 
 /** Everything the household has ever bought or written in a recipe, also when it is not at home. */
 export default function ProductsScreen() {
@@ -18,11 +18,12 @@ export default function ProductsScreen() {
   const products = useOwnProducts('');
   const found = useOwnProducts(search);
   const hasNothing = !!query.data && !products.length;
-  const row = ({ id, name, aisle }: ProductDTO) => (
+  const row = ({ product: { id, name, aisle }, foundBy }: (typeof found)[number]) => (
     <Row
       key={id}
       name={name.trim()}
       query={search}
+      detail={foundBy}
       leading={<AisleTile aisle={aisle} />}
       onPress={() => router.push({ pathname: '/product/[id]', params: { id } })}
     />
@@ -42,7 +43,7 @@ export default function ProductsScreen() {
           {...scroll}
           contentContainerStyle={[scroll.contentContainerStyle, { paddingTop: 12 }]}
           data={products}
-          keyExtractor={({ id }) => String(id)}
+          keyExtractor={({ product }) => String(product.id)}
           initialNumToRender={14}
           renderItem={({ item, index }) => (
             <Placed isFirst={index === 0} isLast={index === products.length - 1}>

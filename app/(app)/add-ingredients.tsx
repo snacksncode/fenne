@@ -25,7 +25,7 @@ export default function AddIngredientsScreen() {
   const [query, setQuery] = useState('');
   const [added, setAdded] = useState<Added[]>([]);
   const read = readIngredient(query, useWrittenMeasures());
-  const { options, typed, isNew } = useProductSearch(read.name);
+  const { options, foundBy, typed, meant, isNew } = useProductSearch(read.name);
 
   const field = useRef<TextInputInstance>(null);
   const keep = (next: Added[]) => {
@@ -51,14 +51,14 @@ export default function AddIngredientsScreen() {
   };
   const submit = () => {
     // "2 łyżki masła" means butter and not something new.
-    const meant = isNew && read.isAmountFirst ? (options[0] ?? typed) : typed;
-    if (meant) void pick(meant);
+    const picked = isNew && read.isAmountFirst ? (meant ?? options[0] ?? typed) : typed;
+    if (picked) void pick(picked);
   };
 
   const isQueried = !!query.trim();
   const found = options.map((option) => {
     const { quantity, unit } = amountOf(option);
-    return { option, isPicked: false, value: format(quantity, unit) };
+    return { option, isPicked: false, value: format(quantity, unit), foundBy: foundBy.get(option) };
   });
   const newest = added.toReversed().map(({ option, ingredient: { quantity, unit } }) => ({
     option,
@@ -78,7 +78,7 @@ export default function AddIngredientsScreen() {
         query={read.name}
         added={isQueried ? [] : newest}
         found={isQueried ? found : []}
-        typed={isNew ? typed : null}
+        typed={isNew && !(read.isAmountFirst && meant) ? typed : null}
         onPick={(option) =>
           isQueried ? void pick(option) : keep(added.filter((other) => other.option !== option))
         }

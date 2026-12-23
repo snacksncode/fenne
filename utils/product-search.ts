@@ -1,23 +1,28 @@
-import { sortBy } from 'remeda';
+import { sortBy, uniqueBy } from 'remeda';
 import type { CatalogDTO, ProductDTO, ProductOption } from '@/data/products';
 import { nameKey } from './name-key';
+import { stemEnglish, stemKey, stemPolish } from './word-stem';
 
 const MOST_OPTIONS = 20;
 
-type Entry = {
-  option: ProductOption;
-  picks: number;
-  boughtAt: string | null;
-  /** Keys of all its names, the shown one first, and the words of each. */
-  names: string[];
-  words: string[][];
-  /** How many of them the household gave. The rest are from the catalogue. */
-  given: number;
+/** Where a name comes from: the one that is shown, given by the household, or from the catalogue. */
+type Kind = 'shown' | 'given' | 'main' | 'foreign' | 'hidden';
+type Name = {
+  kind: Kind;
+  text: string;
+  key: string;
+  words: string[];
+  /** Made when they are needed for the first time. */
+  stems?: string[];
 };
+type Entry = { option: ProductOption; picks: number; boughtAt: string | null; names: Name[] };
+/** `name` is the one it was found by. */
+type Found = { entry: Entry; place: number; name: Name };
 
 /**
  * Finds products of the household and of the catalogue on the phone, by any of their names, the best first. A name that
- * begins with what was written comes before one that has it further on, and only then what is chosen most often counts.
+ * begins with what was written comes before one that has it further on, and what the household has before what it does
+ * not. Only then what is chosen most often counts. A product called "Milk" is just as well "Mleko" from the catalogue.
  */
 export function createProductSearch({ products, catalog, language }: {
   products: ProductDTO[];
@@ -26,41 +31,55 @@ export function createProductSearch({ products, catalog, language }: {
 }) {
   const catalogued = new Map(catalog?.produkty.map((entry) => [entry.id, entry]));
   const entries = products.map(({ id, name, names, aisle, unit, pack_size, catalog_id, picks_count, last_bought_at }) =>
-    toEntry({ id, name, aisle, unit, pack_size }, names, catalogueNames(catalogued.get(catalog_id ?? '')), picks_count, last_bought_at)
+    toEntry({ id, name, aisle, unit, pack_size }, names, catalogueNames(catalogued.get(catalog_id ?? ''), language), picks_count, last_bought_at)
   );
   const owned = new Set(products.map(({ catalog_id }) => catalog_id));
   for (const entry of catalogued.values()) {
     if (owned.has(entry.id)) continue;
     const name = language === 'pl' ? entry.pl : entry.en;
-    entries.push(toEntry({ id: null, name, aisle: entry.dzial, unit: entry.baza ?? 'szt.', pack_size: null }, [], catalogueNames(entry)));
+    entries.push(toEntry({ id: null, name, aisle: entry.dzial, unit: entry.baza ?? 'szt.', pack_size: null }, [], catalogueNames(entry, language)));
   }
   const recent = sortBy(entries.filter(({ boughtAt }) => boughtAt), [({ boughtAt }) => boughtAt!, 'desc']);
 
-  /** `typed` is what the written name stands for: a known product or, when `isNew`, one that saving will create. */
-  function search(query: string): { options: ProductOption[]; typed: ProductOption | null; isNew: boolean } {
+  /**
+   * `typed` is what the written name stands for: a known product or, when `isNew`, one that saving will create. `meant`
+   * also knows it in another form, so "miodu" is honey. `foundBy` has the other name of what does not show why it is here.
+   */
+  function search(query: string): ProductSearch {
     const key = nameKey(query);
-    if (!key) return { options: recent.slice(0, MOST_OPTIONS).map(({ option }) => option), typed: null, isNew: false };
-
+    if (!key) {
+      const options = recent.slice(0, MOST_OPTIONS).map(({ option }) => option);
+      return { options, foundBy: new Map(), typed: null, meant: null, isNew: false };
+    }
+    const forms = [stemPolish, stemEnglish].map((stem) => stemKey(query, stem));
+    const find = (tokens: string[], fits: Fits) => entries.flatMap((entry) => placeOf(entry, { key, forms, tokens, fits }) ?? []);
     const tokens = toWords(key);
-    const exact = entries.filter(({ names }) => names.includes(key));
-    const find = (fits: Fits) => entries.map((entry) => ({ ...entry, place: placeOf(entry, key, tokens, fits) }));
-    let found = find(startsWith).filter(({ place }) => place < NOWHERE);
-    if (!found.length) found = find(startsAlmostWith).filter(({ place }) => place < NOWHERE);
+    let found = find(tokens, startsWith);
+    if (!found.some(isSeen)) {
+      const stemmed = [stemPolish, stemEnglish].map((stem) =>
+        toWords(query.toLowerCase()).map((word) => nameKey(stem(word).length < 3 ? word : stem(word)))
+      );
+      found = nearest([...found, ...stemmed.flatMap((words) => find(words, startsWith))]);
+    }
+    if (!found.length) found = find(tokens, startsAlmostWith);
     // "her" is herbata. A herring only when no name that can be seen fits.
-    const isSeen = ({ place, names }: (typeof found)[number]) => place < IN_OTHER_NAME && !names.slice(1).includes(key);
-    if (found.some(isSeen)) found = found.filter(({ place }) => place < IN_CATALOGUE);
+    if (found.some((one) => isSeen(one) && !isHidden(one, key))) found = found.filter(({ place }) => place < IN_CATALOGUE);
     const sorted = sortBy(
       found,
       ({ place }) => place,
-      [({ picks }) => picks, 'desc'],
-      ({ names, words }) => (names.includes(key) ? 0 : words[0][0] === tokens[0] ? 1 : 2),
-      ({ option }) => (option.id === null ? 1 : 0)
-    );
+      ({ entry }) => (entry.option.id === null ? 1 : 0),
+      [({ entry }) => entry.picks, 'desc'],
+      ({ entry: { names } }) => (names.some((name) => name.key === key) ? 0 : names[0].words[0] === tokens[0] ? 1 : 2)
+    ).slice(0, MOST_OPTIONS);
 
-    const known = exact.find(({ option }) => option.id !== null) ?? exact[0];
+    const exact = entries.filter(({ names }) => names.some((name) => name.key === key));
+    const known = (exact.find(({ option }) => option.id !== null) ?? exact[0])?.option;
+    const inOtherForm = sorted.find(({ entry }) => entry.names.some((name) => isForm(name, forms)));
     return {
-      options: sorted.slice(0, MOST_OPTIONS).map(({ option }) => option),
-      typed: known?.option ?? { id: null, name: query.trim(), aisle: 'inne', unit: 'szt.', pack_size: null },
+      options: sorted.map(({ entry }) => entry.option),
+      foundBy: new Map(sorted.flatMap(({ entry, name }) => (name.kind === 'shown' ? [] : [[entry.option, name.text]]))),
+      typed: known ?? { id: null, name: query.trim(), aisle: 'inne', unit: 'szt.', pack_size: null },
+      meant: known ?? inOtherForm?.entry.option ?? null,
       isNew: !known,
     };
   }
@@ -68,29 +87,71 @@ export function createProductSearch({ products, catalog, language }: {
   return { search };
 }
 
+export type ProductSearch = {
+  options: ProductOption[];
+  foundBy: Map<ProductOption, string>;
+  typed: ProductOption | null;
+  meant: ProductOption | null;
+  isNew: boolean;
+};
+
 const toWords = (key: string) => key.split(/[\s,()/-]+/).filter(Boolean);
+const toName = (kind: Kind, text: string): Name => ({ kind, text: text.trim(), key: nameKey(text), words: toWords(nameKey(text)) });
 
-const catalogueNames = (entry: CatalogDTO['produkty'][number] | undefined) =>
-  entry ? [entry.pl, entry.en, ...entry.synonimy_pl, ...entry.synonimy_en] : [];
+function catalogueNames(entry: CatalogDTO['produkty'][number] | undefined, language: string) {
+  if (!entry) return [];
+  const [main, foreign] = language === 'pl' ? [entry.pl, entry.en] : [entry.en, entry.pl];
+  const hidden = [...entry.synonimy_pl, ...entry.synonimy_en].map((name) => toName('hidden', name));
+  return [toName('main', main), toName('foreign', foreign), ...hidden];
+}
 
-function toEntry(option: ProductOption, given: string[], others: string[], picks = 0, boughtAt: string | null = null): Entry {
-  const own = new Set([option.name, ...given].map(nameKey));
-  const names = [...new Set([...own, ...others.map(nameKey)])];
-  return { option, picks, boughtAt, names, words: names.map(toWords), given: own.size };
+function toEntry(option: ProductOption, given: string[], others: Name[], picks = 0, boughtAt: string | null = null): Entry {
+  const names = [toName('shown', option.name), ...given.map((name) => toName('given', name)), ...others];
+  return { option, picks, boughtAt, names: uniqueBy(names, ({ key }) => key) };
 }
 
 type Fits = (word: string, token: string) => boolean;
+type Query = { key: string; forms: string[]; tokens: string[]; fits: Fits };
 
-const [AT_START, FURTHER, IN_OTHER_NAME, IN_CATALOGUE, NOWHERE] = [0, 1, 2, 3, 4];
+const [AT_START, AT_FOREIGN_START, AT_START_OF_NEW, FURTHER, IN_OTHER_NAME, IN_CATALOGUE] = [0, 1, 2, 3, 4, 5];
+
+const isSeen = ({ place }: Found) => place <= FURTHER;
+/** Written in full, it is also a name of this product that nobody can see. */
+const isHidden = ({ entry, name }: Found, key: string) =>
+  !['main', 'foreign'].includes(name.kind) && entry.names.slice(1).some((other) => other.key === key);
 
 /** Where what was written is found. All its words have to be in one name, in any order. */
-function placeOf({ option, names, words, given }: Entry, key: string, tokens: string[], fits: Fits) {
-  const isIn = (name: string[]) => tokens.every((token) => name.some((word) => fits(word, token)));
-  if (isIn(words[0])) return fits(words[0][0], tokens[0]) ? AT_START : FURTHER;
-  // Written in full, it is that very product, whatever the household calls it.
-  if (names.includes(key)) return option.id === null ? IN_OTHER_NAME : AT_START;
-  if (words.slice(1, given).some(isIn)) return IN_OTHER_NAME;
-  return words.slice(given).some(isIn) ? IN_CATALOGUE : NOWHERE;
+function placeOf(entry: Entry, { key, forms, tokens, fits }: Query): Found | null {
+  const isOwn = entry.option.id !== null;
+  const found: Found[] = [];
+  for (const name of entry.names) {
+    const { kind, words } = name;
+    const isIn = tokens.every((token) => words.some((word) => fits(word, token)));
+    const isFull = name.key === key || isForm(name, forms);
+    if (!isIn && !isFull) continue;
+    // Written in full, it is that very product, whatever the household calls it.
+    const isStart = isFull || fits(words[0], tokens[0]);
+    let place = kind === 'given' ? IN_OTHER_NAME : IN_CATALOGUE;
+    if (kind === 'shown') place = !isStart ? FURTHER : isOwn ? AT_START : AT_START_OF_NEW;
+    else if (isFull) place = isOwn ? AT_START : IN_OTHER_NAME;
+    else if (isOwn && kind === 'main') place = isStart ? AT_START : FURTHER;
+    else if (isOwn && kind === 'foreign' && isStart) place = AT_FOREIGN_START;
+    found.push({ entry, place, name });
+  }
+  if (!found.length) return null;
+  const [best] = sortBy(found, ({ place }) => place);
+  // A name that can be seen explains itself.
+  return { ...best, name: found[0].name.kind === 'shown' ? found[0].name : best.name };
+}
+
+const nearest = (found: Found[]) => uniqueBy(sortBy(found, ({ place }) => place), ({ entry }) => entry);
+
+/** The same name with other endings. Most names are told apart by their first letters, which is much quicker. */
+function isForm(name: Name, forms: string[]) {
+  const begins = forms[0].split(' ').map((form) => nameKey(form).slice(0, 2));
+  if (begins.length !== name.words.length || !begins.every((begin) => name.words.some((word) => word.startsWith(begin)))) return false;
+  name.stems ??= [stemPolish, stemEnglish].map((stem) => stemKey(name.text, stem));
+  return !!forms[0] && name.stems.some((stem, index) => stem === forms[index]);
 }
 
 const startsWith = (word: string, token: string) => word.startsWith(token);

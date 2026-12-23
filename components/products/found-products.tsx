@@ -10,7 +10,7 @@ import { useColors } from '@/hooks/use-styles';
 /** More would only push away what was typed. */
 const MOST = 8;
 
-type Found = { option: ProductOption; isPicked: boolean; value?: string };
+type Found = { option: ProductOption; isPicked: boolean; value?: string; foundBy?: string };
 type Props = {
   query: string;
   /** Picked since the screen opened, the newest first. */
@@ -34,12 +34,13 @@ export function AddTile() {
 /** The content of a `SearchPage` that adds products, from the best. A new product is the last one. */
 export function FoundProducts({ query, added, found, typed, onPick }: Props) {
   const { t } = useTranslation(['common', 'products']);
-  const row = ({ option, isPicked, value }: Found) => (
+  const row = ({ option, isPicked, value, foundBy }: Found) => (
     <Row
       key={option.id ?? option.name}
       name={option.name.trim()}
       query={query}
       value={value}
+      detail={foundBy}
       leading={<AisleTile aisle={option.aisle} />}
       isChecked={isPicked}
       trailing={<SystemIcon of={isPicked ? 'checked' : 'add'} size={22} color={isPicked ? 'primary' : 'labelMuted'} />}

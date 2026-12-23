@@ -25,7 +25,7 @@ export default function HomeScreen() {
   const aisles = useAisles();
   const [filter, setFilter] = useState<HomeFilter>('all');
   const [query, setQuery] = useState('');
-  const matching = useOwnProducts(query).map(({ id }) => id);
+  const matching = useOwnProducts(query);
   const isQueried = !!query.trim();
   const hasNothing = home.data?.length === 0;
   const { filters, hasProducts } = homeMenu(filter, home.data, products);
@@ -45,12 +45,17 @@ export default function HomeScreen() {
 
   // The whole home, whatever the filter, the best first.
   const parts = matching
-    .flatMap((id) => all.find(({ product }) => product.id === id) ?? [])
-    .flatMap((item) => (['fresh', 'frozen'] as const).filter((part) => isThere(part)(item)).map((part) => ({ item, part })));
+    .flatMap(({ product: { id }, foundBy }) => {
+      const item = all.find(({ product }) => product.id === id);
+      return item ? { item, foundBy } : [];
+    })
+    .flatMap(({ item, foundBy }) =>
+      (['fresh', 'frozen'] as const).filter((part) => isThere(part)(item)).map((part) => ({ item, part, foundBy }))
+    );
   const results = parts.length ? (
     <Section>
-      {parts.map(({ item, part }) => (
-        <StockRow key={`${item.product.id}-${part}`} item={item} part={part} query={query} />
+      {parts.map(({ item, part, foundBy }) => (
+        <StockRow key={`${item.product.id}-${part}`} item={item} part={part} query={query} foundBy={foundBy} />
       ))}
     </Section>
   ) : (

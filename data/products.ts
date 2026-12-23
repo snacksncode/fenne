@@ -104,8 +104,11 @@ export function useProductSearch(query: string) {
   return index.search(query);
 }
 
+/** One that is not shown, but it is why the product was found. */
+type OwnFound = { product: ProductDTO; foundBy?: string };
+
 /** The household's own products by any of their names, also from the catalogue. Without a query, all by name. */
-export function useOwnProducts(query: string) {
+export function useOwnProducts(query: string): OwnFound[] {
   const { i18n } = useTranslation();
   const { data: products } = useProducts();
   const { data: catalog } = useCatalog();
@@ -114,9 +117,16 @@ export function useOwnProducts(query: string) {
     const names = catalog && { ...catalog, produkty: catalog.produkty.filter(({ id }) => known.has(id)) };
     return createProductSearch({ products: products ?? [], catalog: names, language: i18n.language });
   }, [products, catalog, i18n.language]);
-  if (!query.trim()) return [...(products ?? [])].sort((one, other) => one.name.localeCompare(other.name, i18n.language));
-  const found = index.search(query).options.map(({ id }) => id);
-  return found.flatMap((id) => products?.find((product) => product.id === id) ?? []);
+  if (!query.trim()) {
+    return [...(products ?? [])]
+      .sort((one, other) => one.name.localeCompare(other.name, i18n.language))
+      .map((product) => ({ product }));
+  }
+  const { options, foundBy } = index.search(query);
+  return options.flatMap((option) => {
+    const product = products?.find(({ id }) => id === option.id);
+    return product ? { product, foundBy: foundBy.get(option) } : [];
+  });
 }
 
 /** Missing also when the product was deleted. */

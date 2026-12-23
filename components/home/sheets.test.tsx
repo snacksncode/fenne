@@ -24,7 +24,7 @@ jest.mock('@/data/products', () => ({
   useMergeProducts: () => ({}),
   useSplitProduct: () => ({}),
   useProducts: () => ({ data: [] }),
-  useProductSearch: () => ({ options: [mockProduct], typed: null, isNew: false }),
+  useProductSearch: () => ({ options: [mockProduct], foundBy: new Map(), typed: null, isNew: false }),
 }));
 jest.mock('@/components/products/use-changes', () => ({
   useAttempt: () => (change: () => Promise<unknown>) => change().catch(() => {}),
