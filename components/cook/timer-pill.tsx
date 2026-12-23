@@ -37,7 +37,7 @@ export function TimerPill({ timer, number, onPress, onStop }: Props) {
         {number === null ? (
           <SystemIcon of="time" size={18} color={left ? 'labelMuted' : 'onText'} />
         ) : (
-          <Mark size={24} background={left ? colors.control : colors.onText}>
+          <Mark size={24} background={left ? colors.overlay : colors.onText}>
             <Text variant="section" maxFontSizeMultiplier={1.2}>
               {number}
             </Text>
