@@ -15,13 +15,13 @@ type Name = {
   /** Made when they are needed for the first time. */
   stems?: string[];
 };
-type Entry = { option: ProductOption; picks: number; boughtAt: string | null; names: Name[] };
+type Entry = { option: ProductOption; picks: number; boughtAt: string | null; names: Name[]; catalogued: Name[] };
 /** `name` is the one it was found by. */
 type Found = { entry: Entry; place: number; name: Name };
 
 /**
- * Finds products of the household and of the catalogue on the phone, by any of their names, the best first. The very name
- * that was written comes first, then what the household has already chosen, from the most often. Among the rest a name
+ * Finds products of the household and of the catalogue on the phone, by any of their names, the best first. The product
+ * of the very name that was written comes first, also in another form, then what the household has already chosen, from the most often. Among the rest a name
  * that begins with what was written comes before one that has it further on, and what the household has before what it
  * does not. A product called "Milk" is just as well "Mleko" from the catalogue.
  */
@@ -63,24 +63,26 @@ export function createProductSearch({ products, catalog, language }: {
       found = nearest([...found, ...stemmed.flatMap((words) => find(words, startsWith))]);
     }
     if (!found.length) found = find(tokens, startsAlmostWith);
+    // "Masło" is butter also where peanut butter is bought more often, and "jajek" are eggs.
+    const known = plainest(entries, ({ key: name }) => name === key);
+    const best = known ?? plainest(entries, (name) => isForm(name, forms));
     // "her" is herbata. A herring only when no name that can be seen fits.
     if (found.some((one) => isSeen(one) && !isHidden(one, key))) found = found.filter(({ place }) => place < IN_CATALOGUE);
-    const sorted = sortBy(
-      found,
+    const first = best && placeOf(best, { key, forms, tokens, fits: startsWith });
+    const others = sortBy(
+      found.filter(({ entry }) => entry !== first?.entry),
       ({ place }) => place,
       ({ entry }) => (entry.option.id === null ? 1 : 0),
       [({ entry }) => entry.picks, 'desc'],
       ({ entry: { names } }) => (names.some((name) => name.key === key) ? 0 : names[0].words[0] === tokens[0] ? 1 : 2)
-    ).slice(0, MOST_OPTIONS);
+    );
+    const sorted = (first ? [first, ...others] : others).slice(0, MOST_OPTIONS);
 
-    const exact = entries.filter(({ names }) => names.some((name) => name.key === key));
-    const known = (exact.find(({ option }) => option.id !== null) ?? exact[0])?.option;
-    const inOtherForm = sorted.find(({ entry }) => entry.names.some((name) => isForm(name, forms)));
     return {
       options: sorted.map(({ entry }) => entry.option),
       foundBy: new Map(sorted.flatMap(({ entry, name }) => (name.kind === 'shown' ? [] : [[entry.option, name.text]]))),
-      typed: known ?? { id: null, name: query.trim(), aisle: 'inne', unit: 'szt.', pack_size: null },
-      meant: known ?? inOtherForm?.entry.option ?? null,
+      typed: known?.option ?? { id: null, name: query.trim(), aisle: 'inne', unit: 'szt.', pack_size: null },
+      meant: best?.option ?? null,
       isNew: !known,
     };
   }
@@ -108,7 +110,7 @@ function catalogueNames(entry: CatalogDTO['produkty'][number] | undefined, langu
 
 function toEntry(option: ProductOption, given: string[], others: Name[], picks = 0, boughtAt: string | null = null): Entry {
   const names = [toName('shown', option.name), ...given.map((name) => toName('given', name)), ...others];
-  return { option, picks, boughtAt, names: uniqueBy(names, ({ key }) => key) };
+  return { option, picks, boughtAt, names: uniqueBy(names, ({ key }) => key), catalogued: others };
 }
 
 type Fits = (word: string, token: string) => boolean;
@@ -149,6 +151,38 @@ function placeOf(entry: Entry, { key, forms, tokens, fits }: Query): Found | nul
   // A name that can be seen explains itself, and the main one of the catalogue says more than one of its other names.
   const { name } = found.find(({ name: { kind } }) => kind === 'shown') ?? found.find(({ name: { kind } }) => kind === 'main') ?? best;
   return { ...best, name };
+}
+
+/**
+ * The most ordinary product among those with a name that fits. For the catalogue egg yolks and eggs can both be "jajka",
+ * so it is the one that is also shown under a name from the catalogue, then the one with the shortest name.
+ */
+function plainest(entries: Entry[], fits: (name: Name) => boolean): Entry | undefined {
+  const fitting = entries.flatMap((entry) => {
+    const fit = entry.names.filter(fits);
+    return fit.length ? { entry, isOwn: entry.option.id !== null, by: Math.min(...fit.map(({ kind }) => CLOSENESS[kind])) } : [];
+  });
+  const [best] = sortBy(
+    fitting,
+    // What only the catalogue calls so is as good as another name of what the household has.
+    ({ isOwn, by }) => (isOwn ? by : Math.max(by, CLOSENESS.main)),
+    ({ entry }) => ordinariness(entry),
+    ({ isOwn }) => (isOwn ? 0 : 1),
+    ({ entry }) => entry.names[0].words.length,
+    [({ entry }) => entry.picks, 'desc'],
+    ({ entry }) => entry.names[0].key.length
+  );
+  return best?.entry;
+}
+
+const CLOSENESS: Record<Kind, number> = { shown: 0, given: 1, main: 2, foreign: 2, hidden: 3 };
+
+/** 0 for "Eggs", which the catalogue calls the same, 1 for one of its other names and 2 for "Cute pasta". */
+function ordinariness({ names: [shown], catalogued }: Entry) {
+  const forms = toForms(shown.text);
+  const same = catalogued.filter((name) => name.key === shown.key || isForm(name, forms));
+  if (same.some(({ kind }) => kind !== 'hidden')) return 0;
+  return same.length ? 1 : 2;
 }
 
 const nearest = (found: Found[]) => uniqueBy(sortBy(found, ({ place }) => place), ({ entry }) => entry);

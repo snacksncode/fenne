@@ -32,7 +32,7 @@ describe('V2', () => {
     expect(names(english, 'chick')).toEqual(['Chicken Breast', 'Red Chicken Curry', 'Chicken']);
     expect(names(english, 'chicken')).toEqual(['Chicken', 'Chicken Breast', 'Red Chicken Curry']);
     expect(names([own(1, 'Pieprz czarny', 'pieprz-czarny', 1), own(2, 'Papryka', 'papryka')], 'pepper')).toEqual(['Pieprz czarny', 'Papryka']);
-    expect(names([own(1, 'Masło orzechowe', 'maslo-orzechowe', 3)], 'masło')).toEqual(['Masło orzechowe', 'masło']);
+    expect(names([own(1, 'Masło orzechowe', 'maslo-orzechowe', 3)], 'masło')).toEqual(['masło', 'Masło orzechowe']);
   });
 
   it('puts a name that begins with the query before one that has it further on, but what was chosen before what is not at home', () => {
@@ -99,6 +99,52 @@ describe('V2', () => {
       expect(search('mąki').names[0]).toBe('Mąka pszenna');
       expect(search('piersi z kurczaka').names[0]).toBe('Chicken Breast');
       expect(search('miodu babci')).toMatchObject({ names: [], meant: null, isNew: true });
+    });
+  });
+
+  describe('takes the ordinary product of an everyday word', () => {
+    const everyday = {
+      produkty: [
+        entry('jajka', 'Jajka', 'Eggs', ['jajko', 'jaja', 'żółtka'], ['egg', 'egg yolks']),
+        entry('makaron', 'Makaron', 'Pasta', ['cute pasta'], ['short pasta']),
+        entry('sos', 'Sos do makaronu', 'Pasta sauce'),
+        entry('cytryna', 'Cytryna', 'Lemon'),
+        entry('marchew', 'Marchew', 'Carrot', ['marchewka']),
+        entry('mini', 'Mini marchewki', 'Baby carrots'),
+        entry('herbata', 'Herbata czarna', 'Black tea', ['herbata'], ['tea']),
+        entry('sciereczka', 'Ściereczka', 'Tea towel'),
+        entry('sol', 'Sól', 'Salt'),
+        entry('sola', 'Sola', 'Sole'),
+      ],
+    } as unknown as CatalogDTO;
+    // By name, as the server gives them, and the odd ones were chosen more often.
+    const products = [
+      own(1, 'Cute pasta', 'makaron', 9), own(2, 'Egg yolks', 'jajka', 9), own(3, 'Eggs', 'jajka'),
+      own(4, 'Lemon Juice', 'cytryna', 9), own(5, 'Lemon', 'cytryna'), own(6, 'Pasta', 'makaron'),
+    ];
+    const best = (query: string, of = products, language = 'pl') => {
+      const { options, typed, meant, isNew } = createProductSearch({ products: of, catalog: everyday, language }).search(query);
+      return { first: options[0]?.name, meant: meant?.name, typed: isNew ? null : typed?.name };
+    };
+
+    it.each([
+      ['jajka', 'Eggs'], ['jajko', 'Eggs'], ['makaron', 'Pasta'], ['cytryna', 'Lemon'], ['lemon', 'Lemon'], ['eggs', 'Eggs'],
+    ])('of the household: %s', (query, name) => expect(best(query)).toEqual({ first: name, meant: name, typed: name }));
+
+    it.each([['jajek', 'Eggs'], ['makaronu', 'Pasta'], ['cytryny', 'Lemon'], ['soli', 'Sól']])('in another form: %s', (query, name) =>
+      expect(best(query)).toEqual({ first: name, meant: name, typed: null }));
+
+    it.each([['jajka', 'Jajka'], ['makaron', 'Makaron'], ['marchewka', 'Marchew'], ['marchewki', 'Marchew']])('of the catalogue: %s', (query, name) =>
+      expect(best(query, [])).toMatchObject({ first: name, meant: name }));
+
+    it('in English', () => {
+      expect(best('tea', [], 'en').first).toBe('Black tea');
+      expect(best('carrots', [], 'en').first).toBe('Carrot');
+    });
+
+    it('but still the odd one by its own name', () => {
+      expect(best('cute pasta').first).toBe('Cute pasta');
+      expect(best('egg yolks').first).toBe('Egg yolks');
     });
   });
 
