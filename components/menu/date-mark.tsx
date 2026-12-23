@@ -15,7 +15,7 @@ export function DateMark({ date }: { date: string }) {
   const isToday = date === today;
   const isLargeText = useLargeText();
   return (
-    <View style={[styles.mark, isToday && styles.raised, isLargeText && styles.narrow]}>
+    <View style={[styles.mark, isToday && styles.raised, isLargeText && styles.wide]}>
       <Text
         variant="footnote"
         color={isToday ? 'label' : 'labelMuted'}
@@ -42,8 +42,8 @@ const useStyles = createStyles((colors) => ({
   mark: { width: DATE_MARK, alignItems: 'center' },
   // The stamp ends where the small line under the name of a dish does.
   raised: { marginBottom: 4 },
-  // Leaves more air before larger names.
-  narrow: { width: DATE_MARK - 6 },
+  // Around the larger number of today. The other days have the same, so that all numbers stand in one line.
+  wide: { width: DATE_MARK + 2 },
   // A long name of a day stays whole in a narrow column.
   name: { marginHorizontal: -6 },
   number: { alignSelf: 'stretch', alignItems: 'center' },
