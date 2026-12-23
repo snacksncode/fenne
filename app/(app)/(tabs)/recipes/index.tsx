@@ -27,16 +27,21 @@ export default function RecipesScreen() {
   const filter = filters.find(({ value }) => value === chosen) ?? filters[0];
   const shown = only(filter.value);
   const entries = byLetter(shown, i18n.language);
+  const hasNothing = recipes.data?.length === 0;
 
   return (
     <Page
       isTab
       title={filter.value === 'all' ? t('common:tabs.recipes') : filter.label}
-      search={{
-        placeholder: t('search'),
-        onChange: setQuery,
-        results: !!query.trim() && <FoundRecipes recipes={shown} query={query} />,
-      }}
+      search={
+        hasNothing && !query
+          ? undefined
+          : {
+              placeholder: t('search'),
+              onChange: setQuery,
+              results: !!query.trim() && <FoundRecipes recipes={shown} query={query} />,
+            }
+      }
       add={{ label: t('new'), onPress: () => router.push('/new-recipe') }}
       buttons={
         filters.length > 1

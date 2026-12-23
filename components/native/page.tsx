@@ -127,7 +127,9 @@ export function Page({
   const isOnline = useIsOnline();
   const { isKeyboardOpen } = useKeyboardOpen();
   const [isScrolled, setIsScrolled] = useState(false);
-  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [isOpened, setIsOpened] = useState(false);
+  // The field can disappear while it is open, with the last thing to look for.
+  const isSearchOpen = isOpened && !!search;
   const [typed, setTyped] = useState('');
   const query = search?.query ?? typed;
 
@@ -246,7 +248,7 @@ export function Page({
             isOpen={isSearchOpen}
             onOpenChange={(isOpen) => {
               if (isOpen === isSearchOpen) return;
-              setIsSearchOpen(isOpen);
+              setIsOpened(isOpen);
               search?.onOpenChange?.(isOpen);
             }}
           />

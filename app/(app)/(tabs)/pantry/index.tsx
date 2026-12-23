@@ -26,6 +26,7 @@ export default function HomeScreen() {
   const [query, setQuery] = useState('');
   const matching = useOwnProducts(query).map(({ id }) => id);
   const isQueried = !!query.trim();
+  const hasNothing = home.data?.length === 0;
 
   const all = [...(home.data ?? [])]
     .sort((one, other) => one.product.name.localeCompare(other.product.name, i18n.language));
@@ -59,7 +60,9 @@ export default function HomeScreen() {
     <Page
       isTab
       title={filter === 'all' ? t('common:tabs.home') : t(`filter_${filter}`)}
-      search={{ placeholder: t('search'), onChange: setQuery, results: isQueried && results }}
+      search={
+        hasNothing && !query ? undefined : { placeholder: t('search'), onChange: setQuery, results: isQueried && results }
+      }
       add={{ label: t('add'), onPress: add }}
       buttons={[
         {

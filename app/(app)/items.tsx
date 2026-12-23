@@ -17,6 +17,7 @@ export default function ProductsScreen() {
   const query = useProducts();
   const products = useOwnProducts('');
   const found = useOwnProducts(search);
+  const hasNothing = !!query.data && !products.length;
   const row = ({ id, name, aisle }: ProductDTO) => (
     <Row
       key={id}
@@ -28,7 +29,14 @@ export default function ProductsScreen() {
   );
   const results = found.length ? <Section>{found.map(row)}</Section> : <Empty symbol="search" text={t('no_match')} />;
   return (
-    <Page title={t('all')} search={{ placeholder: t('search'), onChange: setSearch, results: !!search.trim() && results }}>
+    <Page
+      title={t('all')}
+      search={
+        hasNothing && !search
+          ? undefined
+          : { placeholder: t('search'), onChange: setSearch, results: !!search.trim() && results }
+      }
+    >
       {(scroll) => (
         <FlatList
           {...scroll}
