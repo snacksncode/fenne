@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Notifications from 'expo-notifications';
+import { AndroidImportance } from 'expo-notifications';
 import { useRouter } from 'expo-router';
 import { useEffect, useEffectEvent } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -39,7 +40,7 @@ export function useNotifications() {
   useEffect(() => {
     if (Platform.OS !== 'android') return;
     // The server sends to these channels. Doing it again only changes their names.
-    const { LOW, HIGH } = Notifications.AndroidImportance;
+    const { LOW, HIGH } = AndroidImportance;
     void Notifications.setNotificationChannelAsync('list', { name: t('tabs.list'), importance: LOW });
     void Notifications.setNotificationChannelAsync('reminders', { name: t('account:reminders'), importance: HIGH });
   }, [t]);
