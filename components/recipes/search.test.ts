@@ -1,5 +1,6 @@
 /// <reference types="jest" />
 import { createRecipeSearch, matchingParts } from '@/components/recipes/search';
+import type { CatalogDTO, ProductDTO } from '@/data/products';
 import type { RecipeDTO } from '@/data/recipes';
 
 const recipe = (name: string, ...ingredients: string[]) =>
@@ -42,6 +43,27 @@ it('says by which ingredient a recipe was found', () => {
   expect(foundBy('cuk mak')).toEqual([['Cukier', 'mąka tortowa']]);
   expect(foundBy('brow mak')).toEqual([['mąka tortowa']]);
   expect(foundBy('brow')).toEqual([[]]);
+});
+
+it('knows the Polish and the English name of an ingredient', () => {
+  const products = [{ id: 1, catalog_id: 'maslo' }, { id: 2, catalog_id: 'piers' }, { id: 3, catalog_id: null }] as ProductDTO[];
+  const catalog = {
+    produkty: [
+      { id: 'maslo', pl: 'Masło', en: 'Butter', synonimy_pl: ['kostka masła'], synonimy_en: [] },
+      { id: 'piers', pl: 'Pierś z kurczaka', en: 'Chicken breast', synonimy_pl: [], synonimy_en: [] },
+    ],
+  } as unknown as CatalogDTO;
+  const dish = {
+    name: 'Pasta Diavolo',
+    ingredients: [[1, 'Butter'], [2, 'Chicken'], [3, 'Chili']].map(([id, name]) => ({ label: null, product: { id, name } })),
+  } as unknown as RecipeDTO;
+  const foundBy = (query: string) => createRecipeSearch([dish], { products, catalog })(query).map(({ ingredients }) => ingredients);
+  // The name that fits what was typed.
+  expect(foundBy('masło')).toEqual([['Masło']]);
+  expect(foundBy('kurczak')).toEqual([['Pierś z kurczaka']]);
+  expect(foundBy('butter')).toEqual([['Butter']]);
+  expect(foundBy('maslo kurcz')).toEqual([['Masło', 'Pierś z kurczaka']]);
+  expect(foundBy('kostka')).toEqual([]);
 });
 
 it.each([

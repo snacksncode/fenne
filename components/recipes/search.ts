@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { isDefined, sortBy, sumBy, unique } from 'remeda';
+import { useCatalog, useProducts, type CatalogDTO, type ProductDTO } from '@/data/products';
 import type { RecipeDTO } from '@/data/recipes';
 import { nameKey } from '@/utils/name-key';
 
@@ -35,13 +36,21 @@ function typos(written: string, name: string) {
   return fewest > most ? Infinity : fewest;
 }
 
-/** Finds recipes by the beginnings of words in their names and ingredients. Only when nothing fits, it forgives typos in names. */
-export function createRecipeSearch(recipes: RecipeDTO[]) {
+/** Nothing when the phone does not have them yet. */
+type Known = { products?: ProductDTO[]; catalog?: CatalogDTO };
+
+/**
+ * Finds recipes by the beginnings of words in their names and ingredients. An ingredient also has the main names of its
+ * product in the catalogue, so "masło" finds a household's "Butter". Only when nothing fits, it forgives typos in names.
+ */
+export function createRecipeSearch(recipes: RecipeDTO[], { products, catalog }: Known = {}) {
+  const catalogued = new Map(catalog?.produkty.map((entry) => [entry.id, [entry.pl, entry.en]]));
+  const otherNames = new Map(products?.map(({ id, catalog_id }) => [id, catalogued.get(catalog_id ?? '') ?? []]));
   const entries = recipes.map((recipe) => ({
     recipe,
     words: toWords(recipe.name),
     ingredients: recipe.ingredients
-      .flatMap(({ label, product }) => (label ? [label, product.name] : [product.name]))
+      .flatMap(({ label, product }) => [...(label ? [label] : []), product.name, ...(otherNames.get(product.id) ?? [])])
       .map((name) => ({ name, words: toWords(name) })),
   }));
 
@@ -67,8 +76,12 @@ export function createRecipeSearch(recipes: RecipeDTO[]) {
   };
 }
 
-/** Making the index takes much longer than searching in it, so it changes only with the recipes. */
-export const useRecipeSearch = (recipes: RecipeDTO[]) => useMemo(() => createRecipeSearch(recipes), [recipes]);
+export function useRecipeSearch(recipes: RecipeDTO[]) {
+  const { data: products } = useProducts();
+  const { data: catalog } = useCatalog();
+  // Making the index takes much longer than searching in it.
+  return useMemo(() => createRecipeSearch(recipes, { products, catalog }), [recipes, products, catalog]);
+}
 
 /** Cuts a text into parts, so that the ones that match the query can stand out. */
 export function matchingParts(text: string, query: string) {

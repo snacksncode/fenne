@@ -27,6 +27,7 @@ jest.mock('@/data/meals', () => ({
   useLikelyCategory: () => 'lunch',
   useSuggestedRecipes: () => [{ id: 2, name: 'Curry' }],
 }));
+jest.mock('@/data/products', () => ({ useProducts: () => ({}), useCatalog: () => ({}) }));
 jest.mock('@/data/recipes', () => ({
   useRecipes: () => ({
     data: [
