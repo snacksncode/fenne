@@ -2,6 +2,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useEffect, type ReactNode } from 'react';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
+import BuyScreen from '@/app/(app)/shopping/buy';
 import ShoppingScreen from '@/app/(app)/shopping/index';
 import type { PageButton } from '@/components/native/page';
 import { api } from '@/lib/api';
@@ -70,8 +71,8 @@ const all = (name: string) => app.root.findAll(({ type }) => String(type) === na
 const only = (name: string) => all(name)[0]?.props;
 const page = () => app.root.find(({ props }) => 'buttons' in props && 'title' in props).props as { title: string; buttons: PageButton[] };
 const wait = (time = 10) => act(async () => { await jest.advanceTimersByTimeAsync(time); });
-const open = async () => {
-  act(() => { app = create(<QueryClientProvider client={client}><ShoppingScreen /><Message /></QueryClientProvider>); });
+const open = async (screen = <ShoppingScreen />) => {
+  act(() => { app = create(<QueryClientProvider client={client}>{screen}<Message /></QueryClientProvider>); });
   await wait();
 };
 
@@ -146,6 +147,21 @@ it('tells days without meals from an empty Menu', async () => {
   await open();
   expect(only('Empty').text).toBe('nothing_planned');
   expect(page().buttons).toHaveLength(0);
+});
+
+it('does not save with the second touch of "Dalej"', async () => {
+  jest.mocked(api.post).mockResolvedValue(preview({ buy: [toBuy] }));
+  await open(<BuyScreen />);
+  await wait(400);
+  act(() => only('Button').onPress());
+  await wait();
+  expect(api.put).not.toHaveBeenCalled();
+  expect(only('Button')).toMatchObject({ isLoading: false, isDisabled: false });
+
+  await wait(200);
+  act(() => only('Button').onPress());
+  await wait();
+  expect(api.put).toHaveBeenCalledTimes(1);
 });
 
 describe('"Dodaj na Listę"', () => {

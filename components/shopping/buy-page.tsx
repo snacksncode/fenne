@@ -1,5 +1,5 @@
 import { useNavigation, useRouter } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet } from 'react-native';
 import { sortBy } from 'remeda';
@@ -47,12 +47,18 @@ export function BuyPage({ shopping, isFirst = false, onSaving }: Props) {
   const [isBusy, setIsBusy] = useState(false);
   // Two quick touches come before the button is drawn as busy.
   const isSending = useRef(false);
+  const shownAt = useRef(0);
+  useEffect(() => {
+    shownAt.current = Date.now();
+  }, []);
   const { until, planned, check, buy, canSave, isUnfinished, query } = saved ?? shopping;
 
   const days = useDayButton(isFirst ? until : null);
 
   const addToList = async () => {
     if (isSending.current) return;
+    // "Dalej" was in the same place, so this may be its second touch.
+    if (!isFirst && Date.now() - shownAt.current < AFTER_NEXT) return;
     const hold = (isSaving: boolean) => {
       isSending.current = isSaving;
       setIsBusy(isSaving);
@@ -144,4 +150,5 @@ export function BuyPage({ shopping, isFirst = false, onSaving }: Props) {
   );
 }
 
+const AFTER_NEXT = 600;
 const styles = StyleSheet.create({ main: { flex: 1 } });
