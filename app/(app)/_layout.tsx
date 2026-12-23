@@ -5,7 +5,7 @@ import { SurfaceContext, useColors } from '@/hooks/use-styles';
 import { useMessageLifetime } from '@/lib/message';
 
 /** Sheets as high as the phone, in the colors of the other sheets. */
-const modals = ['add-meal', 'add-to-home', 'product/[id]/merge', 'new-recipe', 'import', 'edit-recipe/[id]', 'add-ingredients'];
+const modals = ['add-meal', 'swap-meal', 'add-to-home', 'product/[id]/merge', 'new-recipe', 'import', 'edit-recipe/[id]', 'add-ingredients'];
 
 export default function AppLayout() {
   useMessageLifetime();

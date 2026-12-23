@@ -9,7 +9,7 @@ export function useMealActions(meal: MealDTO) {
   const { t } = useTranslation('meals');
   const router = useRouter();
   const { present, dismissAll } = useSheets();
-  const { move, swap, remove } = useMealChanges();
+  const { move, remove } = useMealChanges();
   /** From the recipe of the meal back to the Menu. */
   const leave = () => {
     if (router.canDismiss()) router.dismissAll();
@@ -24,8 +24,8 @@ export function useMealActions(meal: MealDTO) {
       if (day && day !== meal.date) await finish(() => move(meal, day));
     },
     swap: async () => {
-      const other = await present('meal-swap', { data: { meal } });
-      if (other) await finish(() => swap(meal, other));
+      await dismissAll();
+      router.push({ pathname: '/swap-meal', params: { date: meal.date, meal: meal.id } });
     },
     changeDish: async () => {
       await dismissAll();

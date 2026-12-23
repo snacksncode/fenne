@@ -1,32 +1,43 @@
 import { useQuery } from '@tanstack/react-query';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { groupBy } from 'remeda';
 import { DateMark } from '@/components/menu/date-mark';
 import { DishPhoto } from '@/components/menu/dish-photo';
 import { useDayTitle } from '@/components/menu/use-day-title';
+import { useMealChanges } from '@/components/menu/use-meal-changes';
+import { FormPage } from '@/components/native/form-page';
 import { Row } from '@/components/native/row';
 import { Section } from '@/components/native/section';
-import { Sheet } from '@/components/native/sheet';
 import { Empty, Pending } from '@/components/native/states';
 import { GROUP_SPACE, MARGIN, rowHeight } from '@/constants/design';
-import { mealsAheadQuery } from '@/data/meals';
+import { mealsAheadQuery, useDayMeals, type MealDTO } from '@/data/meals';
 import { useToday } from '@/hooks/use-today';
-import { useSheets, type SheetProps } from '@/lib/sheet-context';
 
 /** The meals of other days, to change places with. */
-export function SwapSheet({ data: { meal } }: SheetProps<'meal-swap'>) {
+export default function SwapMealScreen() {
   const { t } = useTranslation('meals');
+  const { date, meal: mealId } = useLocalSearchParams<{ date: string; meal: string }>();
+  const router = useRouter();
   const dayTitle = useDayTitle();
-  const { dismiss } = useSheets();
+  const { swap } = useMealChanges();
+  const { data: ofDay } = useDayMeals(date);
   const ahead = useQuery(mealsAheadQuery(useToday()));
   const others = groupBy(
-    (ahead.data ?? []).filter(({ date }) => date !== meal.date),
-    ({ date }) => date
+    (ahead.data ?? []).filter((other) => other.date !== date),
+    (other) => other.date
   );
   const days = Object.keys(others).sort();
+  const swapWith = async (other: MealDTO) => {
+    const meal = ofDay?.find(({ id }) => id === Number(mealId));
+    if (!meal) return;
+    router.back();
+    // From the recipe of the meal back to the Menu.
+    if ((await swap(meal, other)) && router.canDismiss()) router.dismissAll();
+  };
   return (
-    <Sheet title={t('swap')}>
+    <FormPage title={t('swap')}>
       {days.map((day) => (
         <View key={day}>
           <Section>
@@ -38,7 +49,7 @@ export function SwapSheet({ data: { meal } }: SheetProps<'meal-swap'>) {
                 name={other.name.trim()}
                 detail={t(`categories.${other.category}`).toLocaleLowerCase()}
                 trailing={<DishPhoto recipeId={other.recipe_id} />}
-                onPress={() => void dismiss('meal-swap', other)}
+                onPress={() => void swapWith(other)}
               />
             ))}
           </Section>
@@ -52,7 +63,7 @@ export function SwapSheet({ data: { meal } }: SheetProps<'meal-swap'>) {
       ) : (
         !days.length && <Empty symbol="calendar" text={t('nothing_to_swap')} />
       )}
-    </Sheet>
+    </FormPage>
   );
 }
 
