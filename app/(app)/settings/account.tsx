@@ -1,20 +1,23 @@
 import { useTranslation } from 'react-i18next';
-import { PersonSettings } from '@/components/account/person';
+import { hasFailed } from '@/components/account/busy-row';
+import { PersonDetails, PersonExits } from '@/components/account/person';
 import { Page } from '@/components/native/page';
 import { Pending } from '@/components/native/states';
-import { useFamily, useMe } from '@/data/account';
+import { useMe } from '@/data/account';
+import { useDelayed } from '@/hooks/use-delayed';
 
 export default function AccountScreen() {
   const { t } = useTranslation('account');
   const me = useMe();
-  const household = useFamily();
+  const isLate = useDelayed(!me.data);
   return (
     <Page hasLargeTitle title={t('account')}>
-      {me.data && household.data ? (
-        <PersonSettings me={me.data} household={household.data} />
+      {hasFailed(me) ? (
+        <Pending isSmall query={me} what={t('account_not_loaded')} />
       ) : (
-        <Pending query={me.data ? household : me} />
+        <PersonDetails me={me.data} isWaiting={isLate} />
       )}
+      <PersonExits me={me.data} />
     </Page>
   );
 }

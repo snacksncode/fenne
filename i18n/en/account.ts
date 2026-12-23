@@ -7,6 +7,8 @@ export default {
 
   settings: 'Settings',
   account: 'Account',
+  account_not_loaded: 'Your account could not be loaded.',
+  touch_to_retry: 'This could not be loaded. Tap to try again.',
   version: 'Version',
 
   logging_in: 'Log in',
@@ -22,6 +24,9 @@ export default {
   code_sent: 'We sent a code to {{email}}.',
   code_sent_log_in: 'If {{email}} has an account, the code is already there.',
   code_sent_again: 'New code sent',
+  code_length: 'The code has 6 digits.',
+  code_expired: 'This code no longer works. Send a new one.',
+  code_not_sent: 'The code could not be sent.',
 
   household: 'Household',
   people: 'People',
@@ -41,10 +46,16 @@ export default {
   leave_question: 'Leave this household?',
   leave_long: 'You will start in a new, empty one. Recipes, the Menu and the List stay with the others.',
   left: 'You are now in an empty household',
+  household_not_loaded: 'The household could not be loaded.',
+  code_not_changed: 'The code could not be changed.',
+  not_left: 'You could not leave the household.',
+  timezone_not_saved: 'The time zone could not be changed.',
   timezone: 'Time zone',
   use_phone_timezone: 'Use the one on this phone',
 
   aisle_order: 'Order of aisles',
+  aisles_not_loaded: 'The aisles could not be loaded.',
+  order_not_saved: 'The order could not be saved.',
   move_up: 'Move up',
   move_down: 'Move down',
 
@@ -54,12 +65,14 @@ export default {
   change_password: 'Change password',
   current_password: 'Current password',
   new_password: 'New password, at least 8 characters',
+  password_too_long: 'This password is too long.',
   save: 'Save',
   cancel: 'Cancel',
 
   appearance: 'Appearance',
   appearances: { auto: 'Automatic', light: 'Light', dark: 'Dark' },
   language: 'Language',
+  language_not_saved: 'The language could not be changed.',
 
   notifications: 'Notifications',
   notify_list_question: 'Tell you when someone in your household adds to the List?',
@@ -68,13 +81,17 @@ export default {
   no: 'No',
   reminders: 'Meal reminders',
   reminder_time: 'The day before at',
+  time_not_saved: 'The time could not be changed.',
 
   log_out: 'Log out',
   log_out_question: 'You will lose this account',
   log_out_long: 'Without an e-mail there is no way back to it.',
   log_out_anyway: 'Log out anyway',
+  log_out_unknown: 'Log out?',
+  log_out_unknown_long: 'If you have not added an e-mail, there is no way back to this account.',
   delete_account: 'Delete account',
   delete_question: 'Delete your account?',
+  not_deleted: 'The account could not be deleted.',
   delete_long: 'This cannot be undone. The household and everything in it stays with the others.',
   delete_last: 'Delete account and household',
   delete_last_long: 'Nobody else is here, so the whole household goes too: recipes, the Menu, the List and the purchase history. This cannot be undone.',

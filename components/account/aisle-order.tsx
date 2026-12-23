@@ -9,17 +9,24 @@ import { DragHandle, handleSpace } from '@/components/native/drag-handle';
 import { PageTitle } from '@/components/native/page';
 import { Row } from '@/components/native/row';
 import { Placed } from '@/components/native/section';
+import { SkeletonRows } from '@/components/native/skeleton';
 import { Pending } from '@/components/native/states';
-import { useUpdateFamily } from '@/data/account';
+import { useAttempt } from '@/components/products/use-changes';
+import { useFamily, useUpdateFamily } from '@/data/account';
 import { useCatalog } from '@/data/products';
 import { useAisles } from '@/hooks/use-aisles';
+import { useDelayed } from '@/hooks/use-delayed';
 import { haptics } from '@/lib/haptics';
-import { showError } from '@/lib/message';
 
 export function AisleOrder({ scroll }: { scroll: ComponentProps<typeof Animated.ScrollView> }) {
   const { t } = useTranslation('account');
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
   const catalog = useCatalog();
+  const household = useFamily();
+  // Without the household it would be the usual order, and moving one aisle would save it over the real one.
+  const isLoaded = !!catalog.data && !!household.data;
+  const isLate = useDelayed(!isLoaded);
+  const attempt = useAttempt();
   const update = useUpdateFamily();
   const saved = useAisles();
   const saving = update.isPending ? update.variables.aisle_order : undefined;
@@ -28,7 +35,7 @@ export function AisleOrder({ scroll }: { scroll: ComponentProps<typeof Animated.
   const [dragged, setDragged] = useState<string[] | null>(null);
   const order = dragged ?? aisles.map(({ id }) => id);
 
-  const save = (order: string[]) => update.mutate({ aisle_order: order }, { onError: (error) => showError(error, t) });
+  const save = (order: string[]) => void attempt(() => update.mutateAsync({ aisle_order: order }), t('order_not_saved'));
   const move = (index: number, by: 1 | -1) => {
     const moved = aisles.map(({ id }) => id);
     const [id] = moved.splice(index, 1);
@@ -40,7 +47,7 @@ export function AisleOrder({ scroll }: { scroll: ComponentProps<typeof Animated.
     <Animated.ScrollView {...scroll} ref={scrollRef}>
       <PageTitle>{t('aisle_order')}</PageTitle>
       <View style={styles.space} />
-      {catalog.data ? (
+      {isLoaded && !isLate ? (
         <Sortable.Grid
           columns={1}
           data={aisles}
@@ -74,7 +81,11 @@ export function AisleOrder({ scroll }: { scroll: ComponentProps<typeof Animated.
           )}
         />
       ) : (
-        <Pending query={catalog} />
+        <Pending
+          query={catalog.data ? household : catalog}
+          what={t('aisles_not_loaded')}
+          skeleton={<SkeletonRows count={12} start="tile" height="list" />}
+        />
       )}
     </Animated.ScrollView>
   );

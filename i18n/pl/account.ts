@@ -7,6 +7,8 @@ export default {
 
   settings: 'Ustawienia',
   account: 'Konto',
+  account_not_loaded: 'Nie udało się wczytać konta.',
+  touch_to_retry: 'Nie udało się wczytać. Dotknij, żeby spróbować ponownie.',
   version: 'Wersja',
 
   logging_in: 'Logowanie',
@@ -22,6 +24,9 @@ export default {
   code_sent: 'Wysłaliśmy kod na {{email}}.',
   code_sent_log_in: 'Jeśli {{email}} ma konto, kod już tam jest.',
   code_sent_again: 'Wysłano nowy kod',
+  code_length: 'Kod ma 6 cyfr.',
+  code_expired: 'Ten kod już nie działa. Wyślij nowy.',
+  code_not_sent: 'Nie udało się wysłać kodu.',
 
   household: 'Dom',
   people: 'Osoby',
@@ -41,10 +46,16 @@ export default {
   leave_question: 'Opuścić ten dom?',
   leave_long: 'Zaczniesz w nowym, pustym domu. Przepisy, Menu i Lista zostają u pozostałych.',
   left: 'Jesteś teraz w pustym domu',
+  household_not_loaded: 'Nie udało się wczytać domu.',
+  code_not_changed: 'Nie udało się zmienić kodu.',
+  not_left: 'Nie udało się opuścić domu.',
+  timezone_not_saved: 'Nie udało się zmienić strefy czasowej.',
   timezone: 'Strefa czasowa',
   use_phone_timezone: 'Ustaw jak w telefonie',
 
   aisle_order: 'Kolejność działów',
+  aisles_not_loaded: 'Nie udało się wczytać działów.',
+  order_not_saved: 'Nie udało się zapisać kolejności.',
   move_up: 'Przesuń wyżej',
   move_down: 'Przesuń niżej',
 
@@ -54,12 +65,14 @@ export default {
   change_password: 'Zmień hasło',
   current_password: 'Obecne hasło',
   new_password: 'Nowe hasło, co najmniej 8 znaków',
+  password_too_long: 'To hasło jest za długie.',
   save: 'Zapisz',
   cancel: 'Anuluj',
 
   appearance: 'Wygląd',
   appearances: { auto: 'Automatyczny', light: 'Jasny', dark: 'Ciemny' },
   language: 'Język',
+  language_not_saved: 'Nie udało się zmienić języka.',
 
   notifications: 'Powiadomienia',
   notify_list_question: 'Dać znać, gdy ktoś z domu dopisze coś na Listę?',
@@ -68,13 +81,17 @@ export default {
   no: 'Nie',
   reminders: 'Przypomnienia o daniach',
   reminder_time: 'Dzień wcześniej o',
+  time_not_saved: 'Nie udało się zmienić godziny.',
 
   log_out: 'Wyloguj',
   log_out_question: 'Stracisz dostęp do konta',
   log_out_long: 'Bez e-maila nie da się na nie wrócić.',
   log_out_anyway: 'Wyloguj mimo to',
+  log_out_unknown: 'Wylogować?',
+  log_out_unknown_long: 'Jeśli nie ma tu Twojego e-maila, nie da się wrócić na to konto.',
   delete_account: 'Usuń konto',
   delete_question: 'Usunąć konto?',
+  not_deleted: 'Nie udało się usunąć konta.',
   delete_long: 'Tego nie da się cofnąć. Dom i wszystko, co w nim jest, zostaje u pozostałych.',
   delete_last: 'Usuń konto i dom',
   delete_last_long: 'Nikogo więcej tu nie ma, więc zniknie też cały dom: przepisy, Menu, Lista i historia zakupów. Tego nie da się cofnąć.',

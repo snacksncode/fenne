@@ -31,8 +31,9 @@ jest.mock('@rails/actioncable', () => ({
 // `Stack.Protected` decides between the app and signing in, so it is as in the router: only what passes is there.
 jest.mock('expo-router', () => {
   const Stack = ({ children }: { children: React.ReactNode }) => children;
+  Stack.displayName = 'Stack';
   Stack.Protected = ({ guard, children }: { guard: boolean; children: React.ReactNode }) => (guard ? children : null);
-  Stack.Screen = ({ name }: { name: string }) => jest.requireActual('react').createElement(name === '(app)' ? mockApp : 'SignIn');
+  Stack.Screen = ({ name }: { name: string }) => jest.requireActual('react').createElement(name === '(app)' ? MockApp : 'SignIn');
   return {
     Stack,
     ThemeProvider: ({ children }: { children: React.ReactNode }) => children,
@@ -57,7 +58,7 @@ jest.mock('@/hooks/use-styles', () => ({ useColors: () => ({}) }));
 jest.mock('@/i18n', () => ({ useLanguage: () => {} }));
 
 /** One query that is always old and one that only the server or a start makes old, as the real screens have. */
-function mockApp() {
+function MockApp() {
   const list = useQuery({ queryKey: keys.list, queryFn: mockFetchList, retry: false });
   const me = useQuery({ queryKey: keys.me, queryFn: mockFetchMe, staleTime: Infinity, retry: false });
   return jest.requireActual('react').createElement('App', { list: list.data, me: me.data });

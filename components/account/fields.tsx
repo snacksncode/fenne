@@ -1,14 +1,16 @@
 import { useForm, useStore } from '@tanstack/react-form';
+import { onlineManager } from '@tanstack/react-query';
 import { useRef, type ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TextInputInstance } from 'react-native';
 import { isEmptyish, partition } from 'remeda';
+import { ErrorLine } from '@/components/native/error-line';
 import { Field as FieldRow } from '@/components/native/field';
 import { INSET, Section } from '@/components/native/section';
-import { Text } from '@/components/native/text';
 import { useReconnect } from '@/hooks/use-reconnect';
-import { errorMessage, errorMessages, offlineMessage } from '@/i18n/error-messages';
+import { errorMessages, failureReason } from '@/i18n/error-messages';
 import { ApiError } from '@/lib/errors';
+import { haptics } from '@/lib/haptics';
 
 type Field = Pick<
   ComponentProps<typeof FieldRow>,
@@ -16,9 +18,16 @@ type Field = Pick<
 > & {
   label: string;
   initial?: string;
-  /** The server's rule, checked before asking it. */
-  isValid?: (value: string) => boolean;
+  /** The server's rule, checked before asking it. Says what is wrong. */
+  check?: (value: string) => string | undefined;
 };
+
+/** Thrown by `send` when it knows better words than the server's code. */
+export class Refusal extends Error {
+  constructor(readonly fields: Record<string, string>) {
+    super('Refused');
+  }
+}
 
 type Props = {
   /** By the names that the server uses. */
@@ -28,14 +37,27 @@ type Props = {
 
 /** A short form for a sheet. A refusal goes under the field it is about, and the cursor to the first such field. */
 export function useFields({ send, ...props }: Props) {
-  const { t } = useTranslation();
+  const { t } = useTranslation('errors');
   const fields = Object.entries(props.fields);
   const inputs = useRef<Record<string, TextInputInstance | null>>({});
 
+  const isUnreached = useRef(false);
+
   const describe = (error: Error) => {
-    if (!(error instanceof ApiError) || error.status >= 500 || isEmptyish(error.errors)) return errorMessage(error, t);
+    if (error instanceof Refusal) return { fields: error.fields };
+    isUnreached.current = !(error instanceof ApiError);
+    if (!(error instanceof ApiError) || error.status >= 500 || isEmptyish(error.errors)) {
+      return failureReason(error, onlineManager.isOnline(), t);
+    }
     const [here, others] = partition(Object.entries(errorMessages(error, t)), ([name]) => name in props.fields);
     return { form: others.map(([, text]) => text).join(' '), fields: Object.fromEntries(here) };
+  };
+
+  const wrongIn = (name: string, value = '') => {
+    const { check, secureTextEntry } = props.fields[name]!;
+    if (!value.trim()) return t('required');
+    // Spaces around a password are a part of it.
+    return check?.(secureTextEntry ? value : value.trim());
   };
 
   const form = useForm({
@@ -43,12 +65,11 @@ export function useFields({ send, ...props }: Props) {
     canSubmitWhenInvalid: true,
     validators: {
       onSubmit: ({ value }) => {
-        const wrong = fields.flatMap(([name, { isValid }]) => {
-          const text = value[name]?.trim();
-          if (!text) return [[name, ['required']]];
-          return isValid && !isValid(text) ? [[name, ['invalid']]] : [];
+        const wrong = fields.flatMap(([name]) => {
+          const text = wrongIn(name, value[name]);
+          return text ? [[name, text]] : [];
         });
-        return wrong.length ? describe(new ApiError(422, Object.fromEntries(wrong))) : undefined;
+        return wrong.length ? { fields: Object.fromEntries(wrong) } : undefined;
       },
       onSubmitAsync: ({ value }) =>
         send(value).then(
@@ -57,6 +78,7 @@ export function useFields({ send, ...props }: Props) {
         ),
     },
     onSubmitInvalid: ({ formApi }) => {
+      haptics.refuse();
       const wrong = fields.find(([name]) => formApi.getFieldMeta(name)?.errors.length);
       if (wrong) inputs.current[wrong[0]]?.focus();
     },
@@ -66,7 +88,7 @@ export function useFields({ send, ...props }: Props) {
   const error = useStore(form.store, ({ errorMap }) => errorMap.onSubmit);
 
   useReconnect(() => {
-    if (form.state.errorMap.onSubmit === offlineMessage(t)) form.setErrorMap({ onSubmit: undefined });
+    if (isUnreached.current && typeof form.state.errorMap.onSubmit === 'string') form.setErrorMap({ onSubmit: undefined });
   });
 
   const submit = () => {
@@ -75,9 +97,9 @@ export function useFields({ send, ...props }: Props) {
   // Each on its own card, so that it is clear which one an error is about.
   const rows = (
     <>
-      {fields.map(([name, { initial, isValid, label, ...field }], index) => (
+      {fields.map(([name, { initial, check, label, ...field }], index) => (
         <form.Field key={name} name={name}>
-          {({ state, handleChange }) => (
+          {({ state, handleChange, setErrorMap }) => (
             <Section>
               <FieldRow
                 // Digits have no such key, so the system would add a bar for it.
@@ -96,6 +118,10 @@ export function useFields({ send, ...props }: Props) {
                   // A code with a known length does not need the button.
                   if (text.length === field.maxLength) submit();
                 }}
+                // Not while writing. An empty field is only not filled in yet. The next change takes the words away.
+                onBlur={() => {
+                  if (state.value?.trim()) setErrorMap({ onSubmit: wrongIn(name, state.value) });
+                }}
                 onSubmitEditing={() => {
                   const next = fields[index + 1];
                   if (next) inputs.current[next[0]]?.focus();
@@ -107,17 +133,11 @@ export function useFields({ send, ...props }: Props) {
         </form.Field>
       ))}
       {!!error && typeof error === 'string' && (
-        <Text
-          variant="footnote"
-          color="destructive"
-          accessibilityLiveRegion="assertive"
-          style={{ paddingTop: 8, paddingHorizontal: INSET * 2 }}
-        >
-          {error}
-        </Text>
+        <ErrorLine style={{ paddingTop: 8, paddingHorizontal: INSET * 2 }}>{error}</ErrorLine>
       )}
     </>
   );
   const valueOf = (name: string) => form.state.values[name] ?? '';
-  return { rows, submit, isSending, isFilled, valueOf };
+  const clear = (name: string) => form.setFieldValue(name, '');
+  return { rows, submit, isSending, isFilled, valueOf, clear };
 }

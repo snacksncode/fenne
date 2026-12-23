@@ -1,3 +1,5 @@
+import { useQueryClient } from '@tanstack/react-query';
+import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { EmailCode } from '@/components/account/email-code';
 import { useFields } from '@/components/account/fields';
@@ -6,6 +8,7 @@ import { Step, StepNote } from '@/components/account/step';
 import { Sheet } from '@/components/native/sheet';
 import { useSession } from '@/contexts/session';
 import {
+  meQuery,
   useAddEmail,
   useChangePassword,
   useFamily,
@@ -17,6 +20,7 @@ import {
   useUpdateMe,
   type HouseholdDTO,
 } from '@/data/account';
+import { ApiError } from '@/lib/errors';
 import { useSheets } from '@/lib/sheet-context';
 
 declare module '@/lib/sheet-context' {
@@ -95,20 +99,29 @@ function EmailSheet() {
   const { t } = useTranslation('account');
   const { dismiss } = useSheets();
   const add = useAddEmail();
+  const client = useQueryClient();
+  const isAnswerLost = useRef(false);
+  const verify = async (answer: { email: string; code: string }) => {
+    try {
+      await add.mutateAsync(answer);
+    } catch (error) {
+      if (!(error instanceof ApiError)) isAnswerLost.current = true;
+      if (!(error instanceof ApiError) || !isAnswerLost.current) throw error;
+      // The code may be refused only because the first try did add the address.
+      const { email } = await client.fetchQuery({ ...meQuery, staleTime: 0, networkMode: 'always', retry: false });
+      if (email !== answer.email.toLowerCase()) throw error;
+    }
+    void dismiss('email');
+  };
   return (
     <Sheet title={t('email')}>
-      <EmailCode
-        verify={async (answer) => {
-          await add.mutateAsync(answer);
-          void dismiss('email');
-        }}
-      />
+      <EmailCode verify={verify} />
     </Sheet>
   );
 }
 
 function PasswordSheet() {
-  const { t } = useTranslation('account');
+  const { t } = useTranslation(['account', 'errors']);
   const { dismiss } = useSheets();
   const change = useChangePassword();
   const { rows, submit, isSending, isFilled } = useFields({
@@ -118,7 +131,11 @@ function PasswordSheet() {
         label: t('new_password'),
         secureTextEntry: true,
         autoComplete: 'new-password',
-        isValid: (password) => password.length >= 8,
+        check: (password) => {
+          if (password.length < 8) return t('errors:fields.new_password.invalid');
+          // The server counts bytes, and "ą" has two.
+          return new TextEncoder().encode(password).length > 72 ? t('password_too_long') : undefined;
+        },
       },
     },
     send: async ({ current_password, new_password }) => {

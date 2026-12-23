@@ -59,9 +59,10 @@ export default function WelcomeScreen() {
         <MessageBar />
         <Button variant="main" title={t('start')} isLoading={start.isPending} onPress={begin} />
         <View style={[styles.others, isLargeText && styles.stacked]}>
-          <Button title={t('have_account')} style={!isLargeText && styles.half} onPress={() => void open('log-in')} />
+          <Button title={t('have_account')} isDisabled={start.isPending} style={!isLargeText && styles.half} onPress={() => void open('log-in')} />
           <Button
             title={t('have_code')}
+            isDisabled={start.isPending}
             style={!isLargeText && styles.half}
             onPress={() => void open('start-with-code')}
           />

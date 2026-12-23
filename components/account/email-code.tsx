@@ -1,11 +1,14 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useFields } from '@/components/account/fields';
+import { BusyRow } from '@/components/account/busy-row';
+import { Refusal, useFields } from '@/components/account/fields';
 import { Step, StepNote } from '@/components/account/step';
 import { Row } from '@/components/native/row';
 import { Section } from '@/components/native/section';
+import { useOnce } from '@/components/native/use-once';
 import { useRequestEmailCode } from '@/data/account';
-import { showError } from '@/lib/message';
+import { useAttempt } from '@/components/products/use-changes';
+import { ApiError } from '@/lib/errors';
 
 type Props = {
   verify: (answer: { email: string; code: string }) => Promise<unknown>;
@@ -37,6 +40,12 @@ export function EmailCode({ verify, logIn, note }: Props) {
   );
 }
 
+/** As on the server. */
+const CODE_LASTS = 10 * 60 * 1000;
+const CODE_TRIES = 5;
+/** Then the message may really have got lost, so another one can be asked for. */
+const SEND_AGAIN_AFTER = 30_000;
+
 const useAddress = (initial: string) => ({
   label: useTranslation('account').t('email'),
   initial,
@@ -45,8 +54,13 @@ const useAddress = (initial: string) => ({
   autoComplete: 'email' as const,
   autoCapitalize: 'none' as const,
   autoCorrect: false,
-  isValid: (value: string) => /^\S+@\S+$/.test(value),
+  check: useAddressCheck(),
 });
+
+function useAddressCheck() {
+  const { t } = useTranslation('errors');
+  return (value: string) => (/^\S+@\S+$/.test(value) ? undefined : t('fields.email.invalid'));
+}
 
 type AddressProps = { initial: string; onSent: (address: string) => void; onUsePassword?: (address: string) => void };
 
@@ -91,6 +105,12 @@ type CodeProps = Pick<Props, 'verify'> & { email: string; isLogIn: boolean; onCh
 function Code({ email, verify, isLogIn, onChangeAddress }: CodeProps) {
   const { t } = useTranslation('account');
   const again = useRequestEmailCode();
+  const attempt = useAttempt();
+  // The server answers the same for a wrong and for an old code, so the phone remembers which one it is.
+  const sent = useRef({ at: 0, tries: 0, isMaybeUsed: false });
+  useEffect(() => {
+    sent.current.at = Date.now();
+  }, []);
   const fields = useFields({
     fields: {
       code: {
@@ -99,24 +119,49 @@ function Code({ email, verify, isLogIn, onChangeAddress }: CodeProps) {
         keyboardType: 'number-pad',
         autoComplete: 'one-time-code',
         maxLength: 6,
-        isValid: (code) => /^\d{6}$/.test(code),
+        check: (code) => (/^\d{6}$/.test(code) ? undefined : t('code_length')),
       },
     },
-    send: ({ code }) => {
+    send: async ({ code }) => {
       again.reset();
-      return verify({ email, code });
+      const current = sent.current;
+      try {
+        await verify({ email, code });
+      } catch (error) {
+        // The answer may have been lost after the server had already used the code up.
+        if (!(error instanceof ApiError)) current.isMaybeUsed = true;
+        else if (error.errors.code) {
+          current.tries++;
+          const isOld = Date.now() - current.at >= CODE_LASTS;
+          if (isOld || current.isMaybeUsed || current.tries > CODE_TRIES) throw new Refusal({ code: t('code_expired') });
+        }
+        throw error;
+      }
     },
   });
-  const sendAgain = () => again.mutate(email, { onError: (error) => showError(error, t) });
+  // Every new code turns off the one before, so a double touch must not send two.
+  const sendAgain = useOnce(() =>
+    attempt(async () => {
+      await again.mutateAsync(email);
+      sent.current = { at: Date.now(), tries: 0, isMaybeUsed: false };
+      fields.clear('code');
+    }, t('code_not_sent'))
+  );
+  const { isSuccess, reset } = again;
+  useEffect(() => {
+    if (!isSuccess) return;
+    const timer = setTimeout(reset, SEND_AGAIN_AFTER);
+    return () => clearTimeout(timer);
+  }, [isSuccess, reset]);
   return (
     <>
       <StepNote>{t(isLogIn ? 'code_sent_log_in' : 'code_sent', { email })}</StepNote>
       <Step {...fields} label={t(isLogIn ? 'log_in' : 'add_email')} />
       <Section>
-        {again.isSuccess ? (
+        {isSuccess ? (
           <Row name={t('code_sent_again')} isMuted />
         ) : (
-          <Row name={t('send_again')} onPress={sendAgain} />
+          <BusyRow name={t('send_again')} isBusy={again.isPending} onPress={sendAgain} />
         )}
         <Row name={t('other_address')} onPress={onChangeAddress} />
       </Section>
