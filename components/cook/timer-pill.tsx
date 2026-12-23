@@ -49,7 +49,7 @@ export function TimerPill({ timer, number, onPress, onStop }: Props) {
       </Pressable>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={t(left ? 'timer_stop' : 'done')}
+        accessibilityLabel={`${t(left ? 'timer_stop' : 'done')}, ${timer.text}`}
         onPress={() => {
           haptics.tap();
           onStop();
