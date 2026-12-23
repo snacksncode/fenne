@@ -14,30 +14,49 @@ import { Page, type PageScroll } from '@/components/native/page';
 import { Row } from '@/components/native/row';
 import { Section } from '@/components/native/section';
 import { Empty, Pending } from '@/components/native/states';
+import { SkeletonRows } from '@/components/native/skeleton';
 import { BAR_GAP } from '@/constants/design';
 import { useCooking } from '@/data/cooking';
 import { useRecipe, useRecipes, type RecipeDTO } from '@/data/recipes';
+import { useDelayed } from '@/hooks/use-delayed';
 import { useLargeText } from '@/hooks/use-large-text';
 import { createStyles } from '@/hooks/use-styles';
 import { linkInNotes } from '@/lib/recipe-steps';
 import { useSheets } from '@/lib/sheet-context';
 
 export default function CookScreen() {
-  const { t } = useTranslation('recipes');
+  const { t } = useTranslation(['recipes', 'shopping']);
   const { id } = useLocalSearchParams<{ id: string }>();
   const recipes = useRecipes();
   const { data: recipe } = useRecipe(Number(id));
-  if (recipe) return <Cook key={recipe.id} recipe={recipe} />;
+  // A recipe that the other person has just added comes with the next answer.
+  const isUnknown = !recipe && (!recipes.data || recipes.isFetching);
+  const isWaiting = useDelayed(isUnknown);
+  if (recipe && !isWaiting) return <Cook key={recipe.id} recipe={recipe} />;
+  const isPending = isUnknown || isWaiting;
   return (
-    <Page title={t('cook')}>
-      {recipes.data ? <Empty symbol="recipe" text={t('gone')} /> : <Pending query={recipes} />}
+    <Page
+      title={t('cook')}
+      footer={isPending && <Button variant="main" title={t('step_next')} isDisabled onPress={() => {}} style={BUTTON} />}
+    >
+      {isPending ? (
+        <Pending
+          query={recipes}
+          what={t('shopping:cook.not_loaded')}
+          skeleton={<SkeletonRows start="tile" height="meal" hasDetail count={4} />}
+        />
+      ) : (
+        <Empty symbol="recipe" text={t('gone')} />
+      )}
     </Page>
   );
 }
 
+const BUTTON = { flex: 1 };
+
 function Cook({ recipe }: { recipe: RecipeDTO }) {
   useKeepAwake();
-  const { t } = useTranslation('recipes');
+  const { t } = useTranslation(['recipes', 'shopping']);
   const styles = useStyles();
   const router = useRouter();
   const { present } = useSheets();
@@ -49,7 +68,11 @@ function Cook({ recipe }: { recipe: RecipeDTO }) {
   const [timersHeight, setTimersHeight] = useState(0);
   const [buttonsHeight, setButtonsHeight] = useState(0);
   const floating = buttonsHeight + (timers.length ? timersHeight + BAR_GAP : 0);
+  // A second touch would also close the screen under this one.
+  const isFinished = useRef(false);
   const finish = () => {
+    if (isFinished.current) return;
+    isFinished.current = true;
     cooking.finish();
     router.back();
   };
@@ -96,6 +119,13 @@ function Cook({ recipe }: { recipe: RecipeDTO }) {
         ) : (
           <ScrollView {...scroll}>
             {isReady && <CookIngredients recipe={recipe} checked={cooking.checked} toggle={cooking.toggle} />}
+            {isReady && !recipe.ingredients.length && !link && (
+              <Empty
+                symbol="recipe"
+                text={t('shopping:cook.empty')}
+                action={{ label: t('fill_in'), onPress: () => router.push(`/edit-recipe/${recipe.id}`) }}
+              />
+            )}
             {link && (
               <Section>
                 <Row name={t('source')} tone="tint" onPress={() => void openBrowserAsync(link)} />
