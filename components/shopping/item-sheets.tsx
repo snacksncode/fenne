@@ -104,10 +104,10 @@ function Facts({ item, children }: { item: BuyItem | CheckItem; children?: React
   const { t } = useTranslation(['shopping', 'list', 'common']);
   const router = useRouter();
   const { dismissAll } = useSheets();
-  const { format, formatWhole } = useAmounts();
+  const { format } = useAmounts();
   const { relative } = useStockWords();
   const { data: recipes = [] } = useRecipes();
-  const { product, meals, needed, last_bought_on, meals_since } = item;
+  const { product, meals, last_bought_on, meals_since } = item;
 
   const amountIn = (recipeId: number) =>
     recipes
@@ -124,9 +124,6 @@ function Facts({ item, children }: { item: BuyItem | CheckItem; children?: React
     <>
       <MealSection meals={meals} amountIn={amountIn} onOpen={(id) => void go(`/recipe/${id}`)} />
       <Section>
-        {needed > 0 && meals.length > 1 && (
-          <Row name={t('list:needed_for_meals')} value={formatWhole(needed, product.unit)} />
-        )}
         {children}
         {last_bought_on && <Row name={t('last_bought')} value={relative(last_bought_on)} />}
         {!!meals_since && <Row name={t('meals_since')} value={t('common:meals', { count: meals_since })} />}

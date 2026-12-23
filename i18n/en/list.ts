@@ -16,7 +16,6 @@ export default {
   remove_from_list: 'Remove from the List',
   gone: 'This is no longer on the List.',
   for_meals: 'For meals',
-  needed_for_meals: 'Needed for meals',
   at_home: 'At home',
   product: 'Product details',
 

@@ -56,6 +56,8 @@ function Details({ row }: { row: ListItemDTO }) {
       <Section>
         {/* Something new written without a connection becomes a product once the server hears about it. */}
         {id !== null && <Row name={t('list:product')} isLink onPress={() => void go(`/product/${id}`)} />}
+      </Section>
+      <Section>
         {!row.checked_at && (
           <Row
             name={t('list:remove_from_list')}

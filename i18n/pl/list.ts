@@ -16,7 +16,6 @@ export default {
   remove_from_list: 'Usuń z Listy',
   gone: 'Tej rzeczy nie ma już na Liście.',
   for_meals: 'Do dań',
-  needed_for_meals: 'Potrzebne do dań',
   at_home: 'W domu',
   product: 'Karta produktu',
 
