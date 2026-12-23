@@ -93,7 +93,8 @@ export function AmountDial({
   };
   const move = (direction: -1 | 1) => {
     if (!step) return;
-    const steps = (latest.current.shown ?? 0) / step;
+    // Also after a wrong number.
+    const steps = (latest.current.shown || 0) / step;
     const next = direction > 0 ? Math.floor(steps + 0.001) + 1 : Math.ceil(steps - 0.001) - 1;
     const to = Math.max(next * step, min);
     if (to === latest.current.shown) return;
@@ -110,7 +111,7 @@ export function AmountDial({
   };
 
   const hasButtons = step !== undefined;
-  const text = typed ?? amountText(shown, i18n.language);
+  const text = amountText(shown, i18n.language);
   // No question mark and no zero: only words, until it is touched.
   const [isWriting, setIsWriting] = useState(false);
   const isUnknown = shown === null && typed === null && !isWriting;
@@ -130,7 +131,10 @@ export function AmountDial({
             <TextInput
               ref={field}
               accessibilityLabel={`${label}, ${unit}`}
-              value={text}
+              // Touched, the number stays only as a placeholder, so the first digit takes its place.
+              value={typed ?? (isWriting ? '' : text)}
+              placeholder={text}
+              placeholderTextColor={colors.label}
               onChangeText={(next) => {
                 setTyped(next);
                 onType?.(readAmount(next));
@@ -139,8 +143,6 @@ export function AmountDial({
               onBlur={() => setIsWriting(false)}
               onEndEditing={finish}
               keyboardType="decimal-pad"
-              // When it opens with the keyboard, the handles of a selection would be the largest thing in the sheet.
-              selectTextOnFocus={!autoFocus}
               selectionColor={colors.primary}
               maxFontSizeMultiplier={1.5}
               style={[styles.number, isUnknown && styles.empty]}

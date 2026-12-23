@@ -7,7 +7,6 @@ import { Pills } from '@/components/native/pills';
 import { Row } from '@/components/native/row';
 import { Section } from '@/components/native/section';
 import { Sheet } from '@/components/native/sheet';
-import { Text } from '@/components/native/text';
 import { useAmounts, useMeasureName } from '@/components/products/amounts';
 import { useCatalog, useConversions, useProducts } from '@/data/products';
 import { haptics } from '@/lib/haptics';
@@ -35,13 +34,11 @@ export function IngredientSheet({ data: { ingredient, isNew } }: SheetProps<'rec
   const [areAllShown, setAreAllShown] = useState(false);
   const name = (ingredient.label ?? ingredient.name).trim();
   const [label, setLabel] = useState(name);
-  const [isWrong, setIsWrong] = useState(false);
 
+  const isWrong = Number.isNaN(quantity);
   const isToTaste = unit === TO_TASTE;
   const isWeighed = unit === 'g' || unit === 'ml';
   const change = (next: number | null) => {
-    setIsWrong(Number.isNaN(next));
-    if (Number.isNaN(next)) return;
     const measured = isToTaste ? units.find((other) => other !== TO_TASTE) : unit;
     if (!measured) return;
     setQuantity(next);
@@ -51,7 +48,6 @@ export function IngredientSheet({ data: { ingredient, isNew } }: SheetProps<'rec
   const isChanged =
     isNew ||
     ingredient.uncertain ||
-    isWrong ||
     quantity !== ingredient.quantity ||
     picked !== ingredient.unit ||
     isUnitChosen !== !!ingredient.unit ||
@@ -79,16 +75,12 @@ export function IngredientSheet({ data: { ingredient, isNew } }: SheetProps<'rec
         label={t('how_much')}
         value={isToTaste ? null : quantity}
         // "3 łyżki", but never "1,5 kg" for 1500 g.
-        unit={!unit || isWeighed ? (unit ?? '') : format(quantity ?? 1, unit).replace(/^\S+\s/, '')}
+        unit={!unit || isWeighed ? (unit ?? '') : format(isWrong ? 1 : (quantity ?? 1), unit).replace(/^\S+\s/, '')}
         step={isWeighed ? 50 : 1}
         onChange={change}
         onType={change}
+        error={isWrong ? t('home:wrong_amount') : null}
       />
-      {isWrong && (
-        <Text variant="footnote" color="destructive" accessibilityLiveRegion="assertive" style={styles.error}>
-          {t('home:wrong_amount')}
-        </Text>
-      )}
       <View style={styles.units}>
         <Pills
           pills={[
@@ -164,5 +156,4 @@ function useUnits({ product_id, name, unit }: DraftIngredient) {
 const styles = StyleSheet.create({
   // The place of the units waits for them.
   units: { minHeight: 60, paddingTop: 16 },
-  error: { textAlign: 'center' },
 });
