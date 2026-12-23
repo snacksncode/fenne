@@ -3,6 +3,8 @@ export default {
   add: 'Dodaj do domu',
   empty: 'Dodajcie to, co macie w kuchni.',
   no_match: 'Nie ma tego w domu.',
+  none_frozen: 'Nic nie jest zamrożone.',
+  none_remind: 'O niczym nie przypominamy.',
   filter_all: 'Wszystko',
   filter_frozen: 'Zamrożone',
   filter_remind: 'Przypomnij',

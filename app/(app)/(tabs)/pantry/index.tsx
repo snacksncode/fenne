@@ -100,7 +100,7 @@ export default function HomeScreen() {
             !home.data ? (
               <Pending query={home} />
             ) : filter !== 'all' ? (
-              <Empty symbol={filter === 'frozen' ? 'freeze' : 'reminder'} text={t('no_match')} />
+              <Empty symbol={filter === 'frozen' ? 'freeze' : 'reminder'} text={t(`none_${filter}`)} />
             ) : (
               <Empty text={t('empty')} />
             )

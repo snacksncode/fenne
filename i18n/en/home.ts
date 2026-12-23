@@ -3,6 +3,8 @@ export default {
   add: 'Add to home',
   empty: 'Add what you have in the kitchen.',
   no_match: 'You do not have it at home.',
+  none_frozen: 'Nothing is frozen.',
+  none_remind: 'No reminders for anything at home.',
   filter_all: 'Everything',
   filter_frozen: 'Frozen',
   filter_remind: 'Reminders',
