@@ -104,7 +104,7 @@ function split({ text, timers }: RecipeStep): (string | Timer)[] {
 }
 
 /** The text is large already, and a whole step should fit above the buttons. */
-const LARGEST = 2;
+const LARGEST = 1.75;
 
 const useStyles = createStyles((colors) => ({
   title: { paddingTop: 12, paddingBottom: 4, paddingHorizontal: MARGIN },
