@@ -1,9 +1,9 @@
 import { useKeepAwake } from 'expo-keep-awake';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { openBrowserAsync } from 'expo-web-browser';
-import { useEffect, useEffectEvent, useRef } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform, ScrollView, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
+import { Platform, ScrollView, View, type LayoutChangeEvent, type ScrollViewInstance } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CookIngredients } from '@/components/cook/ingredients';
@@ -45,6 +45,10 @@ function Cook({ recipe }: { recipe: RecipeDTO }) {
   const cooking = useCooking(recipe);
   const { isReady, steps, index, isLast, timers } = cooking;
   const link = recipe.source_url ?? linkInNotes(recipe.notes);
+  // How high are the things that float at the bottom. A step ends above them instead of going under.
+  const [timersHeight, setTimersHeight] = useState(0);
+  const [buttonsHeight, setButtonsHeight] = useState(0);
+  const floating = buttonsHeight + (timers.length ? timersHeight + BAR_GAP : 0);
   const finish = () => {
     cooking.finish();
     router.back();
@@ -54,7 +58,7 @@ function Cook({ recipe }: { recipe: RecipeDTO }) {
       title={recipe.name.trim()}
       question={
         timers.length > 0 && (
-          <View style={styles.timers}>
+          <View onLayout={heightTo(setTimersHeight)} style={styles.timers}>
             {timers.map((timer) => (
               <TimerPill
                 key={timer.id}
@@ -68,7 +72,7 @@ function Cook({ recipe }: { recipe: RecipeDTO }) {
         )
       }
       footer={
-        <View style={[styles.buttons, isLargeText && styles.stacked]}>
+        <View onLayout={heightTo(setButtonsHeight)} style={[styles.buttons, isLargeText && styles.stacked]}>
           {steps.length > 0 && recipe.ingredients.length > 0 && (
             <Button
               title={t('ingredients')}
@@ -88,7 +92,7 @@ function Cook({ recipe }: { recipe: RecipeDTO }) {
     >
       {(scroll) =>
         isReady && steps.length ? (
-          <Steps scroll={scroll} cooking={cooking} />
+          <Steps scroll={scroll} cooking={cooking} floating={floating} />
         ) : (
           <ScrollView {...scroll}>
             {isReady && <CookIngredients recipe={recipe} checked={cooking.checked} toggle={cooking.toggle} />}
@@ -104,19 +108,26 @@ function Cook({ recipe }: { recipe: RecipeDTO }) {
   );
 }
 
-/** The current step stands near the top, with the end of the previous one above it. */
-function Steps({ scroll, cooking }: { scroll: PageScroll; cooking: ReturnType<typeof useCooking> }) {
+const heightTo =
+  (set: (height: number) => void) =>
+  ({ nativeEvent: { layout } }: LayoutChangeEvent) =>
+    set(layout.height);
+
+type StepsProps = { scroll: PageScroll; cooking: ReturnType<typeof useCooking>; floating: number };
+
+/** The current step stands at the top, below the end of the previous one. */
+function Steps({ scroll, cooking, floating }: StepsProps) {
   const { steps, index, goTo, start } = cooking;
   const styles = useStyles();
   const insets = useSafeAreaInsets();
-  const { height } = useWindowDimensions();
   const isStill = useReducedMotion();
+  // Larger letters need all the room for the current step.
+  const above = useLargeText() ? FADE : PREVIOUS;
   const list = useRef<ScrollViewInstance>(null);
   const tops = useRef<number[]>([]);
-  // On iOS the content goes under the bar.
-  const covered = Platform.OS === 'ios' ? insets.top + BAR : 0;
+  const [height, setHeight] = useState(0);
   const show = (step: number, animated: boolean) =>
-    list.current?.scrollTo({ y: Math.max((tops.current[step] ?? 0) - covered - PREVIOUS, 0), animated });
+    list.current?.scrollTo({ y: Math.max((tops.current[step] ?? 0) - above, 0), animated });
 
   const isOpened = useRef(false);
   const follow = useEffectEvent(() => {
@@ -124,26 +135,34 @@ function Steps({ scroll, cooking }: { scroll: PageScroll; cooking: ReturnType<ty
   });
   useEffect(() => follow(), [index]);
   return (
-    <>
+    <View
+      style={{
+        flex: 1,
+        // On iOS the screen starts under the bar.
+        marginTop: Platform.OS === 'ios' ? insets.top + BAR : 0,
+        marginBottom: floating + Math.max(insets.bottom, 16),
+      }}
+    >
       <ScrollView
         {...scroll}
         ref={list}
-        // The system would make room for the bar only after the first step is shown, and move it.
         contentInsetAdjustmentBehavior="never"
+        onLayout={heightTo(setHeight)}
         onContentSizeChange={() => {
-          if (isOpened.current) return;
+          if (isOpened.current || !height) return;
           isOpened.current = true;
           // The places of the steps come right after it.
           requestAnimationFrame(() => show(index, false));
         }}
         // Also the last step can be at the top.
-        contentContainerStyle={{ paddingTop: covered + 10, paddingBottom: height - covered - PREVIOUS - SHORTEST }}
+        contentContainerStyle={{ paddingTop: FADE, paddingBottom: Math.max(height - above - SHORTEST, FADE) }}
       >
         {steps.map((step, place) => (
           <Step
             key={place}
             step={step}
             number={steps.length > 1 ? place + 1 : null}
+            isWide={steps.length > 9}
             title={step.section !== steps[place - 1]?.section ? step.section : null}
             isCurrent={place === index}
             onSelect={() => goTo(place)}
@@ -154,29 +173,31 @@ function Steps({ scroll, cooking }: { scroll: PageScroll; cooking: ReturnType<ty
           />
         ))}
       </ScrollView>
-      {/* The blur of the system is too weak for such large words. */}
-      {Platform.OS === 'ios' && <View pointerEvents="none" style={[styles.top, { height: covered + 16 }]} />}
-    </>
+      <View pointerEvents="none" style={styles.fade} />
+    </View>
   );
 }
 
 /** The navigation bar. */
 const BAR = 44;
+/** The words disappear before they reach the name of the recipe. */
+const FADE = 16;
 /** The height of a step of two lines. */
 const SHORTEST = 92;
-/** How much of the previous step stays on the screen. */
-const PREVIOUS = 60;
+/** The last line of the previous step, which stays on the screen. */
+const PREVIOUS = 52;
 
 const useStyles = createStyles((colors) => ({
   timers: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   buttons: { flex: 1, flexDirection: 'row', gap: BAR_GAP },
   stacked: { flexDirection: 'column' },
   button: { flex: 1 },
-  top: {
+  fade: {
     position: 'absolute',
     left: 0,
     right: 0,
     top: 0,
-    experimental_backgroundImage: `linear-gradient(to bottom, ${colors.page} 80%, ${colors.page}00)`,
+    height: FADE,
+    experimental_backgroundImage: `linear-gradient(to bottom, ${colors.page} 40%, ${colors.page}00)`,
   },
 }));

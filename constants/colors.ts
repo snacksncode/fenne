@@ -45,6 +45,8 @@ const light = {
   labelMuted: '#7a6452',
   /** Arrows and empty circles. */
   labelFaint: '#a08a76',
+  /** The steps around the one that is being cooked. */
+  labelNear: '#806958',
   /** Words and symbols that do something. */
   tint: '#9a430a',
   /** The main button of the navigation bar. The system draws its symbol white, so it is darker than `primary`. */
@@ -98,6 +100,7 @@ const dark: Colors = {
   label: '#f7ecd9',
   labelMuted: '#c9b39d',
   labelFaint: '#a08a76',
+  labelNear: '#b49c87',
   tint: '#ffab6e',
   barMain: '#dd6f20',
   control: '#413126',

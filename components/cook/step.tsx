@@ -11,6 +11,8 @@ type Props = {
   step: RecipeStep;
   /** Nothing when it is the only one. */
   number: number | null;
+  /** Some step has a number of two digits, and all the texts start in one line. */
+  isWide: boolean;
   /** The heading above it, when it is the first one of a part. */
   title: string | null;
   isCurrent: boolean;
@@ -21,7 +23,7 @@ type Props = {
 };
 
 /** The current step stands out from its neighbours only by its color, so that nothing moves when it changes. */
-export function Step({ step, number, title, isCurrent, onSelect, onTimer, onLayout }: Props) {
+export function Step({ step, number, isWide, title, isCurrent, onSelect, onTimer, onLayout }: Props) {
   const { t } = useTranslation('recipes');
   const styles = useStyles();
   const color = isCurrent ? styles.current : styles.other;
@@ -52,15 +54,24 @@ export function Step({ step, number, title, isCurrent, onSelect, onTimer, onLayo
         style={styles.step}
       >
         {number !== null && (
-          <Animated.Text dynamicTypeRamp="title2" style={[styles.text, styles.number, color]}>
+          <Animated.Text
+            dynamicTypeRamp="title2"
+            maxFontSizeMultiplier={LARGEST}
+            style={[styles.text, styles.number, isWide && styles.wide, color]}
+          >
             {number}
           </Animated.Text>
         )}
-        <Animated.Text dynamicTypeRamp="title2" style={[styles.text, styles.words, color]}>
+        <Animated.Text
+          dynamicTypeRamp="title2"
+          maxFontSizeMultiplier={LARGEST}
+          style={[styles.text, styles.words, color]}
+        >
           {split(step).map((part, index) => {
-            if (typeof part === 'string') return part;
-            // "20 minut" stays in one line.
-            const time = part.text.replaceAll(' ', '\u00a0');
+            // Otherwise the line under a time touches the comma after it.
+            if (typeof part === 'string') return index ? part.replace(/^(?=[.,;:!?)])/, '\u2060\u200a\u2060') : part;
+            // "8–10 minut" stays in one line.
+            const time = part.text.replaceAll(' ', '\u00a0').replace(/[-–—]/, '\u2060$&\u2060');
             if (!isCurrent) return time;
             return (
               <Text
@@ -92,6 +103,9 @@ function split({ text, timers }: RecipeStep): (string | Timer)[] {
   return [...parts, text.slice(end)];
 }
 
+/** The text is large already, and a whole step should fit above the buttons. */
+const LARGEST = 2;
+
 const useStyles = createStyles((colors) => ({
   title: { paddingTop: 12, paddingBottom: 4, paddingHorizontal: MARGIN },
   next: { paddingLeft: axis.list },
@@ -103,9 +117,10 @@ const useStyles = createStyles((colors) => ({
     transitionProperty: 'color',
     transitionDuration: 150,
   },
-  number: { minWidth: axis.list - MARGIN },
+  number: { minWidth: axis.list - MARGIN, paddingRight: 16 },
+  wide: { minWidth: 48 },
   words: { flex: 1 },
   current: { color: colors.label },
-  other: { color: colors.labelFaint },
+  other: { color: colors.labelNear },
   time: { color: colors.tint, textDecorationLine: 'underline' },
 }));
