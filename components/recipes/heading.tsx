@@ -9,4 +9,7 @@ export const Heading = ({ children }: { children: string }) => (
   </Text>
 );
 
-const styles = StyleSheet.create({ heading: { marginTop: 28, marginBottom: -2, paddingHorizontal: MARGIN } });
+const styles = StyleSheet.create({
+  // Over the first row, whose background would cut the ends of the letters.
+  heading: { marginTop: 28, marginBottom: -2, paddingHorizontal: MARGIN, zIndex: 1 },
+});
