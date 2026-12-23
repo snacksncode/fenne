@@ -18,7 +18,15 @@ export function NameSheet({ data: { product } }: SheetProps<'product-name'>) {
     else setError(t('errors:required'));
   };
   return (
-    <Sheet title={t('name')} save={{ label: t('save'), onPress: submit, isSaving, isDisabled: !name.trim() }}>
+    <Sheet
+      title={t('name')}
+      save={{
+        label: t('save'),
+        onPress: submit,
+        isSaving,
+        isDisabled: !name.trim() || name.trim() === product.name.trim(),
+      }}
+    >
       <Section>
         <Field
           accessibilityLabel={t('name')}
@@ -52,7 +60,15 @@ export function PackSheet({ data: { product } }: SheetProps<'product-pack'>) {
     void run(() => save({ pack_size: size, ...(unit !== product.unit && { unit }) }));
   };
   return (
-    <Sheet title={t('pack')} save={{ label: t('save'), onPress: submit, isSaving }}>
+    <Sheet
+      title={t('pack')}
+      save={{
+        label: t('save'),
+        onPress: submit,
+        isSaving,
+        isDisabled: size === product.pack_size && unit === product.unit,
+      }}
+    >
       <AmountDial
         autoFocus
         label={t('pack')}

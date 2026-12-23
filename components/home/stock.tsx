@@ -38,7 +38,8 @@ export function Stock({ product, item }: { product: ProductDTO; item: HomeItemDT
         isPatient
         label={isOnlyFrozen ? t('frozen') : t('amount')}
         value={shown}
-        unit={isOnlyFrozen ? t('in_freezer', { unit: unitName }) : unitName}
+        unit={unitName}
+        detail={isOnlyFrozen ? t('in_freezer') : undefined}
         step={stepOf(product)}
         onChange={(next) => setStock(id, { amount: next, unit, ...(isOnlyFrozen ? { frozen: true } : { since }) })}
       />

@@ -79,7 +79,7 @@ function SheetFrame({ title, rename, save, children }: Props) {
         onContentSizeChange={(_, newHeight) => setContentHeight(newHeight)}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
-        contentContainerStyle={{ paddingBottom: isKeyboardOpen ? 16 : insets.bottom + 20 }}
+        contentContainerStyle={{ paddingBottom: isKeyboardOpen ? 20 : insets.bottom + 20 }}
       >
         <SheetPresentedContext.Provider value={isPresented}>{children}</SheetPresentedContext.Provider>
       </ScrollView>

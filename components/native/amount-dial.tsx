@@ -1,6 +1,6 @@
 import { use, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, TextInput, View, type TextInputInstance } from 'react-native';
+import { Pressable, StyleSheet, TextInput, View, type TextInputInstance } from 'react-native';
 import { SystemIcon } from '@/components/native/system-icon';
 import { Text } from '@/components/native/text';
 import { Touch } from '@/components/native/touch';
@@ -19,7 +19,9 @@ type Props = {
   unit: string;
   /** What one touch adds. Without it the number can only be typed. */
   step?: number;
-  /** Under the number. */
+  /** Under the number, e.g. that it is in the freezer. */
+  detail?: string;
+  /** Under everything. */
   error?: string | null;
   autoFocus?: boolean;
   min?: number;
@@ -41,6 +43,7 @@ export function AmountDial({
   onChange,
   isPatient,
   onType,
+  detail,
   error,
   autoFocus,
 }: Props) {
@@ -108,7 +111,9 @@ export function AmountDial({
 
   const hasButtons = step !== undefined;
   const text = typed ?? amountText(shown, i18n.language);
-  const isUnknown = shown === null && typed === null;
+  // No question mark and no zero: only words, until it is touched.
+  const [isWriting, setIsWriting] = useState(false);
+  const isUnknown = shown === null && typed === null && !isWriting;
   return (
     <>
       <View style={styles.dial}>
@@ -120,28 +125,36 @@ export function AmountDial({
             onStep={() => move(-1)}
           />
         )}
-        <Pressable accessible={false} onPress={() => field.current?.focus()} style={styles.amount}>
-          <TextInput
-            ref={field}
-            accessibilityLabel={`${label}, ${unit}`}
-            value={text}
-            onChangeText={(next) => {
-              setTyped(next);
-              onType?.(readAmount(next));
-            }}
-            onEndEditing={finish}
-            keyboardType="decimal-pad"
-            placeholder="?"
-            placeholderTextColor={colors.labelFaint}
-            selectTextOnFocus
-            selectionColor={colors.primary}
-            maxFontSizeMultiplier={1.5}
-            style={styles.number}
-          />
-          <Text variant="body" color="labelMuted" maxFontSizeMultiplier={1.6} style={styles.unit}>
-            {isUnknown && !onType ? t('write_amount') : unit}
-          </Text>
-        </Pressable>
+        <View style={styles.middle}>
+          <Pressable accessible={false} onPress={() => field.current?.focus()} style={styles.amount}>
+            <TextInput
+              ref={field}
+              accessibilityLabel={`${label}, ${unit}`}
+              value={text}
+              onChangeText={(next) => {
+                setTyped(next);
+                onType?.(readAmount(next));
+              }}
+              onFocus={() => setIsWriting(true)}
+              onBlur={() => setIsWriting(false)}
+              onEndEditing={finish}
+              keyboardType="decimal-pad"
+              // When it opens with the keyboard, the handles of a selection would be the largest thing in the sheet.
+              selectTextOnFocus={!autoFocus}
+              selectionColor={colors.primary}
+              maxFontSizeMultiplier={1.5}
+              style={[styles.number, isUnknown && styles.empty]}
+            />
+            <Text variant="body" color="labelMuted" maxFontSizeMultiplier={1.6} style={styles.unit}>
+              {isUnknown ? t('write_amount') : unit}
+            </Text>
+          </Pressable>
+          {!!detail && (
+            <Text variant="footnote" color="labelMuted" style={styles.detail}>
+              {detail}
+            </Text>
+          )}
+        </View>
         {hasButtons && <StepButton symbol="add" label={`${label}: ${t('more')}`} onStep={() => move(1)} />}
       </View>
       {!!error && (
@@ -208,8 +221,12 @@ const useStyles = createStyles((colors) => ({
     backgroundColor: colors.control,
   },
   off: { opacity: 0.3 },
-  amount: { flex: 1, minHeight: 64, flexDirection: 'row', alignItems: 'baseline', justifyContent: 'center', gap: 6 },
+  middle: { flex: 1, minHeight: 64, justifyContent: 'center', gap: 4 },
+  amount: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'center', gap: 6 },
   number: { ...font, minWidth: 28, padding: 0, textAlign: 'right', color: colors.label },
+  // Empty, over the words, to be touched and found by the screen reader.
+  empty: { ...StyleSheet.absoluteFill },
+  detail: { textAlign: 'center' },
   unit: { flexShrink: 1 },
   error: { textAlign: 'center', paddingHorizontal: MARGIN },
 }));

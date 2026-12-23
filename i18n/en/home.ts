@@ -7,7 +7,7 @@ export default {
   filter_frozen: 'Frozen',
   filter_remind: 'Reminders',
   frozen: 'Frozen',
-  in_freezer: '{{unit}} in the freezer',
+  in_freezer: 'in the freezer',
 
 
 
