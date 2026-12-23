@@ -10,12 +10,14 @@ import { Row } from '@/components/native/row';
 import { INSET, Section } from '@/components/native/section';
 import { useConfirmStock, useSetStock, type HomeItemDTO } from '@/data/home';
 import type { ProductDTO } from '@/data/products';
+import { useLargeText } from '@/hooks/use-large-text';
 import { createStyles } from '@/hooks/use-styles';
 
 /** The top of the product's screen: how much of it is at home, "Mamy" and "Nie ma". */
 export function Stock({ product, item }: { product: ProductDTO; item: HomeItemDTO | undefined }) {
   const { t } = useTranslation(['home', 'list']);
   const styles = useStyles();
+  const isLargeText = useLargeText();
   const { amount } = useStockWords();
   const setStock = useSetStock();
   const confirm = useConfirmStock();
@@ -46,7 +48,7 @@ export function Stock({ product, item }: { product: ProductDTO; item: HomeItemDT
           symbol={isHome ? 'check' : undefined}
           variant={isHome ? 'chosen' : 'quiet'}
           onPress={() => void confirm(id)}
-          style={styles.answer}
+          style={[styles.answer, isLargeText && styles.wide]}
         />
         <Button
           title={t('not_have')}
@@ -56,7 +58,7 @@ export function Stock({ product, item }: { product: ProductDTO; item: HomeItemDT
             if (isFresh || !isFrozen) fresh.remove();
             if (isFrozen) frozen.remove();
           }}
-          style={styles.answer}
+          style={[styles.answer, isLargeText && styles.wide]}
         />
       </View>
       <Section>
@@ -77,4 +79,5 @@ export function Stock({ product, item }: { product: ProductDTO; item: HomeItemDT
 const useStyles = createStyles(() => ({
   answers: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingTop: 12, paddingHorizontal: INSET },
   answer: { flexGrow: 1, flexBasis: 130 },
+  wide: { flexBasis: '100%' },
 }));
