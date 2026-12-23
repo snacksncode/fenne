@@ -76,6 +76,7 @@ export function Step({ step, number, isWide, title, isCurrent, onSelect, onTimer
             return (
               <Text
                 key={index}
+                maxFontSizeMultiplier={LARGEST}
                 onPress={() => {
                   haptics.tap();
                   onTimer(part);
