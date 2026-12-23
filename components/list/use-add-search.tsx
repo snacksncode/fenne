@@ -5,11 +5,16 @@ import type { BarProps } from '@/components/native/bottom-bar';
 import { useAmounts } from '@/components/products/amounts';
 import { FoundProducts } from '@/components/products/found-products';
 import { useWrittenProduct } from '@/components/products/use-written-product';
-import { useAddToList, useList, type ListItemDTO } from '@/data/list';
-import { addRow, findOpenRow } from '@/data/list-rows';
+import { quantityOf, useAddToList, useList, useSetListQuantity, type ListItemDTO, type Quantity } from '@/data/list';
+import { addRow, findOpenRow, isSameProduct } from '@/data/list-rows';
 import type { ProductOption } from '@/data/products';
 
-type Added = { option: ProductOption; undo: () => void };
+type Added = {
+  option: ProductOption;
+  undo: () => void;
+  /** What was on the list before, when it was there already. */
+  previous?: Quantity;
+};
 
 /** The field of the List: writing things one after another. A second touch takes back what has just been added. */
 export function useAddSearch(): BarProps['search'] & object {
@@ -20,24 +25,38 @@ export function useAddSearch(): BarProps['search'] & object {
   const { options, foundBy } = read.found;
   const { data: rows = [] } = useList();
   const add = useAddToList();
+  const setQuantity = useSetListQuantity();
   // Recently bought things that already wait on the list are of no use, but those added now stay in their places.
   const [listedBefore, setListedBefore] = useState<ListItemDTO[]>([]);
   const [added, setAdded] = useState<Added[]>([]);
 
-  const pick = (option: ProductOption) => {
-    const earlier = added.find((other) => other.option.name === option.name);
-    if (earlier) {
+  /** Only a second touch of what was just added takes it back. Writing it again never does, but it can say how much. */
+  const pick = (option: ProductOption, isTouch: boolean) => {
+    const quantity = writtenQuantity(option, read);
+    const row = findOpenRow(rows, option);
+    const earlier = row && added.find((other) => isSameProduct(other.option, option));
+    if (earlier && !quantity && isTouch) {
       earlier.undo();
       return setAdded(added.filter((other) => other !== earlier));
     }
-    const { undo } = add(option, writtenQuantity(option, read));
-    setAdded([{ option, undo }, ...added]);
+    if (earlier && quantity) {
+      setQuantity(row.id, quantity);
+      const { previous } = earlier;
+      // Taking away only what was added first would leave a part of the new number.
+      const undo = previous ? () => setQuantity(row.id, previous) : earlier.undo;
+      setAdded(added.map((other) => (other === earlier ? { ...earlier, undo } : other)));
+    } else if (!earlier) {
+      const { undo } = add(option, quantity);
+      setAdded([{ option, undo, previous: row && quantityOf(row) }, ...added.filter((other) => !isSameProduct(other.option, option))]);
+    }
     setQuery('');
   };
+  // "Jajek" are the eggs already known. Something really new can be touched under them.
+  const written = read.created ? (read.found.meant ?? read.created) : read.taken;
 
   const isQueried = !!query.trim();
   const recent = options.filter(
-    (option) => !findOpenRow(listedBefore, option) && !added.some((other) => other.option.name === option.name)
+    (option) => !findOpenRow(listedBefore, option) && !added.some((other) => isSameProduct(other.option, option))
   );
   const toFound = (option: ProductOption) => {
     // What is being written now, or else what already waits on the list.
@@ -52,7 +71,7 @@ export function useAddSearch(): BarProps['search'] & object {
     placeholder: t('add_example'),
     query,
     onChange: setQuery,
-    onSubmit: () => read.taken && pick(read.taken),
+    onSubmit: () => written && pick(written, false),
     onOpenChange: (isOpen) => {
       if (!isOpen) return;
       setListedBefore(rows);
@@ -65,7 +84,7 @@ export function useAddSearch(): BarProps['search'] & object {
         added={isQueried ? [] : added.map(({ option }) => toFound(option))}
         found={found}
         typed={read.created}
-        onPick={pick}
+        onPick={(option) => pick(option, option !== read.created)}
       />
     ),
   };

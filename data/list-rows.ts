@@ -98,7 +98,7 @@ export function withAnswer(rows: ListItemDTO[], id: string, answer: ListItemDTO)
   return rows.flatMap((current) => (current === replaced[0] ? row : replaced.includes(current) ? [] : current));
 }
 
-const isSameProduct = (one: ProductOption, other: ProductOption) =>
+export const isSameProduct = (one: ProductOption, other: ProductOption) =>
   one.id !== null && other.id !== null ? one.id === other.id : nameKey(one.name) === nameKey(other.name);
 
 const change = (rows: ListItemDTO[], id: string, next: (row: ListItemDTO) => ListItemDTO) => {
