@@ -7,7 +7,7 @@ export default {
 
   search: 'Szukaj przepisu',
   create: 'Dodaj „{{name}}”',
-  empty: 'Nie ma jeszcze żadnych przepisów',
+  empty: 'Nie ma jeszcze żadnych przepisów.',
   filter_all: 'Wszystkie',
   filter_home: 'W domu',
   filters: 'Filtry',

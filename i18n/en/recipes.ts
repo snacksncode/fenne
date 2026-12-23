@@ -7,7 +7,7 @@ export default {
 
   search: 'Search recipes',
   create: 'Add “{{name}}”',
-  empty: 'No recipes yet',
+  empty: 'No recipes yet.',
   filter_all: 'All',
   filter_home: 'At home',
   filters: 'Filters',
