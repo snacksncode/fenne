@@ -29,7 +29,7 @@ export function Cover({ isBarHidden }: { isBarHidden?: boolean }) {
   return (
     <View pointerEvents="none" style={styles.cover}>
       <View style={[styles.solid, { height: isBarHidden ? top : top + BAR }]} />
-      <Edge />
+      <Edge isLong={isBarHidden} />
     </View>
   );
 }
@@ -44,7 +44,7 @@ export function KeyboardBack() {
   );
 }
 
-/** Under anything that a list goes behind. `isLong` under buttons, where half a name would look cut off. */
+/** Under anything that a list goes behind. `isLong` over what was found, which always ends at the top with half a row. */
 export function Edge({ isLong }: { isLong?: boolean }) {
   const styles = useStyles();
   return <View pointerEvents="none" style={[styles.edge, isLong && styles.long]} />;

@@ -50,7 +50,7 @@ export function SearchPage({ ref, title, placeholder, query, onQueryChange, onSu
           {children}
         </Found>
         <View pointerEvents="none" style={styles.edge}>
-          <Edge isLong={!!top} />
+          <Edge isLong />
         </View>
       </View>
       <KeyboardBack />
