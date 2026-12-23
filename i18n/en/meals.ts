@@ -20,9 +20,9 @@ export default {
   no_recipes: 'No recipes yet',
   no_recipes_detail: 'Just type the name of a meal.',
 
-  not_loaded: 'The Menu could not be loaded.',
-  others_not_loaded: 'Other meals could not be loaded.',
-  recipes_not_loaded: 'Recipes could not be loaded.',
+  not_loaded: 'The Menu could not be loaded',
+  others_not_loaded: 'Other meals could not be loaded',
+  recipes_not_loaded: 'Recipes could not be loaded',
 
   not_added: 'The meal was not added.',
   not_moved: 'The meal was not moved.',

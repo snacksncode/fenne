@@ -7,7 +7,7 @@ export default {
 
   settings: 'Ustawienia',
   account: 'Konto',
-  account_not_loaded: 'Nie udało się wczytać konta.',
+  account_not_loaded: 'Nie udało się wczytać konta',
   touch_to_retry: 'Nie udało się wczytać. Dotknij, żeby spróbować ponownie.',
   version: 'Wersja',
 
@@ -46,7 +46,7 @@ export default {
   leave_question: 'Opuścić ten dom?',
   leave_long: 'Zaczniesz w nowym, pustym domu. Przepisy, Menu i Lista zostają u pozostałych.',
   left: 'Jesteś teraz w pustym domu',
-  household_not_loaded: 'Nie udało się wczytać domu.',
+  household_not_loaded: 'Nie udało się wczytać domu',
   code_not_changed: 'Nie udało się zmienić kodu.',
   not_left: 'Nie udało się opuścić domu.',
   timezone_not_saved: 'Nie udało się zmienić strefy czasowej.',
@@ -54,7 +54,7 @@ export default {
   use_phone_timezone: 'Ustaw jak w telefonie',
 
   aisle_order: 'Kolejność działów',
-  aisles_not_loaded: 'Nie udało się wczytać działów.',
+  aisles_not_loaded: 'Nie udało się wczytać działów',
   order_not_saved: 'Nie udało się zapisać kolejności.',
   move_up: 'Przesuń wyżej',
   move_down: 'Przesuń niżej',

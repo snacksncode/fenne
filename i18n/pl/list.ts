@@ -5,7 +5,7 @@ export default {
   all_bought_detail: 'Macie spokój do następnych zakupów.',
   done: 'Zakupy zrobione',
   done_detail: 'Macie wszystko. Smacznego!',
-  not_loaded: 'Nie udało się wczytać Listy.',
+  not_loaded: 'Nie udało się wczytać Listy',
   waiting: 'Czeka na wysłanie',
   waiting_long: 'Zapisane w telefonie. Wyśle się samo, gdy wróci zasięg.',
   shopping: 'Z Menu',

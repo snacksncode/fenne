@@ -125,7 +125,7 @@ describe('the card', () => {
   it('keeps the rest when one part could not be loaded', async () => {
     server['/home'] = new Error('No connection');
     await open(<ProductScreen />);
-    expect(failing()).toEqual(['Nie udało się sprawdzić, ile tego macie.']);
+    expect(failing()).toEqual(['Nie udało się sprawdzić, ile tego macie']);
     expect(names()).toEqual(['Ustawienia', 'Historia']);
   });
 
@@ -133,7 +133,7 @@ describe('the card', () => {
     delete server['/products'];
     await open(<ProductScreen />);
     expect(all('Empty')).toEqual([]);
-    expect(failing()).toEqual(['Nie udało się wczytać produktu.']);
+    expect(failing()).toEqual(['Nie udało się wczytać produktu']);
   });
 });
 
@@ -155,7 +155,7 @@ describe('a product that is gone', () => {
     server['/products/1'] = notFound;
     await open(<ProductScreen />);
     const [{ text, action }] = all('Empty');
-    expect([text, action.label]).toEqual(['Tego produktu już nie ma.', 'Przywróć produkt']);
+    expect([text, action.label]).toEqual(['Tego produktu już nie ma', 'Przywróć produkt']);
 
     jest.mocked(api.post).mockResolvedValue(flour);
     await act(async () => action.onPress());
@@ -166,7 +166,7 @@ describe('a product that is gone', () => {
     server['/products/1'] = new Error('No connection');
     await open(<ProductScreen />);
     expect(all('Empty')).toEqual([]);
-    expect(failing()).toEqual(['Nie udało się wczytać produktu.']);
+    expect(failing()).toEqual(['Nie udało się wczytać produktu']);
   });
 });
 
@@ -258,13 +258,13 @@ describe('history', () => {
   it('knows nothing yet, nothing at all and a failure apart', async () => {
     delete server['/products/1/movements'];
     await open(<HistoryScreen />);
-    expect([failing(), all('Empty')]).toEqual([['Nie udało się wczytać historii.'], []]);
+    expect([failing(), all('Empty')]).toEqual([['Nie udało się wczytać historii'], []]);
     act(() => app.unmount());
     queryClient.clear();
 
     server['/products/1/movements'] = [];
     await open(<HistoryScreen />);
-    expect([failing(), all('Empty')[0].text]).toEqual([[], 'Nie ma jeszcze żadnych zmian.']);
+    expect([failing(), all('Empty')[0].text]).toEqual([[], 'Nie ma jeszcze zmian']);
   });
 
   it('hides an undone entry at once and shows it again when that fails', async () => {
@@ -287,8 +287,8 @@ describe('merging', () => {
   it('says what was not found and clears it', async () => {
     await open(<MergeScreen />);
     await search('Trufle');
-    expect(names()).toEqual(['Nie ma „Trufle”.']);
-    act(() => row('Nie ma „Trufle”.').onPress());
+    expect(names()).toEqual(['Nie ma „Trufle”']);
+    act(() => row('Nie ma „Trufle”').onPress());
     expect(all('SearchPage')[0].query).toBe('');
   });
 
@@ -296,7 +296,7 @@ describe('merging', () => {
     delete server['/products'];
     await open(<MergeScreen />);
     await search('Masło');
-    expect([names(), failing()]).toEqual([[], ['Nie udało się wczytać produktów.']]);
+    expect([names(), failing()]).toEqual([[], ['Nie udało się wczytać produktów']]);
   });
 
   it('merges once, also after a second touch, and leaves an earlier closed screen alone', async () => {

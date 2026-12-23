@@ -39,7 +39,7 @@ export default {
   quoted: '„{{name}}”',
   add_named: 'Dodaj „{{name}}”',
   loading: 'Wczytywanie',
-  not_loaded: 'Nie udało się tego wczytać.',
+  not_loaded: 'Nie udało się tego wczytać',
   error_number: 'Numer błędu: {{number}}',
   copy: 'Kopiuj',
   copied: 'Skopiowano',
@@ -50,7 +50,8 @@ export default {
   offline_long: 'Brak zasięgu. Widzisz ostatnio pobrane dane.',
   change_refused: 'Nie zapisano ostatniej zmiany.',
   change_refused_named: 'Nie zapisano: {{thing}}.',
-  crashed: 'Coś się zepsuło w aplikacji. Twoje dane są bezpieczne.',
+  crashed: 'Coś się zepsuło w aplikacji',
+  crashed_detail: 'Twoje dane są bezpieczne.',
 
   weekdays: 'pon wt śr czw pt sob nd',
   previous_month: 'Poprzedni miesiąc',

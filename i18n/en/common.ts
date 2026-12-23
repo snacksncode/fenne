@@ -34,7 +34,7 @@ export default {
   quoted: '“{{name}}”',
   add_named: 'Add “{{name}}”',
   loading: 'Loading',
-  not_loaded: 'This could not be loaded.',
+  not_loaded: 'This could not be loaded',
   error_number: 'Error number: {{number}}',
   copy: 'Copy',
   copied: 'Copied',
@@ -45,7 +45,8 @@ export default {
   offline_long: 'No connection. This is what was last fetched.',
   change_refused: 'The last change was not saved.',
   change_refused_named: 'Not saved: {{thing}}.',
-  crashed: 'Something broke in the app. Your data is safe.',
+  crashed: 'Something broke in the app',
+  crashed_detail: 'Your data is safe.',
 
   weekdays: 'Mon Tue Wed Thu Fri Sat Sun',
   previous_month: 'Previous month',

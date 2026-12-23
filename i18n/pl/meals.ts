@@ -20,9 +20,9 @@ export default {
   no_recipes: 'Nie macie jeszcze przepisów',
   no_recipes_detail: 'Wystarczy wpisać nazwę dania.',
 
-  not_loaded: 'Nie udało się wczytać Menu.',
-  others_not_loaded: 'Nie udało się wczytać innych dań.',
-  recipes_not_loaded: 'Nie udało się wczytać przepisów.',
+  not_loaded: 'Nie udało się wczytać Menu',
+  others_not_loaded: 'Nie udało się wczytać innych dań',
+  recipes_not_loaded: 'Nie udało się wczytać przepisów',
 
   not_added: 'Nie udało się dodać dania.',
   not_moved: 'Nie udało się przełożyć dania.',

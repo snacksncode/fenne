@@ -7,7 +7,7 @@ export default {
 
   settings: 'Settings',
   account: 'Account',
-  account_not_loaded: 'Your account could not be loaded.',
+  account_not_loaded: 'Your account could not be loaded',
   touch_to_retry: 'This could not be loaded. Tap to try again.',
   version: 'Version',
 
@@ -46,7 +46,7 @@ export default {
   leave_question: 'Leave this household?',
   leave_long: 'You will start in a new, empty one. Recipes, the Menu and the List stay with the others.',
   left: 'You are now in an empty household',
-  household_not_loaded: 'The household could not be loaded.',
+  household_not_loaded: 'The household could not be loaded',
   code_not_changed: 'The code could not be changed.',
   not_left: 'You could not leave the household.',
   timezone_not_saved: 'The time zone could not be changed.',
@@ -54,7 +54,7 @@ export default {
   use_phone_timezone: 'Use the one on this phone',
 
   aisle_order: 'Order of aisles',
-  aisles_not_loaded: 'The aisles could not be loaded.',
+  aisles_not_loaded: 'The aisles could not be loaded',
   order_not_saved: 'The order could not be saved.',
   move_up: 'Move up',
   move_down: 'Move down',

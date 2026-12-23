@@ -5,7 +5,7 @@ export default {
   all_bought_detail: 'Nothing to do until the next shopping.',
   done: 'All done',
   done_detail: 'You have everything. Enjoy your meal!',
-  not_loaded: 'The List could not be loaded.',
+  not_loaded: 'The List could not be loaded',
   waiting: 'Waiting to be sent',
   waiting_long: 'Saved on this phone. It will be sent once you are back online.',
   shopping: 'From Menu',
