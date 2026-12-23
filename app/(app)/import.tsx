@@ -131,11 +131,6 @@ export default function ImportRecipeScreen() {
             style={styles.input}
           />
         </View>
-        {isLong && isPending && (
-          <Text variant="subheadline" color="labelMuted" accessibilityLiveRegion="polite" style={styles.centered}>
-            {t(source && 'url' in source ? 'import_opening' : 'import_reading')}
-          </Text>
-        )}
         {unsaved && source ? (
           <View style={styles.others}>
             <Text variant="headline" numberOfLines={3} style={styles.centered}>
@@ -162,6 +157,12 @@ export default function ImportRecipeScreen() {
               isDisabled={!source}
               onPress={() => void read(text)}
             />
+            {/* Under the button, so that it does not move. */}
+            {isLong && isPending && (
+              <Text variant="subheadline" color="labelMuted" accessibilityLiveRegion="polite" style={styles.centered}>
+                {t(source && 'url' in source ? 'import_opening' : 'import_reading')}
+              </Text>
+            )}
           </>
         )}
         {/* Whatever was pasted goes along, so there is always a way out of here. */}
