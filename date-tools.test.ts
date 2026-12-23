@@ -3,11 +3,11 @@ import type { TFunction } from 'i18next';
 import { formatCountdown, formatDayTitle, getMonthDays, shiftMonth } from './date-tools';
 
 describe('months in the calendar', () => {
-  it('gives whole weeks from Monday, without the days of other months', () => {
+  it('always gives six whole weeks from Monday', () => {
     const days = getMonthDays('2026-12-15');
-    expect(days).toHaveLength(35);
-    expect(days.slice(0, 3)).toEqual([null, '2026-12-01', '2026-12-02']);
-    expect(days.slice(-4)).toEqual(['2026-12-31', null, null, null]);
+    expect(days).toHaveLength(42);
+    expect(days.slice(0, 2)).toEqual(['2026-11-30', '2026-12-01']);
+    expect(days.at(-1)).toBe('2027-01-10');
   });
 
   it('goes to the first day of another month', () => {

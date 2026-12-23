@@ -55,7 +55,7 @@ export function RowFrame({ lineStart = MARGIN, children }: { lineStart?: number;
     return (
       <View style={[styles.card, isFirst && styles.first, isLast && styles.last]}>
         {children}
-        {!isLast && <View style={[styles.line, { left: lineStart - (MARGIN - CARD_MARGIN) }]} />}
+        {!isLast && <View style={[styles.line, { left: lineStart }]} />}
       </View>
     );
   }
@@ -90,7 +90,7 @@ function flatten(children: ReactNode): ReactNode[] {
   );
 }
 
-const CARD_MARGIN = 16;
+const CARD_MARGIN = MARGIN;
 const HEADER = 40;
 /** Larger than a check, so that the aisles are seen first. */
 const TILE = 32;

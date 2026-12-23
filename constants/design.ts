@@ -9,7 +9,7 @@ export const type = {
   /** The one number that a screen or a sheet is about. */
   amount: { ...bold, fontSize: 56, lineHeight: 62, letterSpacing: -1.5 },
   /** The name of a sheet. */
-  title2: { ...bold, fontSize: 22, lineHeight: 28, letterSpacing: -0.3 },
+  title2: { ...bold, fontSize: 22, lineHeight: 26, letterSpacing: -0.3 },
   /** The number of a day in the Menu. */
   date: { ...bold, fontSize: 20, lineHeight: 22 },
   /** A name in a row, a button. */
@@ -37,7 +37,7 @@ export const DATE_MARK = 42;
 export const PHOTO = { width: 44, height: 44, borderRadius: 11 };
 
 /** Glass above the content. */
-export const FLOATING_MARGIN = 16;
+export const FLOATING_MARGIN = 20;
 export const BAR_HEIGHT = 50;
 /** From a bar to the tabs, to the keyboard and between bars. */
 export const BAR_GAP = 8;

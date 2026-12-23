@@ -70,7 +70,6 @@ export default function AddMealScreen() {
   return (
     <SearchPage
       title={meal ? t('change') : t('add_dish')}
-      isOnePick
       placeholder={t('dish')}
       query={query}
       onQueryChange={setQuery}

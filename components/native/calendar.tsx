@@ -25,16 +25,14 @@ type Props = {
   onSelect: (day: string) => void;
 };
 
-const MOST_CELLS = 6 * 7;
-
 /** A month. A finger or the arrows turn it, a day or a range can be chosen. */
 export function Calendar({ month, onMonthChange, selected, from = selected, marks = {}, min, max, onSelect }: Props) {
   const { t, i18n } = useTranslation();
   const styles = useStyles();
   const today = useToday();
-  // Every month is equally high, so that nothing moves under the finger.
-  const days = [...getMonthDays(month), ...Array<null>(MOST_CELLS).fill(null)].slice(0, MOST_CELLS);
+  // Always six weeks, so that nothing moves under the finger. The days around the month fill them.
   const visible = month.slice(0, 7);
+  const days = getMonthDays(month);
   const isFirst = !!min && visible <= min.slice(0, 7);
   const isLast = !!max && visible >= max.slice(0, 7);
 
@@ -86,17 +84,20 @@ export function Calendar({ month, onMonthChange, selected, from = selected, mark
             ))}
         </View>
         <View style={styles.days}>
-          {days.map((day, index) => {
-            if (!day) return <View key={index} style={styles.cell} />;
-            const isEnd = day === selected || (!!selected && day === from);
+          {days.map((day) => {
             const isInRange = !!selected && !!from && from < selected && day >= from && day <= selected;
+            // The two ends of a range look the same. Otherwise a full mark is always today, as in the Menu.
+            const isRange = !!from && from !== selected;
+            const isChosen = day === selected || (!!selected && day === from);
+            const isFull = day === today || (isRange && isChosen);
+            const isOutside = !day.startsWith(visible);
             const isOff = (!!min && day < min) || (!!max && day > max);
             return (
               <Pressable
                 key={day}
                 accessibilityRole="button"
                 accessibilityLabel={[formatDay(day, i18n.language), marks[day]].filter(Boolean).join(', ')}
-                accessibilityState={{ selected: isEnd || isInRange, disabled: isOff }}
+                accessibilityState={{ selected: isChosen || isInRange, disabled: isOff }}
                 disabled={isOff}
                 onPress={() => {
                   haptics.select();
@@ -109,15 +110,16 @@ export function Calendar({ month, onMonthChange, selected, from = selected, mark
                     style={[styles.range, day === from && styles.rangeStart, day === selected && styles.rangeEnd]}
                   />
                 )}
-                <View style={[styles.day, day === today && styles.today, isEnd && styles.end]}>
+                <View style={[styles.day, isChosen && styles.chosen, isFull && styles.full]}>
                   <Text
-                    variant={isEnd || day === today ? 'headline' : 'body'}
-                    color={isEnd ? 'onText' : isOff ? 'labelFaint' : 'label'}
+                    variant={isChosen || isFull ? 'headline' : 'body'}
+                    color={isFull ? 'onText' : isOff ? 'labelFaint' : isOutside ? 'labelMuted' : 'label'}
                     maxFontSizeMultiplier={1.4}
                   >
                     {Number(day.slice(-2))}
                   </Text>
-                  {marks[day] && <View style={[styles.dot, isEnd && styles.dotOnEnd]} />}
+                  {/* There also without a mark, so that all numbers stand in one line. */}
+                  <View style={[styles.dot, !!marks[day] && (isFull ? styles.dotOnFull : styles.marked)]} />
                 </View>
               </Pressable>
             );
@@ -145,8 +147,9 @@ const useStyles = createStyles((colors) => ({
   rangeStart: { left: '50%' },
   rangeEnd: { right: '50%' },
   day: { width: DAY, height: DAY, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  today: { backgroundColor: colors.control },
-  end: { backgroundColor: colors.text },
-  dot: { position: 'absolute', bottom: 4, width: 4, height: 4, borderRadius: 2, backgroundColor: colors.labelMuted },
-  dotOnEnd: { backgroundColor: colors.onText },
+  chosen: { borderWidth: 2, borderColor: colors.text, backgroundColor: colors.control },
+  full: { borderWidth: 0, backgroundColor: colors.text },
+  dot: { width: 4, height: 4, marginTop: -2, borderRadius: 2 },
+  marked: { backgroundColor: colors.labelMuted },
+  dotOnFull: { backgroundColor: colors.onText },
 }));

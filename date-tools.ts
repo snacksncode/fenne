@@ -99,13 +99,10 @@ export const daysUntil = (day: string, today: string) => differenceInCalendarDay
 export const shiftDay = (day: string, from: string, to: string) =>
   formatDateToISO(addDays(parseISO(day), differenceInCalendarDays(parseISO(to), parseISO(from))));
 
-/** The days of a calendar page, whole weeks from Monday, with nothing for days of the neighbouring months. */
+/** The days of a calendar page: always six weeks from a Monday, with days of the neighbouring months. */
 export const getMonthDays = (month: string) => {
-  const start = startOfMonth(parseISO(month));
-  const end = endOfMonth(start);
-  return eachDayOfInterval({ start: startOfISOWeek(start), end: endOfISOWeek(end) }).map((date) =>
-    date >= start && date <= end ? formatDateToISO(date) : null
-  );
+  const first = startOfISOWeek(startOfMonth(parseISO(month)));
+  return Array.from({ length: 6 * 7 }, (_, index) => formatDateToISO(addDays(first, index)));
 };
 
 /** The first and the last day of a month. */

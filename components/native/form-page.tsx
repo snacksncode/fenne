@@ -1,11 +1,11 @@
 import { Stack, useRouter } from 'expo-router';
 import type { ReactNode } from 'react';
-import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { PageButtons, type PageButton } from '@/components/native/page';
+import type { PageButton } from '@/components/native/page';
 import { INSET } from '@/components/native/section';
+import { SheetHeader } from '@/components/native/sheet-header';
 import { MessageBar } from '@/components/ui/message-bar';
 import { createStyles } from '@/hooks/use-styles';
 
@@ -21,19 +21,14 @@ type Props = {
 
 /** A modal screen with a form, like a contact being edited. Its route has `presentation: 'modal'`. */
 export function FormPage({ title, save, toolbar, children }: Props) {
-  const { t } = useTranslation();
   const router = useRouter();
   const styles = useStyles();
   const insets = useSafeAreaInsets();
   return (
     <>
-      <Stack.Screen options={{ title }} />
-      <PageButtons
-        left={[{ label: t('close'), symbol: 'close', onPress: () => router.back() }]}
-        right={save && [{ ...save, symbol: 'check', isMain: true }]}
-      />
+      <Stack.Screen options={{ title, headerShown: false }} />
+      <SheetHeader isModal title={title} onClose={() => router.back()} save={save} />
       <KeyboardAwareScrollView
-        contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="interactive"
         bottomOffset={90}

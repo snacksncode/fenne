@@ -34,7 +34,7 @@ export default function MergeScreen() {
       });
     });
   return (
-    <SearchPage isOnePick title={t('merge')} placeholder={t('search')} query={query} onQueryChange={setQuery}>
+    <SearchPage title={t('merge')} placeholder={t('search')} query={query} onQueryChange={setQuery}>
       <Section>
         {others.slice(0, MOST).map((other) => (
           <Row

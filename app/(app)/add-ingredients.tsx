@@ -1,17 +1,16 @@
 import { Stack, useNavigation, useRouter } from 'expo-router';
-import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useAtomValue } from 'jotai';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform, ScrollView, StyleSheet, View, type TextInputInstance } from 'react-native';
+import { ScrollView, StyleSheet, type TextInputInstance } from 'react-native';
 import { capitalize } from 'remeda';
-import { PageButtons } from '@/components/native/page';
+import { SheetHeader } from '@/components/native/sheet-header';
 import { SearchField } from '@/components/native/search-field';
 import { useAmounts, useWrittenMeasures } from '@/components/products/amounts';
 import { FoundProducts } from '@/components/products/found-products';
 import { addingAtom } from '@/components/recipes/adding';
 import { readIngredient } from '@/components/recipes/read-ingredient';
-import { BAR_HEIGHT, FLOATING_MARGIN } from '@/constants/design';
+import { MARGIN } from '@/constants/design';
 import { useProductSearch, type ProductOption } from '@/data/products';
 import { useKeyboardOpen } from '@/hooks/use-keyboard-open';
 import type { DraftIngredient } from '@/lib/recipe-draft';
@@ -68,21 +67,24 @@ export default function AddIngredientsScreen() {
     if (meant) void pick(meant);
   };
 
-  // On iOS the content goes under the bar.
-  const headerHeight = useHeaderHeight();
-  const top = Platform.OS === 'ios' ? headerHeight : 0;
   const isQueried = !!query.trim();
+  const title = t(isOne ? 'product' : 'ingredient_add');
   return (
     <>
-      <Stack.Screen options={{ title: t(isOne ? 'product' : 'ingredient_add') }} />
-      <PageButtons
-        left={isOne ? [{ label: t('common:close'), symbol: 'close', onPress: () => router.back() }] : []}
-        right={isOne ? [] : [{ label: t('common:close'), symbol: 'check', isMain: true, onPress: () => router.back() }]}
+      <Stack.Screen options={{ title, headerShown: false }} />
+      <SheetHeader isModal title={title} onClose={() => router.back()} />
+      <SearchField
+        ref={field}
+        symbol="search"
+        placeholder={t('ingredient_example')}
+        value={query}
+        onChange={setQuery}
+        onSubmit={submit}
+        style={styles.field}
       />
       <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingTop: BAR_HEIGHT, paddingBottom: isKeyboardOpen ? 380 : 32 }}
+        contentContainerStyle={{ paddingBottom: isKeyboardOpen ? 380 : 32 }}
       >
         {isQueried ? (
           <FoundProducts
@@ -109,11 +111,8 @@ export default function AddIngredientsScreen() {
           />
         )}
       </ScrollView>
-      <View pointerEvents="box-none" style={[styles.field, { top: top + 4 }]}>
-        <SearchField ref={field} placeholder={t('ingredient_example')} value={query} onChange={setQuery} onSubmit={submit} />
-      </View>
     </>
   );
 }
 
-const styles = StyleSheet.create({ field: { position: 'absolute', left: FLOATING_MARGIN, right: FLOATING_MARGIN } });
+const styles = StyleSheet.create({ field: { marginTop: 14, marginHorizontal: MARGIN } });

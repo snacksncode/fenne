@@ -14,7 +14,7 @@ export default function AppLayout() {
         <Stack.Screen key={name} name={name} options={pageOptions(colors)} />
       ))}
       {['add-meal', 'add-to-home', 'product/[id]/merge', 'new-recipe', 'import', 'edit-recipe/[id]', 'add-ingredients'].map((name) => (
-        <Stack.Screen key={name} name={name} options={{ ...pageOptions(colors), presentation: 'modal' }} />
+        <Stack.Screen key={name} name={name} options={{ ...pageOptions(colors), headerShown: false, presentation: 'modal' }} />
       ))}
       <Stack.Protected guard={__DEV__}>
         <Stack.Screen name="elements" options={pageOptions(colors)} />

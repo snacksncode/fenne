@@ -62,6 +62,7 @@ function Recipe({ recipe, mealId, date }: { recipe: RecipeDTO; mealId: number; d
   return (
     <Page
       title=""
+      isOpenAbove={recipe.photo_id !== null}
       buttons={[{ label: t('change'), symbol: 'edit', onPress: edit }]}
       footer={
         <View style={[styles.footer, isLargeText && styles.stacked]}>

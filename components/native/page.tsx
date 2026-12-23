@@ -6,13 +6,13 @@ import { KeyboardStickyView } from 'react-native-keyboard-controller';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { initialWindowMetrics, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomBar, type BarProps } from '@/components/native/bottom-bar';
-import { Fade } from '@/components/native/fade';
+import { Cover, Fade } from '@/components/native/fade';
 import { RoundButton } from '@/components/native/round-button';
 import { SystemIcon, icons, type IconName } from '@/components/native/system-icon';
 import { Text } from '@/components/native/text';
 import { MessageBar, RefusedChangeBar } from '@/components/ui/message-bar';
 import type { Colors } from '@/constants/colors';
-import { BAR_GAP, BAR_HEIGHT, FLOATING_MARGIN, MARGIN, type } from '@/constants/design';
+import { BAR_GAP, BAR_HEIGHT, FLOATING_MARGIN, type } from '@/constants/design';
 import { useKeyboardOpen } from '@/hooks/use-keyboard-open';
 import { useIsOnline } from '@/hooks/use-is-online';
 import { createStyles, useColors } from '@/hooks/use-styles';
@@ -27,7 +27,7 @@ export const pageOptions = (colors: Colors) =>
     headerShadowVisible: false,
     headerTitleStyle: { fontFamily: type.headline.fontFamily, fontSize: type.headline.fontSize, color: colors.label },
     headerLargeTitleStyle: { fontFamily: type.title.fontFamily, fontSize: type.title.fontSize, color: colors.label },
-    scrollEdgeEffects: { top: 'soft', bottom: 'automatic', left: 'automatic', right: 'automatic' },
+    scrollEdgeEffects: { top: 'hidden', bottom: 'hidden', left: 'automatic', right: 'automatic' },
     headerBackButtonDisplayMode: 'minimal',
     ...(Platform.OS === 'ios' && { headerBackIcon: { type: 'image' as const, source: icons.back.image } }),
     contentStyle: { backgroundColor: colors.page },
@@ -66,6 +66,8 @@ type Props = BarProps & {
   hasLargeTitle?: boolean;
   /** The content already shows the title, larger. */
   isTitleInside?: boolean;
+  /** A photo goes up to the edge of the phone, under the buttons. */
+  isOpenAbove?: boolean;
   /** At the top on the right, the main one last. */
   buttons?: PageButton[];
   /** Above the bar, only for a question that waits for an answer. */
@@ -82,6 +84,7 @@ export function Page({
   isTab = false,
   hasLargeTitle = false,
   isTitleInside = false,
+  isOpenAbove = false,
   buttons = [],
   search,
   add,
@@ -144,10 +147,9 @@ export function Page({
           <ScrollView {...scroll} onScroll={undefined}>
             {search.results}
           </ScrollView>
-          {/* The system blurs only the first list under the bar. */}
-          {Platform.OS === 'ios' && <View pointerEvents="none" style={[styles.top, { height: insets.top + 62 }]} />}
         </View>
       )}
+      {!isOpenAbove && <Cover />}
       <KeyboardStickyView
         enabled={!!search}
         offset={{ closed: 0, opened: below - BAR_GAP }}
@@ -186,7 +188,7 @@ function TabTitle({ title, isSmall }: { title: string; isSmall: boolean }) {
         height: 44,
         justifyContent: 'center',
         // On smaller phones the system's bar starts closer to the edge than the marks.
-        marginLeft: width < 414 ? MARGIN - FLOATING_MARGIN : 0,
+        marginLeft: width < 414 ? 4 : 0,
         transformOrigin: 'left',
         transform: [{ scale: isSmall ? SMALL_TITLE : 1 }],
         transitionProperty: 'transform',
@@ -325,13 +327,6 @@ const SMALL_TITLE = type.headline.fontSize / type.title.fontSize;
 const useStyles = createStyles((colors) => ({
   results: { ...StyleSheet.absoluteFill, backgroundColor: colors.page },
   floating: { position: 'absolute', left: 0, right: 0, bottom: 0, gap: BAR_GAP, paddingHorizontal: FLOATING_MARGIN },
-  top: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    top: 0,
-    experimental_backgroundImage: `linear-gradient(to bottom, ${colors.page} 80%, ${colors.page}00)`,
-  },
   footer: { flexDirection: 'row', gap: BAR_GAP },
   drawn: { flexDirection: 'row', alignItems: 'center' },
   off: { opacity: 0.4 },
