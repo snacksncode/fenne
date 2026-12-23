@@ -6,12 +6,12 @@ import { useTranslation } from 'react-i18next';
 import { Keyboard, StyleSheet, TextInput, View, type TextInputInstance } from 'react-native';
 import type { EnrichedTextInputInstance } from 'react-native-enriched-html';
 import { capitalize } from 'remeda';
-import { Button } from '@/components/native/button';
 import { Field } from '@/components/native/field';
 import { Pills } from '@/components/native/pills';
 import { Row } from '@/components/native/row';
 import { Placed, Section, SectionHeader } from '@/components/native/section';
 import { SwitchRow } from '@/components/native/switch-row';
+import { SystemIcon } from '@/components/native/system-icon';
 import { useAttempt } from '@/components/products/use-changes';
 import { addingAtom } from '@/components/recipes/adding';
 import { FormPage } from '@/components/native/form-page';
@@ -183,7 +183,6 @@ function Form({ recipe, original, opened, onChange, onSaved }: FormProps) {
         <Section>
           <Row
             name={t(recipe ? 'discard' : 'start_over')}
-            tone="tint"
             onPress={() => {
               setDraft(original);
               setIsRestored(false);
@@ -214,8 +213,12 @@ function Form({ recipe, original, opened, onChange, onSaved }: FormProps) {
           <PhotoField recipe={recipe} local={draft.photo} onPress={() => void changePhoto()} />
         ) : (
           <View style={styles.beginnings}>
-            <Button title={t('photo_add')} onPress={() => void changePhoto()} />
-            {!recipe && isOnlyNamed && <Button title={t('import_start')} onPress={() => router.push('/import')} />}
+            <Pills
+              pills={[
+                { label: t('photo_add'), onPress: () => void changePhoto() },
+                ...(!recipe && isOnlyNamed ? [{ label: t('import_start'), onPress: () => router.push('/import') }] : []),
+              ]}
+            />
           </View>
         )}
       </View>
@@ -230,7 +233,7 @@ function Form({ recipe, original, opened, onChange, onSaved }: FormProps) {
       <Placed isFirst={!draft.ingredients.length} isLast>
         <Row
           name={t('ingredient_add')}
-          tone="tint"
+          trailing={<SystemIcon of="add" color="labelMuted" />}
           onPress={addIngredients}
         />
       </Placed>
@@ -292,7 +295,7 @@ function Form({ recipe, original, opened, onChange, onSaved }: FormProps) {
 }
 
 const styles = StyleSheet.create({
-  top: { gap: 16, paddingTop: 12, paddingHorizontal: MARGIN },
+  top: { gap: 16, paddingTop: 20, paddingHorizontal: MARGIN },
   name: { padding: 0 },
-  beginnings: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  beginnings: { marginHorizontal: -MARGIN },
 });

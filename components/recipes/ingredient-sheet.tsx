@@ -32,7 +32,7 @@ export function IngredientSheet({ data: { ingredient, isNew } }: SheetProps<'rec
   const [unit, setUnit] = useState(ingredient.unit ?? units[0]);
   const [isUnitChosen, setIsUnitChosen] = useState(!!ingredient.unit);
   const [areAllShown, setAreAllShown] = useState(false);
-  const [label, setLabel] = useState(ingredient.label ?? '');
+  const [label, setLabel] = useState((ingredient.label ?? ingredient.name).trim());
   const [isWrong, setIsWrong] = useState(false);
 
   const isToTaste = unit === TO_TASTE;
@@ -89,20 +89,28 @@ export function IngredientSheet({ data: { ingredient, isNew } }: SheetProps<'rec
       </View>
       {!isNew && (
         <>
-          <Section title={t('own_name')}>
+          <Section>
             <Field
+              label={t('own_name')}
               accessibilityLabel={t('own_name')}
               placeholder={ingredient.name}
               returnKeyType="done"
               value={label}
               onChangeText={setLabel}
             />
+            <Row
+              name={t('product')}
+              value={ingredient.name}
+              isLink
+              onPress={() => void dismiss('recipe-ingredient', 'other-product')}
+            />
           </Section>
           <Section>
-            <Row name={t('product')} value={ingredient.name} isLink onPress={() => void dismiss('recipe-ingredient', 'other-product')} />
-          </Section>
-          <Section>
-            <Row name={t('ingredient_remove')} tone="destructive" onPress={() => void dismiss('recipe-ingredient', 'remove')} />
+            <Row
+              name={t('ingredient_remove')}
+              tone="destructive"
+              onPress={() => void dismiss('recipe-ingredient', 'remove')}
+            />
           </Section>
         </>
       )}
@@ -117,7 +125,10 @@ function useUnits({ product_id, name, unit }: DraftIngredient) {
   const { data: catalog } = useCatalog();
   const product = products.find(({ id }) => id === product_id);
   const entry = catalog?.produkty.find(({ pl, en }) => [pl, en].includes(name));
-  const conversions = useConversions({ conversions: product?.conversions ?? [], catalog_id: product?.catalog_id ?? entry?.id ?? null });
+  const conversions = useConversions({
+    conversions: product?.conversions ?? [],
+    catalog_id: product?.catalog_id ?? entry?.id ?? null,
+  });
   const isSpice = (product?.aisle ?? entry?.dzial) === 'przyprawy';
   const [units] = useState(() =>
     unique([

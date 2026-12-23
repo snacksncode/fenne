@@ -36,7 +36,7 @@ export function DragHandle({ label, value, moves, onMoveUp, onMoveDown }: Props)
         }
         style={styles.handle}
       >
-        <SystemIcon of="drag" color="labelFaint" />
+        <SystemIcon of="drag" size={18} color="labelFaint" />
       </View>
     </Handle>
   );
@@ -70,5 +70,5 @@ function Handle({ children }: { children: ReactNode }) {
 
 const useStyles = createStyles(() => ({
   place: { position: 'absolute', top: 0, bottom: 0, right: 0, width: HANDLE + 2 * INSET },
-  handle: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  handle: { flex: 1, alignItems: 'center', justifyContent: 'center', opacity: 0.6 },
 }));
