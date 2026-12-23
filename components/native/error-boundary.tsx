@@ -1,3 +1,4 @@
+import { SplashScreen } from 'expo-router';
 import { Component, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -20,6 +21,8 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { hasCrash
     console.error(error);
     clearTimeout(this.timer);
     this.crashes++;
+    // A crash at the start comes before the app hides it.
+    SplashScreen.hide();
     void rememberCrash();
   }
 

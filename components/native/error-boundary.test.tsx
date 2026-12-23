@@ -1,4 +1,5 @@
 /// <reference types="jest" />
+import { SplashScreen } from 'expo-router';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { forgetCrash, forgetServerData, rememberCrash } from '@/lib/session';
 import { ErrorBoundary } from './error-boundary';
@@ -8,6 +9,7 @@ jest.mock('@/lib/session', () => ({
   forgetServerData: jest.fn(async () => {}),
   rememberCrash: jest.fn(async () => {}),
 }));
+jest.mock('expo-router', () => ({ SplashScreen: { hide: jest.fn() } }));
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 jest.mock('@/components/native/states', () => ({ Empty: 'Empty' }));
 
@@ -36,6 +38,7 @@ afterEach(() => {
 
 it('first only tries again, and forgets the data from the server when the crash comes back', async () => {
   expect(rememberCrash).toHaveBeenCalledTimes(1);
+  expect(SplashScreen.hide).toHaveBeenCalledTimes(1);
   await retry();
   expect(forgetServerData).not.toHaveBeenCalled();
   // The app is drawn only after the data is gone.
