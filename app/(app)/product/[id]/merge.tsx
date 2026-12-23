@@ -36,7 +36,7 @@ export default function MergeScreen() {
   // Without a query there is nothing to begin from in a long list by name.
   const isQueried = !!query.trim();
   return (
-    <SearchPage isFieldBelow title={t('merge')} placeholder={t('search')} query={query} onQueryChange={setQuery}>
+    <SearchPage title={t('merge')} placeholder={t('search')} query={query} onQueryChange={setQuery}>
       <Section>
         {isQueried && others.slice(0, MOST).map((other) => (
           <Row

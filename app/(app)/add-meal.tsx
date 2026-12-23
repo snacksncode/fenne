@@ -11,7 +11,6 @@ import { SearchPage } from '@/components/native/search-page';
 import { Section } from '@/components/native/section';
 import { Pending } from '@/components/native/states';
 import { useRecipeSearch } from '@/components/recipes/search';
-import { GROUP_SPACE } from '@/constants/design';
 import { useDayMeals, useLikelyCategory, useSuggestedRecipes } from '@/data/meals';
 import { useRecipes, type MealCategory } from '@/data/recipes';
 import { useToday } from '@/hooks/use-today';
@@ -67,63 +66,42 @@ export default function AddMealScreen() {
       onPress={() => void pick(recipe.name, recipe.id)}
     />
   );
-  // Where all the suggested ones begin and where the rest does in them.
-  const [listTop, setListTop] = useState(0);
-  const [restTop, setRestTop] = useState(0);
   return (
     <SearchPage
       title={meal ? t('change') : t('add_dish')}
       placeholder={t('dish')}
       query={query}
       onQueryChange={setQuery}
-    >
-      {(visible) => (
-        <>
-          {!meal && (
+      top={
+        !meal && (
+          <View style={{ paddingBottom: 8 }}>
             <MealPlace date={date} category={category} onMove={() => void chooseDay()} onCategoryChange={setChosen} />
-          )}
-          {/* Until the suggestions are known, so that they never move the rows under a finger. */}
-          {(name || suggested) && (
-            // Closer to the day and the time than groups are to each other.
-            <View
-              onLayout={({ nativeEvent }) => setListTop(nativeEvent.layout.y)}
-              style={!meal && { marginTop: 14 - GROUP_SPACE }}
-            >
-              <Section>
-                {!!name && (
-                  <Row
-                    name={t('common:quoted', { name })}
-                    trailing={saving === name && <ActivityIndicator />}
-                    onPress={() => void pick(name, null)}
-                  />
-                )}
-                {(name ? fitting : first).map(row)}
-              </Section>
-              {!name && (
-                <View
-                  onLayout={({ nativeEvent }) => setRestTop(nativeEvent.layout.y)}
-                  style={{ paddingTop: spaceForTitle(visible - listTop - restTop) }}
-                >
-                  <Section title={first.length ? t('common:tabs.recipes') : undefined}>{fitting.map(row)}</Section>
-                </View>
-              )}
-            </View>
-          )}
-          {!recipes.data && <Pending query={recipes} />}
-          <Section>
-            <Row
-              name={t('new_recipe')}
-              tone="tint"
-              onPress={() => router.push({ pathname: '/new-recipe', params: { name } })}
-            />
-          </Section>
+          </View>
+        )
+      }
+    >
+      {/* Until the suggestions are known, so that they never move the rows under a finger. */}
+      {(name || suggested) && (
+        <>
+          <Section>{first.map(row)}</Section>
+          <Section title={first.length ? t('common:tabs.recipes') : undefined}>{fitting.map(row)}</Section>
         </>
       )}
+      {!recipes.data && <Pending query={recipes} />}
+      <Section>
+        {!!name && (
+          <Row
+            name={t('common:quoted', { name })}
+            trailing={saving === name && <ActivityIndicator />}
+            onPress={() => void pick(name, null)}
+          />
+        )}
+        <Row
+          name={t('new_recipe')}
+          tone="tint"
+          onPress={() => router.push({ pathname: '/new-recipe', params: { name } })}
+        />
+      </Section>
     </SearchPage>
   );
 }
-
-/** The title of the rest is whole above the keyboard or begins under it, never cut. `left` is the room it has there. */
-const spaceForTitle = (left: number) => (left > GROUP_SPACE && left < TITLE + 12 ? left : 0);
-/** With the space above it, in the largest text. */
-const TITLE = 60;

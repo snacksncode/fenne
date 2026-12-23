@@ -80,7 +80,6 @@ export function AddStock() {
   const recent = options.filter(({ name }) => !added.some(({ option }) => option.name === name));
   return (
     <SearchPage
-      isFieldBelow
       title={t('add')}
       placeholder={t('what_have')}
       query={query}

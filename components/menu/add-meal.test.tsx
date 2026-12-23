@@ -16,7 +16,7 @@ jest.mock('@/components/menu/meal-place', () => ({ MealPlace: 'MealPlace' }));
 jest.mock('@/components/menu/dish-photo', () => ({ DishPhoto: () => null }));
 jest.mock('@/components/native/search-page', () => {
   const { createElement } = jest.requireActual('react');
-  return { SearchPage: ({ children, ...props }: any) => createElement('SearchPage', props, children(400)) };
+  return { SearchPage: ({ children, top, ...props }: any) => createElement('SearchPage', props, top, children) };
 });
 jest.mock('@/components/native/section', () => ({ Section: 'Section' }));
 jest.mock('@/components/native/row', () => ({ Row: 'Row' }));
@@ -55,11 +55,11 @@ const open = (params: typeof mockParams) =>
 beforeEach(() => jest.clearAllMocks());
 afterEach(() => act(() => app.unmount()));
 
-it('shows the suggested recipe first and, while typing, what was typed', async () => {
+it('begins with the best recipe and has what was typed after what was found', async () => {
   await open({ date: '2026-12-24' });
   expect(rows()).toEqual(['Curry', 'Pizza', 'new_recipe']);
   await type('piz');
-  expect(rows()).toEqual(['„piz”', 'Pizza', 'new_recipe']);
+  expect(rows()).toEqual(['Pizza', '„piz”', 'new_recipe']);
 });
 
 it('keeps what was typed when the server does not answer, and closes after a successful try', async () => {

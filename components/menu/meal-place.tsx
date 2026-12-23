@@ -37,6 +37,7 @@ export function MealPlace({ date, category, onMove, onCategoryChange }: Props) {
       showsHorizontalScrollIndicator={false}
       alwaysBounceHorizontal={false}
       keyboardShouldPersistTaps="handled"
+      style={styles.line}
       contentContainerStyle={styles.place}
     >
       <Part label={t('day')} value={dayTitle(date)} onPress={onMove} />
@@ -63,6 +64,8 @@ function Part({ label, value, onPress }: { label: string; value: string; onPress
 }
 
 const useStyles = createStyles((colors) => ({
+  // Only as high as its buttons, also next to a list.
+  line: { flexGrow: 0, flexShrink: 0 },
   place: { gap: 8, paddingTop: 16, paddingHorizontal: MARGIN },
   part: {
     minHeight: 44,
