@@ -9,15 +9,17 @@ export default {
 
   add_dish: 'Add a meal',
   add_for: { breakfast: 'Add breakfast', lunch: 'Add lunch', dinner: 'Add dinner', snack: 'Add a snack', baking: 'Add baking' },
-  change_dish: 'Change meal',
-  change_to: 'Change to “{{name}}”',
-  dish: 'A recipe or a name',
+  change_dish: 'Replace meal',
+  change_to: 'Replace with “{{name}}”',
+  with_recipe: 'New recipe',
+  without_recipe: 'Without a recipe',
+  dish: 'Recipe or meal name',
 
   options_of: 'Options: {{name}}',
   close_options: '{{name}}, close the options',
   move: 'Move',
   category: 'Time of day',
-  change: 'Change',
+  change: 'Replace',
   remove: 'Remove',
 
   arrange: 'Move meals',

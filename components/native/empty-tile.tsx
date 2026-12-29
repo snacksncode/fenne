@@ -1,9 +1,6 @@
-import { useIsFocused } from 'expo-router';
-import { type ReactNode, useEffect, useRef } from 'react';
+import type { ReactNode } from 'react';
 import { View } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSpring } from 'react-native-reanimated';
 import { SystemIcon, type IconName } from '@/components/native/system-icon';
-import { pop } from '@/constants/motion';
 import { createStyles, useColors } from '@/hooks/use-styles';
 
 type Props = {
@@ -21,33 +18,18 @@ export function EmptyTile({ symbol, size = TILE }: Props) {
   );
 }
 
-/** The same tile when everything is done: green, with a tick in the corner that springs out once it is seen. */
+/** The same tile when everything is done: green, with a tick in the corner. */
 export function DoneTile({ symbol }: { symbol: IconName }) {
   const styles = useStyles();
   const colors = useColors();
-  const isSeen = useIsFocused();
-  const isPlayed = useRef(false);
-  const tile = useSharedValue(0.8);
-  const tick = useSharedValue(0);
-  useEffect(() => {
-    if (!isSeen || isPlayed.current) return;
-    isPlayed.current = true;
-    // Without motion they are simply there.
-    tile.set(withSpring(1, pop));
-    tick.set(withDelay(120, withSpring(1, pop)));
-  }, [isSeen, tile, tick]);
-  const tileStyle = useAnimatedStyle(() => ({ transform: [{ scale: tile.get() }] }));
-  const tickStyle = useAnimatedStyle(() => ({ transform: [{ scale: tick.get() }] }));
   return (
     <View>
-      <Animated.View style={tileStyle}>
-        <Tile size={TILE} color={colors.tileDone}>
-          <SystemIcon of={symbol} isFixed size={TILE * SYMBOL} color="onTileDone" strokeWidth={2.2} />
-        </Tile>
-      </Animated.View>
-      <Animated.View style={[styles.badge, tickStyle]}>
+      <Tile size={TILE} color={colors.tileDone}>
+        <SystemIcon of={symbol} isFixed size={TILE * SYMBOL} color="onTileDone" strokeWidth={2.2} />
+      </Tile>
+      <View style={styles.badge}>
         <SystemIcon of="check" isFixed size={17} color="onDone" strokeWidth={3.2} />
-      </Animated.View>
+      </View>
     </View>
   );
 }

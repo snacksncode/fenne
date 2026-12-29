@@ -1,6 +1,5 @@
 /// <reference types="jest" />
 import type { ListItemDTO } from '@/data/list';
-import { checkRow } from '@/data/list-rows';
 import type { Amount } from '@/lib/amount';
 import { rowQuantity, writtenQuantity } from './quantity';
 
@@ -30,12 +29,6 @@ it.each([
   ['no half of an onion', row({ needed_amount: 0.5, unit: 'szt.' }, null, 'szt.'), '1 szt.'],
 ])('gives a row %s', (_, item, value) => {
   expect(rowQuantity(item, words).replaceAll('\u00a0', ' ')).toBe(value);
-});
-
-it('says after buying a part how much of it was bought', () => {
-  const onions = { ...row({ amount: 2, needed_amount: 2, unit: 'szt.' }, null, 'szt.'), id: 'a', checked_at: null };
-  const rows = checkRow([onions], { id: 'a', checked: true, at: '2026-12-23', bought: { amount: 1 }, rest_id: 'b' });
-  expect(rows.map((one) => rowQuantity(one, words))).toEqual(['1 szt.', '1 szt.']);
 });
 
 it.each([

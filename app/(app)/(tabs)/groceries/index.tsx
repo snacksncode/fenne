@@ -10,12 +10,12 @@ import { NotificationQuestion } from '@/components/account/notification-question
 import { AisleCard, CARD_HEAD, LEAVING } from '@/components/list/aisle-card';
 import { arrange } from '@/components/list/arrange';
 import { setArrived, useArrived } from '@/components/list/arrived';
-import { ListSkeleton } from '@/components/list/list-skeleton';
 import { PackQuestion } from '@/components/list/pack-question';
 import { WaitingSign } from '@/components/list/waiting-sign';
 import { DoneTile } from '@/components/native/empty-tile';
 import { Pending } from '@/components/native/states';
 import { useIsNothingPlanned } from '@/components/shopping/use-is-nothing-planned';
+import { AisleSkeleton } from '@/components/ui/aisle-group';
 import { Dock, DockButton, FieldButton, useDockHeight } from '@/components/ui/bars';
 import { Empty } from '@/components/ui/empty';
 import { BigButton } from '@/components/ui/options';
@@ -28,6 +28,7 @@ import { appear, moving, vanish } from '@/constants/motion';
 import { useClearBought, useLastChecked, useList, useListSeen } from '@/data/list';
 import { findRow } from '@/data/list-rows';
 import { useCatalog } from '@/data/products';
+import { usePrepareShopping } from '@/data/shopping';
 import { useAisles, useAreAislesKnown } from '@/hooks/use-aisles';
 import { useGuide } from '@/hooks/use-guide';
 import { useColors } from '@/hooks/use-styles';
@@ -57,6 +58,7 @@ export default function ListScreen() {
   const areAislesKnown = useAreAislesKnown();
   const today = useToday();
   useListSeen(isFocused);
+  usePrepareShopping(isFocused);
   const clear = useClearBought();
   const arrived = useArrived();
   const lastChecked = useLastChecked();
@@ -83,7 +85,7 @@ export default function ListScreen() {
   const items = groups.flatMap((group) => group.items.map((item) => ({ ...item, card: group.aisle?.id ?? '' })));
   const isEmpty = isReady && items.length === 0;
   const isAllBought = items.length > 0 && items.every(({ row }) => row.checked_at);
-  const isShoppingOver = items.some(({ row }) => row.checked_at) && items.every(({ row, days }) => row.checked_at || days > 0);
+  const isAnyBought = items.some(({ row }) => row.checked_at);
 
   const placeRow = (id: string, y: number) => { places.current[id] = y; };
   const scrollTo = (y: number) => scroll.current?.scrollTo({ y, animated: !isStill });
@@ -121,7 +123,7 @@ export default function ListScreen() {
         contentContainerStyle={[s.content, { paddingTop: pageTop, paddingBottom: dock + notices }]}
       >
         {!isReady ? (
-          <Pending query={list.data ? catalog : list} what={t('list:not_loaded')} skeleton={<ListSkeleton />} />
+          <Pending query={list.data ? catalog : list} what={t('list:not_loaded')} skeleton={<AisleSkeleton hasCircles />} />
         ) : (
           groups.map((group) => {
             const id = group.aisle?.id ?? '';
@@ -136,7 +138,7 @@ export default function ListScreen() {
             );
           })
         )}
-        {isReady && isShoppingOver && (
+        {isReady && isAnyBought && (
           <MovingView entering={appear} exiting={vanish} layout={moving} style={s.over}>
             {isAllBought && <View accessible accessibilityRole="image" accessibilityLabel={t('list:all_bought')} style={s.done}><DoneTile symbol="list" /></View>}
             <BigButton isQuiet text={t('list:clear_bought')} Icon={ListX} onPress={clear} />
@@ -151,7 +153,7 @@ export default function ListScreen() {
           </MovingView>
         )}
       </Animated.ScrollView>
-      <PageHeader title={t('tabs.list')} scrolled={scrolled} right={<><WaitingSign /><ProfileButton /></>} />
+      <PageHeader tab="list" title={t('tabs.list')} scrolled={scrolled} right={<><WaitingSign /><ProfileButton /></>} />
       <Notices bottom={dock - 12} onHeight={setNotices}>
         {isGuided ? null : bought?.checked_at && bought.ask_pack ? (
           closed !== bought.id && <PackQuestion row={bought} onClose={() => setClosed(bought.id)} />
@@ -169,8 +171,9 @@ export default function ListScreen() {
         isOpen={isMenuOpen}
         onClose={closeMenu}
         options={[
-          { name: t('list:add'), Icon: PencilLine, onPress: add },
           { name: t('shopping:buy'), Icon: ListChecks, onPress: shop },
+          // What is used most is the nearest to the thumb.
+          { name: t('list:add'), Icon: PencilLine, onPress: add },
         ]}
       />
     </View>

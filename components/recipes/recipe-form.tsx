@@ -17,7 +17,7 @@ import { TextSection } from '@/components/recipes/text-section';
 import { useArrangeText } from '@/components/recipes/use-arrange-text';
 import { useEditedRecipe } from '@/components/recipes/use-edited-recipe';
 import { usePickPhoto } from '@/components/recipes/use-photo';
-import { useSavingRecipe } from '@/components/recipes/use-saving-recipe';
+import { type PlannedDish, useSavingRecipe } from '@/components/recipes/use-saving-recipe';
 import { useTextWriting } from '@/components/recipes/use-text-writing';
 import { WritingToolbar } from '@/components/recipes/writing-toolbar';
 import { type PhotoSource, PhotoSourceSheet } from '@/components/ui/photo-source-sheet';
@@ -45,6 +45,8 @@ type Props = {
   start?: RecipeDraft;
   /** What an import has read. Closing the form asks about it as about anything written by hand. */
   imported?: RecipeDraft;
+  /** Puts the new recipe in the Menu that asked for it. Tells whether it was saved there. */
+  onPlan?: (dish: PlannedDish) => Promise<boolean>;
 };
 
 /** A screen of its own for writing: a new recipe, or one that has just been cooked and had nothing in it. */
@@ -55,7 +57,7 @@ export const RecipeForm = (props: Props) => (
 );
 
 /** Everything about a recipe that can be written, inside a `RecipeShell`. Closing it asks what to do with the changes. With `onEnd` it took the place of the recipe on the same page, and gives it back there. */
-export function RecipeEditor({ recipe, name: firstName = '', start, imported, onEnd }: Props & { onEnd?: () => void }) {
+export function RecipeEditor({ recipe, name: firstName = '', start, imported, onPlan, onEnd }: Props & { onEnd?: () => void }) {
   // For reading what is written as an ingredient and for its units.
   usePrefetchQuery(productsQuery);
   usePrefetchQuery(catalogQuery);
@@ -66,7 +68,7 @@ export function RecipeEditor({ recipe, name: firstName = '', start, imported, on
   const { form, isChanged, change, changeIngredient } = edited;
   const { name, photo, ingredients: rows, written } = form;
   const ingredients = rows.filter(isIngredient);
-  const { saving, save, close, removeRecipe } = useSavingRecipe({ recipe, original, edited, onEnd, onDiscard: () => onEnd && setEditing(undefined) });
+  const { saving, save, close, removeRecipe } = useSavingRecipe({ recipe, original, edited, onPlan, onEnd, onDiscard: () => onEnd && setEditing(undefined) });
   const isSendingLong = useDelayed(saving === 'photo');
 
   const paragraphs = written ?? NOTHING;

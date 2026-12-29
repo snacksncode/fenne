@@ -1,4 +1,5 @@
 import { nanoid } from 'nanoid/non-secure';
+import { APP_VERSION, setIsOutdated } from '@/lib/app-version';
 import { ApiError, SessionChangedError } from '@/lib/errors';
 import { expireSession, getSession, hydrateSession } from '@/lib/session';
 
@@ -59,6 +60,7 @@ export async function request<T, M = undefined>(method: Method, path: string, { 
       signal: abort.signal,
       headers: {
         'X-Client-Id': PHONE_ID,
+        'X-App-Version': APP_VERSION,
         ...(token && { Authorization: `Bearer ${token}` }),
         ...(body && !isUpload && { 'Content-Type': 'application/json' }),
         ...(onProgress && { Accept: 'application/x-ndjson' }),
@@ -76,6 +78,8 @@ export async function request<T, M = undefined>(method: Method, path: string, { 
       // The sign-in page of a hotel also answers with a 401 or a 403, and says nothing about us.
       throw new Error('Unreadable answer');
     }
+    // Only our server knows whether this version is too old.
+    if (json?.status) setIsOutdated(status === 426);
     if (status === 401 && token) {
       await expireSession(token).catch(console.error);
       throw new SessionChangedError();

@@ -5,8 +5,7 @@ import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, { interpolate, type SharedValue, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { GlassTouch } from '@/components/native/glass-touch';
-import { MARGIN } from '@/constants/design';
-import { out, thrown } from '@/constants/motion';
+import { out, spring } from '@/constants/motion';
 import { useColors } from '@/hooks/use-styles';
 import { haptics } from '@/lib/haptics';
 
@@ -61,17 +60,13 @@ type Props = {
   right?: SwipeAction[];
   /** After a swipe to the right, in the same order. */
   left?: SwipeAction[];
-  /** The row goes to both edges of the screen, as `LineRow` does. */
-  isWide?: boolean;
-  /** The line above the row. It goes away under the finger. */
-  hasLine?: boolean;
   children: ReactNode;
 };
 
 const none: SwipeAction[] = [];
 
 /** A row that slides away from round buttons, as in the system. Always only a shortcut: the same things are in what the row opens. */
-export function Swipe({ right = none, left = none, isWide, hasLine, children }: Props) {
+export function Swipe({ right = none, left = none, children }: Props) {
   const c = useColors();
   const x = useSharedValue(0);
   const from = useSharedValue(0);
@@ -94,7 +89,7 @@ export function Swipe({ right = none, left = none, isWide, hasLine, children }: 
     setIsOpen(false);
     isArmed.set(false);
     armed.set(withTiming(0, { duration: 160 }));
-    x.set(withSpring(0, thrown, (isDone) => {
+    x.set(withSpring(0, spring, (isDone) => {
       if (isDone) scheduleOnRN(rest);
     }));
   };
@@ -155,28 +150,26 @@ export function Swipe({ right = none, left = none, isWide, hasLine, children }: 
       const full = widthOf(counts[side > 0 ? 0 : 1]);
       const goal = (at + event.velocityX * 0.12) * side;
       if (event.canceled || full === 0 || goal < full / 2) return scheduleOnRN(close);
-      x.set(withSpring(side * full, { ...thrown, velocity: event.velocityX }));
+      x.set(withSpring(side * full, { ...spring, velocity: event.velocityX }));
       scheduleOnRN(setIsOpen, true);
     },
   });
 
   const slide = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() }] }));
   const fill = useAnimatedStyle(() => ({ opacity: clamp(Math.abs(x.get()) / 28) }));
-  const line = useAnimatedStyle(() => ({ opacity: 1 - clamp(Math.abs(x.get()) / 28) }));
   return (
     <View
       onLayout={(event) => width.set(event.nativeEvent.layout.width)}
       // Otherwise the list would close it under the finger.
       onTouchStart={isActive ? (event) => event.stopPropagation() : undefined}
-      style={[s.place, isWide && s.wide]}
+      style={s.place}
     >
-      {hasLine && <Animated.View pointerEvents="none" style={[s.line, isWide && s.lineWide, { backgroundColor: c.divider }, line]} />}
       {isActive && left.map((action, index) => <ActionButton key={action.name} action={action} isDone={done === action.name} index={index} count={left.length} side={1} x={x} armed={armed} onPress={() => run(action, 1)} />)}
       {isActive && right.map((action, index) => <ActionButton key={action.name} action={action} isDone={done === action.name} index={index} count={right.length} side={-1} x={x} armed={armed} onPress={() => run(action, -1)} />)}
       <GestureDetector gesture={pan}>
         <Animated.View style={slide}>
           <Animated.View pointerEvents="none" style={[s.fill, { backgroundColor: c.pressed }, fill]} />
-          <View style={isWide && s.inside}>{children}</View>
+          {children}
           {isOpen && <Pressable accessible={false} onPress={close} style={StyleSheet.absoluteFill} />}
         </Animated.View>
       </GestureDetector>
@@ -234,10 +227,6 @@ function ActionButton({ action: { name, Icon, kind }, isDone, index, count, side
 
 const s = StyleSheet.create({
   place: { overflow: 'hidden' },
-  wide: { marginHorizontal: -MARGIN },
-  inside: { paddingHorizontal: MARGIN },
-  line: { position: 'absolute', top: 0, left: 0, right: 0, height: 1 },
-  lineWide: { left: MARGIN, right: MARGIN },
   fill: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, borderRadius: 22, borderCurve: 'continuous' },
   button: { position: 'absolute', top: 0, bottom: 0, justifyContent: 'center' },
   circle: { height: SIZE, borderRadius: SIZE / 2, alignItems: 'center', justifyContent: 'center' },

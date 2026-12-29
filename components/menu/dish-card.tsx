@@ -116,7 +116,7 @@ export function FreeTime({ category, onPress }: { category: MealCategory; onPres
   const card = mixed(tile, c.page, free.card);
   const Icon = mealIcons[category];
   return (
-    <Touch onPress={onPress} accessibilityLabel={t(`add_for.${category}`)} onLayout={({ nativeEvent }) => setSize({ width: nativeEvent.layout.width, height: nativeEvent.layout.height })} style={[s.free, { backgroundColor: card }]}>
+    <Touch onPress={onPress} accessibilityLabel={t(`add_for.${category}`)} onLayout={({ nativeEvent: { layout } }) => setSize((size) => (size.width === layout.width && size.height === layout.height ? size : { width: layout.width, height: layout.height }))} style={[s.free, { backgroundColor: card }]}>
       <Pattern category={category} opacity={free.pattern} />
       {/* The name is on nothing else. */}
       <View style={[StyleSheet.absoluteFill, { experimental_backgroundImage: `linear-gradient(to right, ${card} 38%, ${card}00 64%)` }]} />

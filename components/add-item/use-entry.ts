@@ -28,6 +28,8 @@ type Entry = {
   /** A touched row, with what was found then, so that the other rows stay the same. */
   picked?: { option: ProductOption; read: Read };
   isFrozen?: boolean;
+  /** Of a new product. */
+  aisle?: string;
 };
 
 export type EntryProps = {
@@ -49,7 +51,7 @@ export function useEntry({ where, start, adding: { added, put, takeBack }, isUse
 
   const [entry, setEntry] = useState<Entry>({ text: start });
   /** Just added, for a moment. */
-  const [done, setDone] = useState<{ option: ProductOption; amount: Amount; isFrozen: boolean }>();
+  const [done, setDone] = useState<{ option: ProductOption; amount: Amount; isFrozen: boolean; isNew: boolean }>();
   // They do not move while things are being added.
   const [recent, setRecent] = useState<ProductOption[]>();
   if (!recent && products.data) setRecent(search('').options.filter((option) => !isUseless?.(option)));
@@ -62,7 +64,10 @@ export function useEntry({ where, start, adding: { added, put, takeBack }, isUse
   const read = picked?.read ?? typed;
   const isWritten = !!text.trim();
   const { meant, options: found, foundBy } = read.found;
-  const best = !isWritten || !isReady ? undefined : (picked?.option ?? (read.created ? (meant ?? found[0] ?? read.created) : read.taken) ?? undefined);
+  const taken = !isWritten || !isReady ? undefined : (picked?.option ?? (read.created ? (meant ?? found[0] ?? read.created) : read.taken) ?? undefined);
+  /** Nobody knows such a thing yet, so its aisle is asked. */
+  const isNew = !!taken && !!read.created && isSameProduct(taken, read.created);
+  const best = isNew && entry.aisle ? { ...taken, aisle: entry.aisle } : taken;
 
   const addedOf = (option: ProductOption) => added.find((one) => isSameProduct(one.option, option));
   const isBest = (option: ProductOption) => !!best && isSameProduct(option, best);
@@ -130,7 +135,7 @@ export function useEntry({ where, start, adding: { added, put, takeBack }, isUse
   const addBest = () => {
     if (!best) return Keyboard.dismiss();
     if (!add(best, isFrozen)) return;
-    setDone({ option: best, amount: amountOf(best), isFrozen });
+    setDone({ option: best, amount: amountOf(best), isFrozen, isNew });
     setEntry({ text: '' });
   };
   /** The button of the card. The next name can be written right after it, also when it was the number that had the keyboard. */
@@ -155,7 +160,7 @@ export function useEntry({ where, start, adding: { added, put, takeBack }, isUse
     /** The name exactly as it was written, when nobody has bought such a thing yet. */
     created,
     /** What the card is about, also a moment after it was added. */
-    card: best ? { option: best, amount: amountOf(best), isFrozen } : done,
+    card: best ? { option: best, amount: amountOf(best), isFrozen, isNew } : done,
     isDone: !best,
     token: best && saidAmount(best),
     addedOf, amountOf, edit, pick, step, addBest, press,
@@ -165,5 +170,6 @@ export function useEntry({ where, start, adding: { added, put, takeBack }, isUse
       takeBack(option);
     },
     choosePlace: (next: boolean) => setEntry({ ...entry, isFrozen: next }),
+    chooseAisle: (aisle: string) => setEntry({ ...entry, aisle }),
   };
 }

@@ -5,7 +5,7 @@ import { useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { MovingView } from '@/components/native/moving-view';
 import { Text } from '@/components/native/text';
-import { appear, comes } from '@/constants/motion';
+import { appear } from '@/constants/motion';
 import { useColors } from '@/hooks/use-styles';
 
 type Props = {
@@ -29,7 +29,7 @@ export function Empty({ Icon, text, isNew, fieldBottom, children }: Props) {
   }));
   return (
     <Animated.View accessibilityLiveRegion="polite" style={[s.place, lift]}>
-      <MovingView entering={comes} style={[s.tile, { backgroundColor: isNew ? c.pill : c.tile }]}>
+      <MovingView entering={appear} style={[s.tile, { backgroundColor: isNew ? c.pill : c.tile }]}>
         <Icon size={44} color={isNew ? c.onPill : c.onTile} strokeWidth={2} />
       </MovingView>
       <MovingView entering={appear}><Text variant="title2" style={{ textAlign: 'center' }}>{text}</Text></MovingView>

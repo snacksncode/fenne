@@ -2,6 +2,7 @@ import { Stack } from 'expo-router';
 import { Platform, View } from 'react-native';
 import { Still } from '@/components/native/moving-view';
 import { ProductCard } from '@/components/products/product-card';
+import { ReadyPictures } from '@/components/recipes/ready-pictures';
 import { SHEET_RADIUS } from '@/constants/design';
 import { useReadyProductIndex } from '@/data/products';
 import { useTouchedNotification } from '@/hooks/use-notifications';
@@ -51,6 +52,7 @@ export default function AppLayout() {
         {/* iOS grows it out of its card in the box. Android has no such thing, so there it comes up like a card taken out. */}
         {Platform.OS === 'android' && <Stack.Screen name="recipe/[id]" options={{ animation: 'fade_from_bottom' }} />}
       </Stack>
+      <ReadyPictures />
       <ProductCard />
     </View>
   );

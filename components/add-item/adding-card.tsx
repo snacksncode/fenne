@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import type { Added } from '@/components/add-item/adding';
 import { Already, useAlready } from '@/components/add-item/already';
 import type { Where } from '@/components/add-item/amounts';
+import { AisleStrip } from '@/components/add-item/aisle-strip';
 import { PlaceSwitch } from '@/components/add-item/place-switch';
 import { Text } from '@/components/native/text';
 import { mostOf } from '@/components/products/amount-limits';
@@ -21,19 +22,22 @@ type Props = {
   where: Where;
   added?: Added;
   isFrozen: boolean;
+  /** Nobody has bought such a thing yet and the catalogue does not know it. */
+  isNew: boolean;
   /** Just added, for a moment. */
   isDone: boolean;
   onAmount: (amount: Amount) => void;
   onPlace: (isFrozen: boolean) => void;
+  onAisle: (aisle: string) => void;
   onAdd: () => void;
 };
 
 /** What is being written now, with its amount and the main button. */
-export function AddingCard({ option, amount, where, added, isFrozen, isDone, onAmount, onPlace, onAdd }: Props) {
+export function AddingCard({ option, amount, where, added, isFrozen, isNew, isDone, onAmount, onPlace, onAisle, onAdd }: Props) {
   const { t } = useTranslation('list');
   const c = useColors();
   const card = useCard();
-  const facts = useAlready(option, where, added);
+  const facts = useAlready(where)(option, added);
   const canAdd = !isDone && amount.count > 0;
   const color = canAdd ? c.onPrimary : isDone ? c.onSurface : c.onPrimaryOff;
   const name = option.name.trim();
@@ -45,9 +49,11 @@ export function AddingCard({ option, amount, where, added, isFrozen, isDone, onA
         <AisleIcon aisle={option.aisle} />
         <View style={s.names}>
           <Text variant="title2" numberOfLines={2}>{name}</Text>
+          {isNew && <Text variant="subheadline" color="onSurfaceMuted">{t('adding.new')}</Text>}
           <Already facts={facts} />
         </View>
       </View>
+      {isNew && <AisleStrip chosen={option.aisle} onChoose={onAisle} />}
       {where === 'home' && <PlaceSwitch isFrozen={isFrozen} onChange={onPlace} />}
       <View style={s.actions}>
         <View style={{ flexGrow: 1 }}><AmountStepper key={name} isDraft label={`${name}, ${t('adding.amount')}`} amount={amount} most={most} onChange={onAmount} /></View>

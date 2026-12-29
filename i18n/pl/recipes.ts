@@ -54,9 +54,9 @@ export default {
   photo_choose: 'Wybierz z telefonu',
   photo_delete: 'Usuń zdjęcie',
   photo_deleted: 'Zdjęcie usunięte',
-  photo_failed: 'Przepis jest zapisany, ale zdjęcie się nie wysłało. Dodaj je jeszcze raz.',
-  pictures_failed: 'Przepis jest zapisany, ale nie wszystkie zdjęcia z tekstu się wysłały.',
-  photo_sending: 'Wysyłam zdjęcie',
+  photo_failed: 'Przepis jest zapisany, ale zdjęcie się nie zapisało. Dodaj je jeszcze raz.',
+  pictures_failed: 'Przepis jest zapisany, ale nie wszystkie zdjęcia z tekstu się zapisały.',
+  photo_sending: 'Zapisuję zdjęcie',
   photo_unreadable: 'Tego zdjęcia nie da się odczytać.',
   no_camera: 'Fenne nie może użyć aparatu. Dostęp włączysz w ustawieniach telefonu.',
 

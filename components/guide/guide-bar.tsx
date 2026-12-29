@@ -4,7 +4,7 @@ import { Check, ChevronRight, X } from 'lucide-react-native';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View, type ViewStyle } from 'react-native';
-import Animated, { type AnimatedStyle, FadeIn, SlideInDown, SlideOutDown, useAnimatedProps, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
+import Animated, { type AnimatedStyle, useAnimatedProps, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { Circle, Svg } from 'react-native-svg';
 import { Glass } from '@/components/native/glass';
 import { Text } from '@/components/native/text';
@@ -12,7 +12,7 @@ import { Touch } from '@/components/native/touch';
 import { isDockDimmedAtom } from '@/components/ui/bars';
 import { DishPhoto, type Pictured } from '@/components/ui/dish-photo';
 import { FLOAT } from '@/constants/design';
-import { appear, out, vanish } from '@/constants/motion';
+import { appear, out, rise, sink, vanish } from '@/constants/motion';
 import { firstPhoto } from '@/lib/first-recipe';
 import type { GuideStep } from '@/hooks/use-guide';
 import { useColors } from '@/hooks/use-styles';
@@ -54,19 +54,19 @@ export function GuideBar({ step, recipe, bottom, away, onPress }: Props) {
         {recipe ? <DishPhoto recipe={recipe} signSize={24} style={s.photo} /> : <Image source={firstPhoto} contentFit="cover" style={s.photo} />}
         <Ring part={parts[step]} />
         {isDone && (
-          <Animated.View entering={FadeIn.delay(700).duration(200)} style={[s.photo, s.check, { backgroundColor: c.done }]}>
+          <Animated.View entering={appear} style={[s.photo, s.check, { backgroundColor: c.done }]}>
             <Check size={24} color={c.onDone} strokeWidth={3} />
           </Animated.View>
         )}
       </View>
-      <Animated.View key={step} entering={FadeIn.duration(260)} style={{ flex: 1 }}>
+      <Animated.View key={step} entering={appear} style={{ flex: 1 }}>
         <Text variant="headline" numberOfLines={2} maxFontSizeMultiplier={1.3} accessibilityLiveRegion="polite">{t(`guide.${step}`)}</Text>
       </Animated.View>
     </>
   );
   return (
     <Animated.View pointerEvents="box-none" style={[s.place, { bottom, transitionProperty: 'bottom', transitionDuration: isStill ? 0 : 240, transitionTimingFunction: 'ease-out' }]}>
-      <Animated.View entering={SlideInDown.delay(350).duration(460).easing(out)} exiting={SlideOutDown.duration(260)} style={away}>
+      <Animated.View entering={rise} exiting={sink} style={away}>
         <Glass isAlive style={s.bar}>
           {isDone ? (
             <View style={[s.inside, { flex: 1, paddingRight: 20 }]}>{words}</View>
@@ -94,7 +94,7 @@ function Ring({ part }: { part: number }) {
   const shown = useSharedValue(seenPart());
   useEffect(() => {
     seePart(part);
-    shown.set(withDelay(500, withTiming(part, { duration: 700, easing: out })));
+    shown.set(withTiming(part, { duration: 400, easing: out }));
   }, [part, shown]);
   const line = useAnimatedProps(() => ({ strokeDashoffset: AROUND * (1 - shown.get()), strokeOpacity: shown.get() > 0.01 ? 1 : 0 }));
   const circle = { cx: RING / 2, cy: RING / 2, r: RADIUS, strokeWidth: LINE, fill: 'none' };

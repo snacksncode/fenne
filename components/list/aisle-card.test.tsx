@@ -20,7 +20,6 @@ jest.mock('@/components/list/quantity', () => ({
     return '1 kg';
   },
 }));
-jest.mock('@/components/list/list-skeleton', () => ({ ListSkeleton: 'ListSkeleton' }));
 jest.mock('@/components/list/pack-question', () => ({ PackQuestion: 'PackQuestion' }));
 jest.mock('@/components/list/waiting-sign', () => ({ WaitingSign: 'WaitingSign' }));
 jest.mock('@/components/native/check', () => ({ Check: 'Check' }));
@@ -45,6 +44,7 @@ jest.mock('@/data/list', () => ({
   useIsLastToBuy: () => () => false, useCheck: () => mockCheck, useUncheck: () => () => {}, useRemoveFromList: () => mockRemove,
 }));
 jest.mock('@/data/products', () => ({ useCatalog: () => ({}) }));
+jest.mock('@/data/shopping', () => ({ usePrepareShopping: () => {} }));
 jest.mock('@/hooks/use-aisles', () => ({ useAreAislesKnown: () => true, useAisles: () => [{ id: 'mieso', name: 'Mięso' }, { id: 'inne', name: 'Inne' }] }));
 jest.mock('@/hooks/use-check-progress', () => ({ useCheckProgress: () => ({}) }));
 jest.mock('@/hooks/use-delayed', () => ({ useDelayed: () => false }));
@@ -78,10 +78,10 @@ it('takes a row off the List with a swipe', () => {
   let app!: ReactTestRenderer;
   act(() => { app = create(<ListScreen />); });
   const swipes = app.root.findAll(({ type }) => (type as unknown) === 'Swipe').map(({ props }) => props.right as { kind: string; onPress: () => void }[]);
-  // What is bought can only be changed.
-  expect(swipes.map((actions) => actions.map(({ kind }) => kind))).toEqual([['remove', 'other'], ['other']]);
+  expect(swipes.map((actions) => actions.map(({ kind }) => kind))).toEqual([['remove', 'other'], ['remove']]);
 
   act(() => swipes[0]![0]!.onPress());
-  expect(mockRemove).toHaveBeenCalledWith('r1');
+  act(() => swipes[1]![0]!.onPress());
+  expect(mockRemove.mock.calls).toEqual([['r1'], ['r3']]);
   act(() => app.unmount());
 });

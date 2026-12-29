@@ -1,27 +1,28 @@
-import { Package, ShoppingBasket, Trash2 } from 'lucide-react-native';
+import { Package, Trash2 } from 'lucide-react-native';
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { inWholePacks, leastOf, mostOf, startOf } from '@/components/products/amount-limits';
 import { AmountStepper } from '@/components/products/amount-stepper';
 import { useAmounts, useAmountWords } from '@/components/products/amounts';
-import { AmountPlace, PartAmount, WriteAmount } from '@/components/products/card-parts';
+import { AmountPlace, WriteAmount } from '@/components/products/card-parts';
 import { PackForm, type PackSize } from '@/components/products/pack-form';
 import { usePatientAmount } from '@/components/products/use-patient-amount';
 import { GroupTitle } from '@/components/ui/group-title';
 import { type Option, OptionRows } from '@/components/ui/options';
 import { MARGIN } from '@/constants/design';
-import { useCheck, useRemoveFromList, useSetListQuantity, type ListItemDTO } from '@/data/list';
+import { useRemoveFromList, useSetListQuantity, type ListItemDTO } from '@/data/list';
 import { nameOf } from '@/data/list-rows';
-import { type Amount, inBase, PACK, stepped, tidy, toQuantity } from '@/lib/amount';
-import { packsOfSize, rowAmount, rowWith } from '@/lib/row-amount';
+import { type Amount, PACK, tidy, toQuantity } from '@/lib/amount';
+import { packOf, packsOfSize, rowAmount, rowWith, shelfAmount } from '@/lib/row-amount';
 
-/** What the dishes need, for a name alone: "240 g, 1 pęczek". */
+/** What the dishes need, when one number cannot say it: "240 g, 1 pęczek". */
 function useNeeded({ needed_amount, unit, loose }: ListItemDTO) {
   const { t } = useTranslation('products');
   const { format, formatWhole } = useAmounts();
-  const all = [needed_amount ? formatWhole(needed_amount, unit) : '', ...Object.entries(loose).map(([measure, count]) => format(count, measure))].filter(Boolean);
-  return all.length > 0 ? t('card.needed', { amount: all.join(', ') }) : undefined;
+  const inMeasures = Object.entries(loose).map(([measure, count]) => format(count, measure));
+  if (inMeasures.length === 0) return;
+  return t('card.needed', { amount: [...(needed_amount ? [formatWhole(needed_amount, unit)] : []), ...inMeasures].join(', ') });
 }
 
 /** How much of it to buy this time. The product itself stays as it was. */
@@ -29,10 +30,9 @@ export function ListCard({ row, onDone, children }: { row: ListItemDTO; /** It i
   const { t } = useTranslation('products');
   const { write } = useAmountWords();
   const setQuantity = useSetListQuantity();
-  const check = useCheck();
   const remove = useRemoveFromList();
   const needed = useNeeded(row);
-  const [mode, setMode] = useState<'part' | 'pack'>();
+  const [isSizing, setSizing] = useState(false);
   const { id, product } = row;
   const name = nameOf(row);
   const isBought = !!row.checked_at;
@@ -43,79 +43,53 @@ export function ListCard({ row, onDone, children }: { row: ListItemDTO; /** It i
     setQuantity(id, next.pack && !row.pack_size ? { packs: next.count } : toQuantity(next))
   );
   const amount = draft ?? saved;
+  /** The same as in the row, also when nobody has said it. It is saved only once it is changed. */
+  const shown = amount ?? shelfAmount(row);
   const start: Amount =
     product.unit === 'szt.' ? startOf(product) : { count: 1, unit: PACK, pack: product.pack_size ? tidy({ count: product.pack_size, unit: product.unit }) : undefined };
   const label = isBought ? t('card.bought') : t('card.to_buy');
 
-  const buyPart = (part: Amount) => {
-    onDone();
-    if (!amount || part.count >= amount.count) return check(id);
-    check(id, part.pack || part.unit === PACK ? { packs: part.count } : { amount: inBase(part).count });
-  };
   const setPack = ({ count, unit }: PackSize) => {
     cancel();
-    setMode(undefined);
+    setSizing(false);
     const packs = packsOfSize(rowWith(row, draft), { count, unit });
     if (count === product.pack_size && unit === product.unit) setQuantity(id, { packs, pack_size: null });
     // Pieces are counted one by one, anything else as packs of this size, so that there can be two of them.
     else if (unit === 'szt.') setQuantity(id, { amount: packs * count, unit });
     else setQuantity(id, { packs, pack_size: count, unit });
   };
-  const pack = amount?.pack && inBase(amount.pack);
+  const pack = packOf(row);
 
-  if (mode === 'part' && amount) {
-    return (
-      <PartAmount
-        amount={amount}
-        kind="list"
-        title={t('card.buy_now')}
-        action={t('card.bought')}
-        name={name}
-        onCancel={() => setMode(undefined)}
-        onConfirm={buyPart}
-      />
-    );
-  }
-  if (mode === 'pack') {
+  if (isSizing) {
     return (
       <View style={{ gap: 4, marginHorizontal: -MARGIN }}>
         <View style={{ paddingHorizontal: MARGIN }}><GroupTitle kind="pack" isOverLines>{t('pack')}</GroupTitle></View>
-        <PackForm size={pack as PackSize | undefined} unit={product.unit} onSave={setPack} onCancel={() => setMode(undefined)} />
+        <PackForm size={pack ? { count: pack.size, unit: pack.unit } : undefined} unit={product.unit} onSave={setPack} onCancel={() => setSizing(false)} />
       </View>
     );
   }
 
-  const options: Option[] = [{ name: t('pack'), Icon: Package, value: write(amount?.pack), onPress: () => setMode('pack') }];
-  if (!isBought) {
-    if (amount && stepped(amount, -1).count >= leastOf(amount)) {
-      options.unshift({
-        name: t('card.part'),
-        Icon: ShoppingBasket,
-        onPress: () => {
-          settle();
-          setMode('part');
-        },
-      });
-    }
-    options.push({
-      name: t('card.remove'),
-      Icon: Trash2,
-      isDestructive: true,
-      onPress: () => {
-        cancel();
-        onDone();
-        remove(id);
-      },
-    });
-  }
+  const options: Option[] = [{ name: t('pack'), Icon: Package, value: pack ? write(tidy({ count: pack.size, unit: pack.unit })) : t('pack_add'), onPress: () => setSizing(true) }];
+  options.push({
+    name: t('card.remove'),
+    Icon: Trash2,
+    isDestructive: true,
+    onPress: () => {
+      // The amount of a bought thing is also how much of it is at home.
+      if (isBought) settle();
+      else cancel();
+      onDone();
+      remove(id);
+    },
+  });
   return (
     <>
       <AmountPlace>
         <GroupTitle kind="list" isOverLines value={amount ? undefined : needed}>{label}</GroupTitle>
-        {amount ? (
-          <AmountStepper size="large" label={`${label}, ${name}`} amount={amount} least={leastOf(amount)} most={mostOf(amount)} onChange={(next) => change(inWholePacks(next))} />
+        {shown ? (
+          <AmountStepper size="large" label={`${label}, ${name}`} amount={shown} least={leastOf(shown)} most={mostOf(shown)} onChange={(next) => change(inWholePacks(next))} />
         ) : (
-          <WriteAmount start={start} onPress={() => changeNow(start)} />
+          <WriteAmount onPress={() => changeNow(start)} />
         )}
       </AmountPlace>
       {children}

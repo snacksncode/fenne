@@ -1,5 +1,5 @@
 import { Import, PencilLine, Plus, SearchX, X } from 'lucide-react-native';
-import { cloneElement, useRef, useState } from 'react';
+import { cloneElement, useDeferredValue, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Keyboard, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
@@ -70,7 +70,8 @@ function Cookbook({ recipes }: { recipes: RecipeDTO[] }) {
   const tabs = useTabsBottom() + TAB_BAR_HEIGHT;
 
   const search = useRecipeSearch(recipes);
-  const word = query.trim();
+  // The field never waits for the cards.
+  const word = useDeferredValue(query.trim());
   const found = word ? search(word) : [];
   const byName = sortByName(recipes, i18n.language, ({ name }) => name);
   const groupsOf = (time: MealCategory | null): DishGroup[] => {
@@ -80,7 +81,7 @@ function Cookbook({ recipes }: { recipes: RecipeDTO[] }) {
   };
   const write = (next: string) => {
     // A search begins in all of them, so that nobody adds again what is only in another time.
-    if (!word && next.trim()) setChosen(0);
+    if (!query.trim() && next.trim()) setChosen(0);
     setQuery(next);
   };
 
@@ -104,7 +105,7 @@ function Cookbook({ recipes }: { recipes: RecipeDTO[] }) {
             groups={groupsOf(value)}
             choice={word}
             time={value}
-            query={query}
+            query={word}
             bottom={dock}
             covered={drop}
             // Every page always has one: when it comes or goes, everything in the scroll is made anew and all the pictures flash.
@@ -118,6 +119,7 @@ function Cookbook({ recipes }: { recipes: RecipeDTO[] }) {
         )}
       </RecipePages>
       <PageHeader
+        tab="recipes"
         title={t('common:tabs.recipes')}
         scrolled={scrolled}
         right={<><LayoutButton /><ProfileButton /></>}

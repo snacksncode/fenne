@@ -49,6 +49,9 @@ export default {
   change_refused_named: 'Not saved: {{thing}}.',
   crashed: 'Something broke in the app',
   crashed_detail: 'Your data is safe.',
+  update: 'New version of Fenne',
+  update_detail: 'This version no longer works, but your data is safe.',
+  update_open: 'Update',
 
   weekdays: 'Mon Tue Wed Thu Fri Sat Sun',
   previous_month: 'Previous month',

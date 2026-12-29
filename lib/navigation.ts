@@ -55,6 +55,9 @@ export const go = {
   timerOf: (recipeId: number, id: string) => router.navigate(`/cook/${recipeId}?timer=${id}`),
   editRecipe: (id: number) => open(`/edit-recipe/${id}`),
   newRecipe: (name = '') => open(name ? `/new-recipe?name=${encodeURIComponent(name)}` : '/new-recipe'),
+  /** A new recipe for a day in the Menu, or for the place of a planned dish. */
+  newDish: (name: string, { date, category, replace }: { date: string; category: MealCategory; replace?: string }) =>
+    open(`/new-recipe?name=${encodeURIComponent(name)}&date=${date}&category=${category}${replace ? `&replace=${replace}` : ''}`),
   /** The form with the recipe to begin with. */
   firstRecipe: () => open('/new-recipe?first=1'),
   /** The form with what has just been read, in place of the import. A recipe that somebody was writing stays under it. */

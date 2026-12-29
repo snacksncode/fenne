@@ -4,7 +4,7 @@ import { uniqueBy } from 'remeda';
 import type { Added, Adding, Wanted } from '@/components/add-item/adding';
 import { toStock } from '@/components/add-item/amounts';
 import { useOnce } from '@/components/native/use-once';
-import { useHome, useStockAdding } from '@/data/home';
+import { useShownHome, useStockAdding } from '@/data/home';
 import { isSameProduct } from '@/data/list-rows';
 import { type ProductDTO, type ProductOption, useMergeProducts, useProducts, useSplitProduct } from '@/data/products';
 import { useAttempt } from '@/hooks/use-attempt';
@@ -20,7 +20,7 @@ type Similar = { added: ProductDTO; other: ProductDTO };
 /** What was not bought. It shows at once and is taken back when the server refuses it. */
 export function useHomeAdding() {
   const { t } = useTranslation(['home', 'products']);
-  const { data: items = [] } = useHome();
+  const { data: items = [] } = useShownHome();
   const { data: products = [] } = useProducts();
   const { create, setUnit, add, undo, refresh } = useStockAdding();
   const merge = useMergeProducts();
@@ -54,7 +54,7 @@ export function useHomeAdding() {
   /** Saves it in the history, with its product first when that one is new. */
   const send = async (thing: Thing, { amountFor, isFrozen }: Wanted, earlier?: Thing) => {
     const { option } = thing;
-    const created = option.id === null ? await create(option.name) : null;
+    const created = option.id === null ? await create(option) : null;
     let product = { ...option, ...created?.product, id: created?.product.id ?? option.id! };
     // Nobody knows how something quite new is counted, so it is as it was written: "syrop babci 2 l".
     const { unit } = toStock(amountFor(product)) ?? product;

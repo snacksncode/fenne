@@ -17,9 +17,11 @@ import { AccountSheets } from '@/components/account/sheets';
 import { Messages } from '@/components/native/message-bar';
 import { AskSheet } from '@/components/ui/ask-sheet';
 import { ErrorBoundary } from '@/components/native/error-boundary';
+import { UpdateScreen } from '@/components/account/update-screen';
 import { useSession } from '@/hooks/use-session';
 import { useEnsureTimezone } from '@/data/account';
 import { fetchEverything } from '@/data/everything';
+import { readyFirstPhotos } from '@/data/first-photos';
 import { keys } from '@/data/keys';
 import { FIRST_PAUSE, inIdleTurn } from '@/hooks/use-idle-turn';
 import { useLeaveField } from '@/hooks/use-leave-field';
@@ -30,6 +32,7 @@ import { useColors } from '@/hooks/use-styles';
 import { useToday } from '@/hooks/use-today';
 import { useLanguage } from '@/i18n';
 import { createSessionPersister } from '@/lib/session';
+import { useIsOutdated } from '@/lib/app-version';
 import { savedCacheOptions } from '@/lib/saved-cache';
 import { closeSheets } from '@/lib/sheets';
 import { queryClient } from '@/query-client';
@@ -38,6 +41,7 @@ SplashScreen.preventAutoHideAsync();
 
 export default function Layout() {
   const colors = useColors();
+  const isOutdated = useIsOutdated();
   const base = useColorScheme() === 'dark' ? DarkTheme : DefaultTheme;
   const theme = {
     ...base,
@@ -46,7 +50,7 @@ export default function Layout() {
   return (
     <ThemeProvider value={theme}>
       <ErrorBoundary>
-        <SessionLayout />
+        {isOutdated ? <UpdateScreen /> : <SessionLayout />}
       </ErrorBoundary>
       <StatusBar style="auto" />
     </ThemeProvider>
@@ -111,15 +115,18 @@ function RootLayout() {
   useNotifications();
   useLeaveField();
 
+  // Also when the app is open at midnight: what was bought leaves the List and the learned order of aisles may change.
+  const today = useToday();
   useEffect(() => {
-    SplashScreen.hide();
+    if (hasStarted) return;
     hasStarted = true;
+    void readyFirstPhotos(queryClient, today).finally(() => SplashScreen.hide());
+  }, [today]);
+  useEffect(() => {
     // So that the first field opens it at once. Later than the tabs.
     return inIdleTurn(KeyboardController.preload, 2 * FIRST_PAUSE);
   }, []);
 
-  // Also when the app is open at midnight: what was bought leaves the List and the learned order of aisles may change.
-  const today = useToday();
   useEffect(() => {
     if (!token) return;
     // The screens at the start and coming back in the morning have already sent the same requests.

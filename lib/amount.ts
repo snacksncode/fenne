@@ -7,6 +7,9 @@ export type Amount = { count: number; unit: string; pack?: { count: number; unit
 /** Packages of an unknown size. */
 export const PACK = 'op.';
 
+/** Up to a whole number, but not because of a rounding error. */
+export const enough = (amount: number) => Math.ceil(amount - 0.01);
+
 /** 1500 g is 1.5 kg. */
 export const tidy = ({ count, unit }: { count: number; unit: string }): Amount =>
   unit === 'g' && count >= 1000 ? { count: count / 1000, unit: 'kg' } : unit === 'ml' && count >= 1000 ? { count: count / 1000, unit: 'l' } : { count, unit };

@@ -7,14 +7,14 @@ import { keys } from './keys';
 const mockChange = jest.fn();
 jest.mock('@/lib/changes', () => ({ ...jest.requireActual('@/lib/changes'), useChange: () => mockChange }));
 
-const item = { product: { id: 1, name: 'Chleb', aisle: 'pieczywo', unit: 'szt.', remind: false, pack_size: null }, needed: 0 };
+const item = { product: { id: 1, name: 'Chleb', aisle: 'pieczywo', unit: 'szt.', remind: false, pack_size: null } };
 
 it.each([
   ['only in the freezer', 0, 2, 0],
   ['in the freezer and outside', 1, 2, 1],
   ['nowhere', 0, 0, 1],
   ['outside in an unknown amount', null, 0, 1],
-])('"Mamy" for something %s', (_, fresh, frozen, times) => {
+])('"Jest w domu" for something %s', (_, fresh, frozen, times) => {
   mockChange.mockClear();
   const client = new QueryClient({ defaultOptions: { queries: { gcTime: Infinity } } });
   client.setQueryData(keys.home, [{ ...item, fresh, frozen } as HomeItemDTO]);

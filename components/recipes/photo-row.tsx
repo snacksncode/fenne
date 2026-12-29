@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet } from 'react-native';
 import { MovingView } from '@/components/native/moving-view';
 import { GlassTouch } from '@/components/native/glass-touch';
-import { comesGlass, goes, moving } from '@/constants/motion';
+import { appear, moving, vanish } from '@/constants/motion';
 import { useColors } from '@/hooks/use-styles';
 
 /** Small pictures, each with a cross. */
@@ -14,7 +14,7 @@ export function PhotoRow({ photos, onRemove }: { photos: string[]; onRemove: (ur
   return (
     <MovingView layout={moving} style={s.row}>
       {photos.map((uri, index) => (
-        <MovingView key={uri} layout={moving} entering={comesGlass} exiting={goes}>
+        <MovingView key={uri} layout={moving} entering={appear} exiting={vanish}>
           <Image source={{ uri }} contentFit="cover" accessible={false} style={[s.photo, { backgroundColor: c.pressed }]} />
           <GlassTouch accessibilityLabel={t('import_photo_remove', { number: index + 1 })} onPress={() => onRemove(uri)} containerStyle={s.corner} style={s.remove}>
             <X size={15} color={c.onSurface} strokeWidth={2.6} />

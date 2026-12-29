@@ -13,10 +13,12 @@ type Props = {
   isShown?: boolean;
   /** A long list draws its rows while it is scrolled, so it gives the names of all of them, also of those that are not drawn yet, because scrolling to a row is not its coming. */
   rows?: ReadonlySet<string>;
+  /** Nothing in it moves, as in a search: results change with every letter, so they are simply there. It has to be known before the first change, because what goes away does it as it was drawn the last time. */
+  isStill?: boolean;
   children: ReactNode;
 };
 /** What is in it from the beginning is simply there. Only what comes later has its `entering`. Every screen is in one, so nothing jumps when it opens. It is ours, because `skipEntering` of Reanimated does nothing in this version: it asks for its context before React has given it. */
-export function Still({ isShown, rows = none, children }: Props) {
+export function Still({ isShown, rows = none, isStill, children }: Props) {
   const outer = use(Before);
   const isScreen = isShown !== undefined;
   const [hasSettled, setHasSettled] = useState(false);
@@ -29,7 +31,7 @@ export function Still({ isShown, rows = none, children }: Props) {
     const settling = setTimeout(() => setHasSettled(true), SETTLES);
     return () => clearTimeout(settling);
   }, [isShown]);
-  return <Before value={{ shown, isSettled: isScreen ? hasSettled : (outer?.isSettled ?? true) }}>{children}</Before>;
+  return <Before value={{ shown, isSettled: !isStill && (isScreen ? hasSettled : (outer?.isSettled ?? true)) }}>{children}</Before>;
 }
 
 /** An `Animated.View` that comes, goes or changes its place. Everything that does goes through it, because only it knows whether the screen has settled. `row` is its name in the `rows` of a `Still`. */

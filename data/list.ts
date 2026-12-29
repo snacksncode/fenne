@@ -1,11 +1,12 @@
 import { focusManager, queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
 import { atom, getDefaultStore, useAtomValue } from 'jotai';
 import { nanoid } from 'nanoid/non-secure';
+import { pick } from 'remeda';
 import { useEffect, useSyncExternalStore } from 'react';
 import { keys, type Resource } from '@/data/keys';
 import {
   addRow, checkRow, clearBought, deleteRow, findOpenRow, findRow, nameOf, restoreRow, setPack, setQuantity, takeBack, withAnswer,
-  type AddRow, type Bought, type CheckRow, type RestoreRow, type SetPack, type TakeBack,
+  type AddRow, type CheckRow, type RestoreRow, type SetPack, type TakeBack,
 } from '@/data/list-rows';
 import type { MealDTO } from '@/data/meals';
 import type { BaseUnit, ProductOption } from '@/data/products';
@@ -101,7 +102,7 @@ const addChange = defineRowChange<AddRow>({
   // A name that is not known yet makes a product or brings one back, which recipes can also have.
   changes: ({ product }) => (product.id === null ? ['list', 'products'] : ['added']),
   request: ({ product, quantity, ...row }, api) =>
-    api.post('/list_items', { ...row, ...quantity, ...(product.id === null ? { name: product.name } : { product_id: product.id }) }),
+    api.post('/list_items', { ...row, ...quantity, ...(product.id === null ? pick(product, ['name', 'aisle']) : { product_id: product.id }) }),
   apply: addRow,
   nameOf: (_rows, { product }) => product.name,
 });
@@ -116,7 +117,7 @@ const quantityChange = defineRowChange<{ id: string; quantity: Quantity; at: str
 const checkChange = defineRowChange<CheckRow>({
   name: 'list.check',
   changes: () => ['purchases'],
-  request: ({ id, bought, ...check }, api) => api.put(`/list_items/${id}/check`, { ...check, ...bought }),
+  request: ({ id, ...check }, api) => api.put(`/list_items/${id}/check`, check),
   apply: checkRow,
 });
 
@@ -218,15 +219,12 @@ const lastCheckedAtom = atom('');
 /** What was ticked last on this phone, wherever that was done. Its pack can be asked about. */
 export const useLastChecked = () => useAtomValue(lastCheckedAtom, { store });
 
-/**
- * Ticking is buying the whole row, whatever it holds once the tick gets to the server. `bought` says how much, in the
- * row's packs or unit, when somebody took only a part; the rest stays.
- */
+/** Ticking is buying the whole row, whatever it holds once the tick gets to the server. */
 export const useCheck = () => {
   const change = useChange(checkChange);
-  return (id: string, bought?: Bought) => {
+  return (id: string) => {
     store.set(lastCheckedAtom, id);
-    change({ id, checked: true, at: new Date().toISOString(), ...(bought && { bought, rest_id: nanoid() }) });
+    change({ id, checked: true, at: new Date().toISOString() });
   };
 };
 

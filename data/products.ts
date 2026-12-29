@@ -33,6 +33,8 @@ export type ProductDTO = {
   pack_size: number | null;
   ask_pack: boolean;
   always_have: boolean;
+  /** In "W domu". Until somebody chooses, food does and the rest does not. */
+  shows_at_home: boolean;
   /** Empty means "as its aisle" and 0 means "never". */
   keep_days: number | null;
   /** The days that really count, from `keep_days` or the aisle. Empty when the product stays until used up. */
@@ -47,7 +49,7 @@ export type ProductDTO = {
 export type ProductChanges = Partial<
   Pick<
     ProductDTO,
-    'name' | 'catalog_id' | 'aisle' | 'unit' | 'pack_size' | 'ask_pack' | 'always_have' | 'keep_days' | 'remind' | 'conversions'
+    'name' | 'catalog_id' | 'aisle' | 'unit' | 'pack_size' | 'ask_pack' | 'always_have' | 'shows_at_home' | 'keep_days' | 'remind' | 'conversions'
   >
 >;
 
@@ -209,8 +211,8 @@ const useProductChange = <Variables, Result>(send: (variables: Variables) => Pro
  * A known name gives the existing product. `similarId` is a product with almost the same name, to ask whether it is
  * the same thing.
  */
-export async function createProduct(client: QueryClient, name: string) {
-  const { data, meta } = await request<ProductDTO, { similar_id: number | null }>('POST', '/products', { body: { name } });
+export async function createProduct(client: QueryClient, { name, aisle }: Pick<ProductOption, 'name' | 'aisle'>) {
+  const { data, meta } = await request<ProductDTO, { similar_id: number | null }>('POST', '/products', { body: { name, aisle } });
   keepAnswer(client, keys.products, data);
   return { product: data, similarId: meta.similar_id };
 }
@@ -232,7 +234,18 @@ export const useUpdateProduct = () => {
   });
 };
 
-export const useDeleteProduct = () => useProductChange((id: number) => api.delete(`/products/${id}`));
+/** It leaves the lists at once, and what else has changed comes behind. */
+export const useDeleteProduct = () => {
+  const client = useQueryClient();
+  return useMutation({
+    mutationKey: CHANGE,
+    mutationFn: (id: number) => api.delete(`/products/${id}`),
+    onSuccess: (_answer, id) => {
+      client.setQueryData<ProductDTO[]>(keys.products, (all) => all?.filter((product) => product.id !== id));
+      void refresh(client, 'products');
+    },
+  });
+};
 
 export const useRestoreProduct = () =>
   useProductChange((id: number) => api.post<ProductDTO>(`/products/${id}/restore`));

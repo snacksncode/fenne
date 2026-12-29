@@ -6,7 +6,7 @@ export default {
   waiting: 'Waiting to be sent',
   waiting_long: 'Will be sent once you are back online',
   add: 'Add to the List',
-  add_example: 'Add item',
+  add_example: 'What to buy?',
   change_named: 'Change: {{name}}',
   clear_bought: 'Clear bought',
 
@@ -19,9 +19,10 @@ export default {
     add_named: 'Add: {{name}}',
     undo_named: 'Undo adding: {{name}}',
     done: 'Added',
+    new: 'New product',
     recent: 'Bought recently',
     amount: 'amount',
-    home: 'Home',
+    home: 'At home',
     freezer: 'Freezer',
   },
 

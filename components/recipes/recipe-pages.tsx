@@ -4,7 +4,7 @@ import Animated, { type SharedValue, useAnimatedScrollHandler, useSharedValue } 
 import type { RecipeTime } from '@/components/recipes/filters';
 import type { RecipeListProps } from '@/components/recipes/recipe-list';
 import type { TimePages } from '@/components/recipes/use-time-pages';
-import { useIdleTurn } from '@/hooks/use-idle-turn';
+import { useIdleTurn, useWhenIdle } from '@/hooks/use-idle-turn';
 import type { RecipeLayout } from '@/lib/recipe-layout';
 
 type PageProps = Pick<RecipeListProps, 'layout' | 'scrolled' | 'onScroll' | 'top'>;
@@ -56,5 +56,7 @@ function OnePage({ index, isInView, downs, layout, top, children }: OnePageProps
       return all;
     });
   });
-  return isDrawn && children({ layout, scrolled, onScroll, top });
+  // What somebody writes is first of all for the page they see. The others follow when the phone has nothing else to do.
+  const draw = useWhenIdle(children, isInView);
+  return isDrawn && draw({ layout, scrolled, onScroll, top });
 }

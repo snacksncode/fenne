@@ -1,9 +1,10 @@
+import { SPICES } from '@/constants/aisles';
 import type { ListItemDTO } from '@/data/list';
 import { packsNeeded } from '@/data/list-rows';
-import { type Amount, inBase, listAmount, PACK } from '@/lib/amount';
+import { type Amount, enough, inBase, listAmount, PACK, tidy } from '@/lib/amount';
 
 /** The size of one pack in the row, when it is known. */
-function packOf({ pack_size, unit, product }: Pick<ListItemDTO, 'pack_size' | 'unit' | 'product'>) {
+export function packOf({ pack_size, unit, product }: Pick<ListItemDTO, 'pack_size' | 'unit' | 'product'>) {
   if (pack_size) return { size: pack_size, unit };
   return product.pack_size ? { size: product.pack_size, unit: product.unit } : null;
 }
@@ -16,6 +17,18 @@ export function rowAmount(row: Omit<Listed, 'loose'>): Amount | undefined {
   if (row.amount !== null || !pack) return listAmount(row);
   const packs = row.packs ?? packsNeeded(row) ?? (row.needed_amount ? null : 1);
   return listAmount({ amount: null, packs, pack_size: pack.size, unit: pack.unit });
+}
+
+/** What to take from the shelf, also when nobody has said it. Missing when the meals need it only in a measure of the kitchen. */
+export function shelfAmount(row: Listed): Amount | undefined {
+  const amount = rowAmount(row);
+  if (amount) return amount;
+  // Nobody knows its pack, but the meals say how much of it they need.
+  const needed = enough(row.needed_amount ?? 0);
+  if (needed > 0) return tidy({ count: needed, unit: row.unit });
+  if (Object.keys(row.loose).length > 0) return;
+  // A name alone is one. Of spices, also those counted in pieces, that is a package.
+  return { count: 1, unit: row.product.unit === 'szt.' && row.product.aisle !== SPICES ? 'szt.' : PACK };
 }
 
 /** The row, when its card already shows another amount. */

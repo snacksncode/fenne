@@ -7,6 +7,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } fr
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 import { Text } from '@/components/native/text';
+import { spring } from '@/constants/motion';
 import { MARGIN } from '@/constants/design';
 import { useLargeText } from '@/hooks/use-large-text';
 import { createStyles } from '@/hooks/use-styles';
@@ -99,7 +100,7 @@ const FAR = 200;
 const LEAVING = 180;
 const drop = () => {
   'worklet';
-  return { initialValues: { transform: [{ translateY: -FAR }] }, animations: { transform: [{ translateY: withSpring(0, { duration: 420, dampingRatio: 0.75 }) }] } };
+  return { initialValues: { transform: [{ translateY: -FAR }] }, animations: { transform: [{ translateY: withSpring(0, spring) }] } };
 };
 const lift = () => {
   'worklet';
@@ -124,7 +125,7 @@ function Bar({ text, lines = 4, action, onClose }: BarProps) {
     onDeactivate: ({ translationY, velocityY, canceled }) => {
       'worklet';
       if (!canceled && translationY + velocityY * 0.1 < -24) return scheduleOnRN(onClose);
-      y.set(withSpring(0, { duration: 300, dampingRatio: 0.8 }));
+      y.set(withSpring(0, spring));
     },
   });
   const dragged = useAnimatedStyle(() => ({ transform: [{ translateY: y.get() }] }));

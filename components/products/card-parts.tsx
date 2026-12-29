@@ -22,15 +22,13 @@ import { type Amount, stepped } from '@/lib/amount';
 import { haptics } from '@/lib/haptics';
 
 /** Instead of a number that nobody knows. */
-export function WriteAmount({ start, onPress }: { start: Amount; onPress: () => void }) {
+export function WriteAmount({ onPress }: { onPress: () => void }) {
   const { t } = useTranslation('products');
   const c = useColors();
-  const { write } = useAmountWords();
   return (
-    <GlassTouch accessibilityLabel={`${t('card.write_amount')}, ${write(start)}`} onPress={onPress} containerStyle={s.write} style={s.writePill}>
+    <GlassTouch accessibilityLabel={t('card.write_amount')} onPress={onPress} containerStyle={s.write} style={s.writePill}>
       <Pencil size={19} color={c.onSurface} strokeWidth={2.2} />
       <Text variant="headline" style={s.shrink}>{t('card.write_amount')}</Text>
-      <Text color="onSurfaceMuted">{write(start)}</Text>
     </GlassTouch>
   );
 }
@@ -38,6 +36,8 @@ export function WriteAmount({ start, onPress }: { start: Amount; onPress: () => 
 type PartProps = {
   /** All that there is. */
   amount: Amount;
+  /** Everything is chosen at first, and not one less. */
+  startsFull?: boolean;
   kind: GroupKind;
   title: string;
   action: string;
@@ -47,17 +47,17 @@ type PartProps = {
   onConfirm: (part: Amount) => void;
 };
 /** Two of three cans: how many are bought or go to the freezer now. */
-export function PartAmount({ amount, kind, title, action, name, onCancel, onConfirm }: PartProps) {
+export function PartAmount({ amount, startsFull, kind, title, action, name, onCancel, onConfirm }: PartProps) {
   const { t } = useTranslation('products');
   const { write } = useAmountWords();
   const isLarge = useLargeText();
   useBackButton(true, onCancel);
-  const [part, setPart] = useState(() => stepped(amount, -1));
+  const [part, setPart] = useState(() => (startsFull ? amount : stepped(amount, -1)));
   const rest = { ...amount, count: Math.round((amount.count - part.count) * 100) / 100 };
   return (
     <>
       <View style={s.amount}>
-        <GroupTitle kind={kind} value={t('card.rest', { amount: write(rest) })} style={s.close}>{title}</GroupTitle>
+        <GroupTitle kind={kind} value={rest.count > 0 ? t('card.rest', { amount: write(rest) }) : undefined} style={s.close}>{title}</GroupTitle>
         <AmountStepper size="large" label={`${title}, ${name}`} amount={part} least={leastOf(amount)} most={amount.count} onChange={(next) => setPart(inWholePacks(next))} />
       </View>
       <View style={isLarge ? s.column : s.buttons}>
@@ -106,7 +106,7 @@ export function Few<Item>({ title, items, children }: { title: string; items: It
       <GroupTitle kind="recipes" isOverLines>{title}</GroupTitle>
       {(isShort ? items.slice(0, FEW - 1) : items).map((item, index) => children(item, index === 0))}
       {isShort && (
-        <LineRow label={t('card.all_meals')} isFirst={false} onPress={() => setAll(true)}>
+        <LineRow label={`${t('card.all')}, ${title}`} isFirst={false} onPress={() => setAll(true)}>
           <Text variant="headline" color="onSurfaceMuted" style={s.fill}>{t('card.all')}</Text>
           <ChevronDown size={20} color={c.onSurfaceFaint} strokeWidth={2.5} style={s.down} />
         </LineRow>

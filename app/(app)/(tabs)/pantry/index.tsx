@@ -1,7 +1,7 @@
 import { CircleMinus, House, Plus, SearchX, ShoppingBasket } from 'lucide-react-native';
-import { memo, useState } from 'react';
+import { memo, useDeferredValue, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Keyboard, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Keyboard, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { useAnimatedRef, useReducedMotion, useScrollOffset } from 'react-native-reanimated';
 import { groupBy } from 'remeda';
 import { MovingView, Still } from '@/components/native/moving-view';
@@ -10,19 +10,18 @@ import { forEyes } from '@/lib/for-eyes';
 import { Pending } from '@/components/native/states';
 import { Text } from '@/components/native/text';
 import { useAmountWords } from '@/components/products/amounts';
-import { AISLE, AisleIcon } from '@/components/ui/aisle-icon';
+import { AisleGroup, AisleSkeleton } from '@/components/ui/aisle-group';
 import { Dock, DockButton, GlassField, useTabsBottom } from '@/components/ui/bars';
 import { Empty } from '@/components/ui/empty';
 import { findByName, FoundName } from '@/components/ui/found';
-import { LineRow } from '@/components/ui/line-row';
 import { BigButton } from '@/components/ui/options';
 import { Page } from '@/components/ui/page';
 import { Pill } from '@/components/ui/pill';
 import { closeSwiped, Swipe, type SwipeAction, swipeActionsOf } from '@/components/ui/swipe';
 import { useMoved } from '@/hooks/use-moved';
-import { TAB_BAR_HEIGHT, TITLED_SPACE } from '@/constants/design';
+import { CARD_SPACE, TAB_BAR_HEIGHT } from '@/constants/design';
 import { appear, moving, vanish } from '@/constants/motion';
-import { useHome, useSetStock, type HomeItemDTO } from '@/data/home';
+import { useSetStock, useShownHome, type HomeItemDTO } from '@/data/home';
 import { useAddToList, useIsOnList } from '@/data/list';
 import { useCatalog, useOwnProducts, useProducts } from '@/data/products';
 import { useAisles, useAreAislesKnown } from '@/hooks/use-aisles';
@@ -41,16 +40,22 @@ type Group = { id: string; name: string; aisle: string; isFrozen?: boolean; item
 /** What is at home, by the aisles of the shop, and the freezer. */
 export default function HomeScreen() {
   const { t } = useTranslation(['home', 'common']);
-  const home = useHome();
+  const home = useShownHome();
   const catalog = useCatalog();
   const areAislesKnown = useAreAislesKnown();
   const scroll = useAnimatedRef<Animated.ScrollView>();
   const [query, setQuery] = useState('');
+  const [isFieldFocused, setIsFieldFocused] = useState(false);
   const isStill = useReducedMotion();
   useTabAgain('home', () => scroll.current?.scrollTo({ y: 0, animated: !isStill }));
 
   const isReady = !!home.data && areAislesKnown;
-  const groups = useGroups(query);
+  // The field never waits for the rows.
+  const typed = useDeferredValue(query.trim());
+  const groups = useGroups(typed);
+  const isSearching = isFieldFocused || !!query || !!typed;
+  // Also when the search has just ended and everything comes back.
+  const wasSearching = useDeferredValue(isSearching);
   const { height } = useWindowDimensions();
   const moved = useMoved(useScrollOffset(scroll));
   // One more screen is ready under the one that is seen.
@@ -59,7 +64,6 @@ export default function HomeScreen() {
   const rows = new Set(groups.flatMap(({ id, items }) => [id, ...items.map((item) => rowOf(id, item))]));
 
   const tabs = useTabsBottom() + TAB_BAR_HEIGHT;
-  const typed = query.trim();
   const isEmpty = home.data?.length === 0;
   // Other results begin at the top.
   const search = (next: string) => {
@@ -80,28 +84,20 @@ export default function HomeScreen() {
       floating={
         !isEmpty && (
           <Dock hasTabs>
-            <GlassField placeholder={t('search')} value={query} onChange={search} />
-            <DockButton isMain label={t('add')} Icon={Plus} onPress={() => add(typed)} />
+            <GlassField placeholder={t('search')} value={query} onChange={search} onFocusChange={setIsFieldFocused} />
+            <DockButton isMain label={t('add')} Icon={Plus} onPress={() => add(query.trim())} />
           </Dock>
         )
       }
     >
-      {!isReady && <Pending query={home.data ? catalog : home} what={t('not_loaded')} skeleton={<HomeSkeleton />} />}
+      {!isReady && <Pending query={home.data ? catalog : home} what={t('not_loaded')} skeleton={<AisleSkeleton />} />}
       {isReady && (
-        <Still rows={rows}>
+        <Still rows={rows} isStill={isSearching || wasSearching}>
           <View onTouchStart={closeSwiped} style={s.groups}>
             {near.map(({ id, name, aisle, isFrozen, items }) => (
-              <MovingView key={id} row={id} entering={appear} exiting={vanish} layout={typed ? undefined : moving} style={s.group}>
-                {!!name && (
-                  <View style={s.header}>
-                    <AisleIcon aisle={aisle} />
-                    <Text accessibilityRole="header" variant="headline" color="onSurfaceMuted" style={s.fill}>{name}</Text>
-                  </View>
-                )}
-                <View>
-                  {items.map((item, index) => <ItemRow key={item.product.id} row={rowOf(id, item)} item={item} isFrozen={isFrozen} isFirst={index === 0} query={query} />)}
-                </View>
-              </MovingView>
+              <AisleGroup key={id} row={id} aisle={name ? { id: aisle, name } : undefined} entering={appear} exiting={vanish} layout={moving}>
+                {items.map((item) => <ItemRow key={item.product.id} row={rowOf(id, item)} item={item} isFrozen={isFrozen} query={typed} />)}
+              </AisleGroup>
             ))}
           </View>
           <View style={{ height: left * ROW }} />
@@ -141,7 +137,7 @@ const inOrder = rememberLast((home: HomeItemDTO[], language: string) => sortByNa
 /** Only what fits the query, also by the other names of a product. */
 function useGroups(query: string): Group[] {
   const { t, i18n } = useTranslation('home');
-  const { data: home = [] } = useHome();
+  const { data: home = [] } = useShownHome();
   const { data: products } = useProducts();
   const findOwn = useOwnProducts();
   const aisles = useAisles();
@@ -162,13 +158,14 @@ function useGroups(query: string): Group[] {
 }
 
 /** It is not drawn again when others come under it. */
-const ItemRow = memo(function ItemRow({ row, item, isFrozen, isFirst, query }: { /** Its name in `Still`. */ row: string; item: HomeItemDTO; isFrozen?: boolean; isFirst: boolean; query: string }) {
+const ItemRow = memo(function ItemRow({ row, item, isFrozen, query }: { /** Its name in `Still`. */ row: string; item: HomeItemDTO; isFrozen?: boolean; query: string }) {
   const { t } = useTranslation('home');
   const { write } = useAmountWords();
   const setStock = useSetStock();
   const addToList = useAddToList();
   const isOnList = useIsOnList();
   const isLargeText = useLargeText();
+  const c = useColors();
   const { id, name, unit } = item.product;
   const there = isFrozen ? item.frozen : item.fresh;
   const amount = there === null ? undefined : write(amountOf(forEyes(there, unit), unit));
@@ -195,47 +192,27 @@ const ItemRow = memo(function ItemRow({ row, item, isFrozen, isFirst, query }: {
     },
   };
   return (
-    <MovingView row={row} entering={appear} exiting={vanish} layout={query.trim() ? undefined : moving}>
-      <Swipe isWide hasLine={!isFirst} right={[gone]} left={[toList]}>
-        <LineRow isStacked label={amount ? `${name.trim()}, ${amount}` : name.trim()} isFirst onPress={open} actions={swipeActionsOf([gone, toList])}>
-          <Text variant="headline" style={!isLargeText && s.fill}><FoundName query={query}>{name.trim()}</FoundName></Text>
+    <MovingView layout={moving}>
+      <Swipe right={[gone]} left={[toList]}>
+        <Pressable
+          {...swipeActionsOf([gone, toList])}
+          accessibilityRole="button"
+          accessibilityLabel={amount ? `${name.trim()}, ${amount}` : name.trim()}
+          onPress={open}
+          style={({ pressed }) => [s.row, isLargeText && s.stacked, pressed && { backgroundColor: c.pressed }]}
+        >
+          {/* Glass cannot fade, so its pill is simply there or not. */}
+          <MovingView row={row} entering={appear} exiting={vanish} style={!isLargeText && s.fill}><Text variant="headline"><FoundName query={query}>{name.trim()}</FoundName></Text></MovingView>
           <Pill amount={amount} />
-        </LineRow>
+        </Pressable>
       </Swipe>
     </MovingView>
   );
 });
 
-/** Two aisles with their things. */
-function HomeSkeleton() {
-  const { t } = useTranslation('common');
-  const c = useColors();
-  return (
-    <View accessible accessibilityRole="progressbar" accessibilityLabel={t('loading')} style={s.groups}>
-      {[[128, 164, 112, 148], [176, 120, 136]].map((widths) => (
-        <View key={widths.length} style={s.group}>
-          <View style={s.header}>
-            <View style={{ width: AISLE, height: AISLE }} />
-            <View style={{ width: 104, height: 14, borderRadius: 7, backgroundColor: c.control }} />
-          </View>
-          <View>
-            {widths.map((width, index) => (
-              <View key={width} style={[s.bone, { borderTopWidth: index === 0 ? 0 : 1, borderColor: c.divider }]}>
-                <View style={{ width, height: 16, borderRadius: 8, backgroundColor: c.control }} />
-                <View style={{ width: 64, height: 28, borderRadius: 14, backgroundColor: c.control }} />
-              </View>
-            ))}
-          </View>
-        </View>
-      ))}
-    </View>
-  );
-}
-
 const s = StyleSheet.create({
   fill: { flex: 1 },
-  groups: { gap: TITLED_SPACE },
-  group: { gap: 4 },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  bone: { minHeight: ROW, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  groups: { gap: CARD_SPACE },
+  row: { minHeight: ROW, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, paddingHorizontal: 16 },
+  stacked: { flexDirection: 'column', alignItems: 'flex-start', gap: 6 },
 });

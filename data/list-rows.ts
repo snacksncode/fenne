@@ -40,21 +40,12 @@ export function addRow(rows: ListItemDTO[], { id, product, at, quantity }: AddRo
 export const setQuantity = (rows: ListItemDTO[], { id, quantity }: { id: string; quantity: Quantity }) =>
   change(rows, id, (row) => withQuantity(row, quantity));
 
-export type Bought = { amount: number } | { packs: number };
-/** With `bought` smaller than the row, the rest stays on the list as `rest_id`. */
-export type CheckRow = { id: string; checked: boolean; at: string; bought?: Bought; rest_id?: string };
+export type CheckRow = { id: string; checked: boolean; at: string };
 
-export function checkRow(rows: ListItemDTO[], { id, checked, at, bought, rest_id }: CheckRow) {
+export function checkRow(rows: ListItemDTO[], { id, checked, at }: CheckRow) {
   const row = findRow(rows, id);
   if (!row || !!row.checked_at === checked) return rows;
-  if (!checked) return open(rows, { ...row, checked_at: null });
-  if (!bought) return change(rows, id, () => ({ ...row, checked_at: at }));
-
-  const taken = withQuantity(row, 'packs' in bought ? bought : { ...bought, unit: row.unit });
-  const rest = restOf(row, taken);
-  if (rest?.needed_amount) taken.needed_amount = row.needed_amount! - rest.needed_amount;
-  const ticked = change(rows, id, () => ({ ...taken, checked_at: at }));
-  return rest && rest_id ? open(ticked, { ...rest, id: rest_id }) : ticked;
+  return checked ? change(rows, id, () => ({ ...row, checked_at: at })) : open(rows, { ...row, checked_at: null });
 }
 
 export const deleteRow = (rows: ListItemDTO[], { id }: { id: string }) => {
@@ -199,18 +190,3 @@ function join(row: ListItemDTO, added: ListItemDTO): ListItemDTO {
 
 // Pieces without a pack are counted one by one.
 const isPiece = ({ product, amount, from_menu }: ListItemDTO) => product.unit === 'szt.' && amount === null && !from_menu;
-
-/** What stays on the list when only `taken` was bought, or null. */
-function restOf(row: ListItemDTO, taken: ListItemDTO): ListItemDTO | null {
-  const rest = { ...row, unit: row.product.unit, amount: null, pack_size: null, needed_amount: null, loose: {}, joined_ids: undefined };
-  const whole = row.packs ?? packsNeeded(row);
-  if (whole && taken.packs) {
-    const packs = whole - taken.packs;
-    if (packs <= 0) return null;
-    const pack_size = packOf(row);
-    const needed = pack_size ? null : inProductUnit(row, row.needed_amount);
-    return { ...rest, packs, pack_size, needed_amount: needed && round((needed * packs) / whole) };
-  }
-  const amount = round((listedAmount(row) ?? 0) - (listedAmount(taken) ?? Infinity));
-  return amount > 0 ? { ...rest, amount, packs: null } : null;
-}

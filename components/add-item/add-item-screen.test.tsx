@@ -24,6 +24,7 @@ jest.mock('@/data/products', () => ({
 jest.mock('@/lib/message', () => ({ showMessage: (message: object) => mockShowMessage(message) }));
 jest.mock('@/lib/navigation', () => ({ go: {} }));
 jest.mock('@/components/add-item/adding-card', () => ({ AddingCard: 'AddingCard' }));
+jest.mock('@/components/add-item/already', () => ({ useAlready: () => () => [] }));
 jest.mock('@/components/add-item/option-row', () => ({ OptionRow: 'OptionRow' }));
 jest.mock('@/components/native/states', () => ({ Pending: 'Pending' }));
 jest.mock('@/components/products/amount-limits', () => ({ mostOf: () => 100 }));
@@ -164,6 +165,21 @@ it('waits for the products instead of calling everything new, but the List can d
   open('list', { start: 'mleko' });
   submit();
   expect(put).toHaveBeenCalledWith(expect.objectContaining({ id: null, name: 'mleko' }), expect.anything(), expect.anything());
+});
+
+it('asks for the aisle of something quite new, until another name is written', () => {
+  open('list');
+  write('teddy');
+  expect(card()).toMatchObject({ isNew: true, option: { aisle: 'inne' } });
+  act(() => card().onAisle('chemia'));
+  write('teddy 2');
+  expect(card().option.aisle).toBe('chemia');
+  submit();
+  expect(put).toHaveBeenCalledWith(expect.objectContaining({ id: null, name: 'teddy', aisle: 'chemia' }), expect.anything(), expect.anything());
+  write('teddyx');
+  expect(card().option.aisle).toBe('inne');
+  write('mleko');
+  expect(card().isNew).toBe(false);
 });
 
 it('adds at once, also from the number, and goes back to the name', () => {

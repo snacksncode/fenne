@@ -19,7 +19,7 @@ let mockItems: object[] = [];
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string, values?: { name?: string }) => [key, values?.name].filter(Boolean).join(' ') }) }));
 jest.mock('@/data/home', () => ({
   useStockAdding: () => ({ create: mockCreate, setUnit: mockUpdate, add: mockAdd, undo: mockUndo, refresh: mockRefresh }),
-  useHome: () => ({ data: mockItems }),
+  useShownHome: () => ({ data: mockItems }),
 }));
 jest.mock('@/data/products', () => ({
   useMergeProducts: () => ({ mutateAsync: mockMerge }),
@@ -121,7 +121,7 @@ it('counts something quite new as it was written', async () => {
   mockUpdate.mockResolvedValue({ ...syrup, id: 9, unit: 'ml' });
   mockAdd.mockResolvedValue({ id: 5 });
   await act(async () => void put(syrup, { count: 2, unit: 'l' }));
-  expect(mockCreate).toHaveBeenCalledWith('syrop babci');
+  expect(mockCreate).toHaveBeenCalledWith(expect.objectContaining({ name: 'syrop babci', aisle: expect.any(String) }));
   expect(mockUpdate).toHaveBeenCalledWith(9, 'ml');
   expect(mockAdd).toHaveBeenCalledWith({ product_id: 9, amount: 2000, unit: 'ml' });
   expect(home.adding.added).toMatchObject([{ option: { id: 9 } }]);

@@ -1,7 +1,7 @@
 export default {
   categories: { breakfast: 'Śniadanie', lunch: 'Obiad', dinner: 'Kolacja', snack: 'Przekąska', baking: 'Wypiek' },
 
-  today: 'Dzisiaj',
+  today: 'Dziś',
   show_month: 'pokaż miesiąc',
   show_week: 'pokaż tydzień',
   previous_week: 'Poprzedni tydzień',
@@ -9,15 +9,17 @@ export default {
 
   add_dish: 'Dodaj danie',
   add_for: { breakfast: 'Dodaj śniadanie', lunch: 'Dodaj obiad', dinner: 'Dodaj kolację', snack: 'Dodaj przekąskę', baking: 'Dodaj wypiek' },
-  change_dish: 'Zmień danie',
-  change_to: 'Zmień na „{{name}}”',
+  change_dish: 'Zamień danie',
+  change_to: 'Zamień na „{{name}}”',
+  with_recipe: 'Nowy przepis',
+  without_recipe: 'Bez przepisu',
   dish: 'Przepis albo nazwa',
 
   options_of: 'Opcje: {{name}}',
   close_options: '{{name}}, zamknij opcje',
   move: 'Przesuń',
   category: 'Pora dnia',
-  change: 'Zmień',
+  change: 'Zamień',
   remove: 'Usuń',
 
   arrange: 'Przesuń dania',

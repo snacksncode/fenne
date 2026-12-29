@@ -48,9 +48,9 @@ it('counts from a zero that is not saved yet', () => {
 });
 
 it('keeps an unfinished number as it was written', () => {
-  write('0,');
+  write('0.');
   expect([field().value, saved()]).toEqual(['0.', 300]);
-  act(() => field().onChangeText('0,5'));
+  act(() => field().onChangeText('0.5'));
   expect([field().value, saved()]).toEqual(['0.5', 0.5]);
 });
 
@@ -64,6 +64,6 @@ it('counts a zero at once when nothing is saved before the main button', () => {
   act(() => app.update(<Screen isDraft />));
   write('0');
   expect([field().value, saved()]).toEqual(['0', 0]);
-  act(() => field().onChangeText('0,5'));
+  act(() => field().onChangeText('0.5'));
   expect([field().value, saved()]).toEqual(['0.5', 0.5]);
 });

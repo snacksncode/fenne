@@ -10,8 +10,6 @@ const PATTERN = 76;
 const SHORT = 72;
 /** Under a name: what it was found by. */
 const LINE = 4 + type.subheadline.lineHeight;
-/** Only a name, with a plus. */
-const NAME_ROOM = 22;
 const HEADING = type.title2.lineHeight + 12;
 
 /** How wide a letter of Satoshi Bold is, in parts of its size. */
@@ -39,11 +37,8 @@ export type Placed = { row: DishRow; x: number; y: number; width: number; height
 function heightOf(row: DishRow, width: number, scale: number) {
   if ('heading' in row) return HEADING * scale;
   const { item, isShort } = row;
-  const isRecipe = 'recipe' in item;
-  const name = isRecipe ? item.recipe.name : item.name;
   const { fontSize, lineHeight } = type.cardDish;
-  const words = linesOf(name, width - SIDES - (isRecipe ? 0 : 60), fontSize * scale) * lineHeight * scale;
-  if (!isRecipe) return Math.max(words, 32) + 2 * NAME_ROOM;
+  const words = linesOf(item.recipe.name, width - SIDES, fontSize * scale) * lineHeight * scale;
   const room = isShort ? SHORT : item.recipe.photo_id !== null ? PHOTOS[item.recipe.id % PHOTOS.length]! : PATTERN;
   return room + words + (item.ingredients.length > 0 ? LINE * scale : 0) + UNDER;
 }
@@ -65,10 +60,9 @@ export function inRows(rows: DishRow[], width: number, scale: number): { placed:
       return { row, x: 0, y, width, height: HEADING * scale };
     }
     const { item } = row;
-    const isRecipe = 'recipe' in item;
     const { fontSize, lineHeight } = type.cardDish;
-    const words = linesOf(isRecipe ? item.recipe.name : item.name, width - BESIDE, fontSize * scale) * lineHeight * scale + (isRecipe && item.ingredients.length > 0 ? LINE * scale : 0);
-    const height = Math.round(Math.max(isRecipe && item.recipe.photo_id !== null ? PHOTO_ROOM : 0, words + 2 * AROUND));
+    const words = linesOf(item.recipe.name, width - BESIDE, fontSize * scale) * lineHeight * scale + (item.ingredients.length > 0 ? LINE * scale : 0);
+    const height = Math.round(Math.max(item.recipe.photo_id !== null ? PHOTO_ROOM : 0, words + 2 * AROUND));
     const y = end;
     end = y + height + CARD_SPACE;
     return { row, x: 0, y, width, height };
@@ -76,20 +70,21 @@ export function inRows(rows: DishRow[], width: number, scale: number): { placed:
   return { placed, height: end };
 }
 
-/** Two columns: each card goes under the one that ends higher, and what is wide goes under both. `scale` is of the text. */
+/** Two columns: each card goes under the one that ends higher, and a heading goes under both. `scale` is of the text. */
 export function inColumns(rows: DishRow[], width: number, scale: number): { placed: Placed[]; height: number } {
   const half = (width - CARD_SPACE) / 2;
   const short = Math.max(0, ...rows.map((row) => ('item' in row && row.isShort ? heightOf(row, half, scale) : 0)));
   const ends = [0, 0];
   const placed = rows.map((row, index): Placed => {
-    const own = row.isWide ? width : half;
+    const isHeading = 'heading' in row;
+    const own = isHeading ? width : half;
     const height = Math.round('item' in row && row.isShort ? short : heightOf(row, own, scale));
-    const column = !row.isWide && ends[1]! < ends[0]! ? 1 : 0;
-    const above = row.isWide ? Math.max(...ends) : ends[column]!;
+    const column = !isHeading && ends[1]! < ends[0]! ? 1 : 0;
+    const above = isHeading ? Math.max(...ends) : ends[column]!;
     // The space under the group before is already there.
-    const y = above + ('heading' in row && index > 0 ? TITLED_SPACE - CARD_SPACE : 0);
-    const end = y + height + ('heading' in row ? 0 : CARD_SPACE);
-    if (row.isWide) ends.fill(end);
+    const y = above + (isHeading && index > 0 ? TITLED_SPACE - CARD_SPACE : 0);
+    const end = y + height + (isHeading ? 0 : CARD_SPACE);
+    if (isHeading) ends.fill(end);
     else ends[column] = end;
     return { row, x: column * (half + CARD_SPACE), y, width: own, height };
   });

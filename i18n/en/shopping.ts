@@ -1,11 +1,10 @@
 export default {
-  buy: 'From Menu',
+  buy: 'Shop from Menu',
   for_meals: 'Missing for the meals',
   reminders: 'Reminders',
   meals: 'Meals',
-  at_home: 'You have at home',
 
-  until_when: 'Until when are you shopping?',
+  until_when: 'Up to which day?',
   until: 'Shopping: {{days}}',
   choose_days: 'Choose days',
 
@@ -21,7 +20,7 @@ export default {
   nothing_to_buy: 'Nothing to buy',
 
   add: 'Add to the List',
-  finish_first: 'We are not sure your shopping was saved. Press “Add to the List” again.',
+  finish_first: 'We are not sure your shopping was saved. Tap “Add to the List” again.',
   not_loaded: 'We could not prepare your shopping',
   not_saved: 'We could not save your shopping.',
   menu_not_loaded: 'We could not load the meals from the Menu',

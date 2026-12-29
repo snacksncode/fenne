@@ -13,11 +13,16 @@ import { hideMessage, showError, showMessage } from '@/lib/message';
 import { finishAtRecipe, go, leave } from '@/lib/navigation';
 import { newPictures, type RecipeDraft } from '@/lib/recipe-draft';
 
+/** A recipe that was just made, as a dish. */
+export type PlannedDish = { name: string; recipe_id: number };
+
 type Props = {
   /** The one that is being changed. */
   recipe?: RecipeDTO;
   original: RecipeDraft;
   edited: ReturnType<typeof useEditedRecipe>;
+  /** Puts a new recipe in the Menu. Tells whether it was saved there. */
+  onPlan?: (dish: PlannedDish) => Promise<boolean>;
   /** Back to reading, when the recipe is written on its own page. Otherwise the screen closes. */
   onEnd?: () => void;
   /** The changes are given up. */
@@ -27,7 +32,7 @@ type Props = {
 const isSent = (sending: Promise<unknown> | null) => sending?.then(() => true, () => false) ?? true;
 
 /** Every end of the form: saved with its photo, closed without it, or deleted. */
-export function useSavingRecipe({ recipe, original, edited: { form, isChanged, finish }, onEnd, onDiscard }: Props) {
+export function useSavingRecipe({ recipe, original, edited: { form, isChanged, finish }, onPlan, onEnd, onDiscard }: Props) {
   const { t } = useTranslation('recipes');
   const navigation = useNavigation();
   const askToLeave = useAskToLeave();
@@ -49,17 +54,19 @@ export function useSavingRecipe({ recipe, original, edited: { form, isChanged, f
     setSaving('photo');
     // Where `finishAt` goes, because there the message has to be seen.
     const previous = previousScreen();
-    const path = onEnd || !previous || previous === '(tabs)' || previous === 'recipe/[id]' ? `/recipe/${id}` : `/${previous}`;
+    const path = onPlan ? '/' : onEnd || !previous || previous === '(tabs)' || previous === 'recipe/[id]' ? `/recipe/${id}` : `/${previous}`;
     const [hasPhoto, hasPictures] = await Promise.all([isSent(photo), isSent(pictures)]);
     if (hasPhoto && hasPictures) return false;
     showMessage({ text: t(hasPhoto ? 'pictures_failed' : 'photo_failed'), path, stays: true });
     return true;
   };
   /** Back to where the recipe was opened from, to the Menu that asked for a new one, or to the recipe itself. */
-  const finishAt = (id: number, hasMessage: boolean) => {
+  const finishAt = (id: number, { hasMessage, isPlanned }: { hasMessage: boolean; isPlanned?: boolean }) => {
     // Closed in the meantime, so the person is already somewhere else.
     if (!navigation.isFocused()) return;
     if (onEnd) return onEnd();
+    // When only the Menu has failed, the recipe is already among the others there, one touch away.
+    if (onPlan) return leave(isPlanned ? 2 : 1);
     // The message belongs to the recipe, where the photo can be added again.
     if (previousScreen() !== '(tabs)' || (recipe && !hasMessage)) leave();
     else finishAtRecipe(id);
@@ -73,9 +80,10 @@ export function useSavingRecipe({ recipe, original, edited: { form, isChanged, f
     [newPhoto, pictures].forEach((sending) => sending?.catch(() => {}));
     const id = await saved;
     isDone.current = true;
-    const hasFailed = await finishPhotos(id, final.photo === null ? deletePhoto(id) : newPhoto, pictures);
-    haptics.done();
-    finishAt(id, hasFailed);
+    const isPlanned = await onPlan?.({ name: final.name.trim(), recipe_id: id });
+    const hasMessage = await finishPhotos(id, final.photo === null ? deletePhoto(id) : newPhoto, pictures);
+    if (isPlanned !== false) haptics.done();
+    finishAt(id, { hasMessage, isPlanned });
   };
 
   const save = async () => {

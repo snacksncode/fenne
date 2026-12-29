@@ -9,7 +9,6 @@ import HomeScreen from '@/app/(app)/(tabs)/pantry/index';
 import HistoryScreen from '@/app/(app)/product/[id]/history';
 import MergeScreen from '@/app/(app)/product/[id]/merge';
 import SettingsScreen from '@/app/(app)/product/[id]/settings';
-import { freeOf } from '@/components/products/home-card';
 import { ProductCard } from '@/components/products/product-card';
 import { keys } from '@/data/keys';
 import type { ProductDTO } from '@/data/products';
@@ -51,7 +50,7 @@ jest.mock('@/lib/message', () => ({
 jest.mock('@/lib/haptics', () => ({ haptics: { select: () => {}, check: () => {}, refuse: () => {}, done: () => {}, tap: () => {} } }));
 jest.mock('@/hooks/use-styles', () => {
   const colors = () => new Proxy({}, { get: () => ({}) });
-  return { createStyles: () => () => ({}), useColors: () => ({}), useAisleColors: () => ({}), useAislePalettes: colors, useMealColors: colors };
+  return { createStyles: () => () => ({}), useColors: () => ({}), useCard: () => ({}), useAisleColors: () => ({}), useAislePalettes: colors, useMealColors: colors };
 });
 jest.mock('@/components/ui/swipe', () => ({ Swipe: 'Swipe', swipeActionsOf: () => ({}), closeSwiped: () => {} }));
 jest.mock('@/components/ui/line-row', () => ({ LineRow: 'LineRow' }));
@@ -82,7 +81,7 @@ jest.mock('@/components/native/error-line', () => ({ ErrorLine: 'ErrorLine' }));
 
 const flour: ProductDTO = {
   id: 1, name: 'Mąka', names: ['Mąka', 'Flour'], aisle: 'do-pieczenia', unit: 'g', pack_size: 1000, ask_pack: true,
-  always_have: false, keep_days: null, shelf_days: null, remind: false, conversions: [], catalog_id: null, picks_count: 0,
+  always_have: false, shows_at_home: true, keep_days: null, shelf_days: null, remind: false, conversions: [], catalog_id: null, picks_count: 0,
   last_bought_at: null,
 };
 const butter: ProductDTO = { ...flour, id: 2, name: 'Masło', names: ['Masło'] };
@@ -149,8 +148,8 @@ const goTo = (screens: object) => act(() => {
 });
 const milk = { ...butter, id: 3, name: 'Mleko', names: ['Mleko', 'Mleko UHT'], aisle: 'nabial-i-jajka', unit: 'ml' as const };
 const atHome = (product: ProductDTO, more: object = {}) => ({
-  product: { id: product.id, name: product.name, aisle: product.aisle, unit: product.unit, remind: false, pack_size: product.pack_size },
-  fresh: 600, frozen: 0, needed: 0, loose: {}, free: 600, since: '2026-12-01', expires_on: null, last_bought_on: '2026-12-01', meals: [], ...more,
+  product: { id: product.id, name: product.name, aisle: product.aisle, unit: product.unit, remind: false, shows_at_home: true, pack_size: product.pack_size },
+  fresh: 600, frozen: 0, since: '2026-12-01', expires_on: null, last_bought_on: '2026-12-01', meals: [], ...more,
 });
 const onList = {
   id: 'r1', product: { id: 1, name: 'Mąka', aisle: 'do-pieczenia', unit: 'g', pack_size: 1000 }, amount: null, packs: 3, pack_size: 1000, unit: 'g',
@@ -205,7 +204,8 @@ describe('the card at home', () => {
   it('is in the freezer at once, also without a connection', async () => {
     await openCard({ from: 'home', productId: 1 });
     onlineManager.setOnline(false);
-    await act(async () => option('Zamroź').onPress());
+    act(() => option('Zamroź').onPress());
+    await act(async () => all('BigButton').find(({ text }) => text === 'Zamroź')!.onPress());
     await settle(0);
     expect([stepper().amount.count, option('Wyjmij z zamrażarki')]).toEqual([600, expect.anything()]);
     onlineManager.setOnline(true);
@@ -214,12 +214,23 @@ describe('the card at home', () => {
     expect(sent()).toEqual([{ kind: 'move', frozen: true, request_id: expect.any(String), at: expect.any(String) }]);
   });
 
+  it('asks how much goes to the freezer, with all of it chosen', async () => {
+    await openCard({ from: 'home', productId: 1 });
+    act(() => option('Zamroź').onPress());
+    expect(stepper().amount).toEqual({ count: 600, unit: 'g' });
+    act(() => stepper().onChange({ count: 200, unit: 'g' }));
+    await act(async () => all('BigButton').find(({ text }) => text === 'Zamroź')!.onPress());
+    await settle();
+    expect(sent()).toEqual([expect.objectContaining({ kind: 'move', frozen: true, amount: 200 })]);
+  });
+
   it('freezes what was corrected a moment ago, one after the other', async () => {
     server['/home'] = [atHome(flour, { frozen: 200 })];
     await openCard({ from: 'home', productId: 1 });
     onlineManager.setOnline(false);
     act(() => stepper().onChange({ count: 550, unit: 'g' }));
-    await act(async () => option('Zamroź').onPress());
+    act(() => option('Zamroź').onPress());
+    await act(async () => all('BigButton').find(({ text }) => text === 'Zamroź')!.onPress());
     await settle(0);
     expect(stepper().amount.count).toBe(750);
     onlineManager.setOnline(true);
@@ -282,7 +293,8 @@ describe('the card at home', () => {
     act(() => option('Nie ma').onPress());
     expect(dismiss).toHaveBeenCalledTimes(1);
     act(() => option('Nie ma').onPress());
-    await act(async () => option('Zamroź').onPress());
+    act(() => option('Zamroź').onPress());
+    await act(async () => all('BigButton').find(({ text }) => text === 'Zamroź')!.onPress());
     expect(dismiss).toHaveBeenCalledTimes(3);
   });
 
@@ -295,20 +307,9 @@ describe('the card at home', () => {
   it('keeps the rest when what is at home could not be loaded', async () => {
     server['/home'] = new Error('No connection');
     await openCard({ from: 'home', productId: 1 });
-    expect(failing()).toEqual(['Nie udało się sprawdzić, ile tego macie']);
+    expect(failing()).toEqual(['Nie udało się sprawdzić, ile tego jest']);
     expect(words()).toContain('Mąka');
   });
-});
-
-it.each([
-  ['the fresh one after what the dishes take', { fresh: 600, frozen: 0, needed: 200 }, false, 400],
-  ['the frozen one after what the fresh one could not cover', { fresh: 100, frozen: 500, needed: 200 }, true, 400],
-  ['nothing when the dishes take it all', { fresh: 100, frozen: 0, needed: 200 }, false, 0],
-  ['no number when no dish waits', { fresh: 600, frozen: 0, needed: 0 }, false, undefined],
-  ['no number when the need cannot be counted', { fresh: 600, frozen: 0, needed: 200, loose: { pęczek: 1 } }, false, undefined],
-] as const)('has %s free', (_, more, isFrozen, free) => {
-  const item = atHome(flour, more);
-  expect(freeOf(item, item, isFrozen)).toBe(free);
 });
 
 describe('the card on the List', () => {
@@ -328,23 +329,26 @@ describe('the card on the List', () => {
     expect(all('TopButton')).toEqual([]);
   });
 
-  it('opens for a name alone, without any amount', async () => {
-    server['/list_items'] = [{ ...onList, product: { ...onList.product, pack_size: null }, packs: null, pack_size: null }];
+  it.each([
+    ['a name alone', {}, { count: 1, unit: 'op.' }, { packs: 2 }],
+    ['what the dishes need', { needed_amount: 240 }, { count: 240, unit: 'g' }, { amount: 2, unit: 'g' }],
+  ])('says the number of the List for %s and saves it only once it is changed', async (_, quantity, amount, sent) => {
+    server['/list_items'] = [{ ...onList, product: { ...onList.product, pack_size: null }, packs: null, pack_size: null, ...quantity }];
     await openCard({ from: 'list', rowId: 'r1' });
-    expect(option('Opakowanie')).toBeDefined();
-    expect(stepper()).toBeUndefined();
+    expect([stepper().amount, option('Opakowanie').value]).toEqual([amount, 'Podaj wielkość']);
+    await settle();
+    expect(api.patch).not.toHaveBeenCalled();
+
+    act(() => stepper().onChange({ ...amount, count: 2 }));
+    await settle();
+    expect(api.patch).toHaveBeenCalledWith('/list_items/r1', { ...sent, at: expect.any(String) });
   });
 
-  it.each([
-    ['1 kg', { amount: 1000, packs: null, pack_size: null }, true],
-    ['1 l', { amount: 1000, packs: null, pack_size: null, unit: 'ml' }, true],
-    ['two packages', { packs: 2 }, true],
-    ['one package', { packs: 1 }, false],
-    ['one piece', { amount: 1, packs: null, pack_size: null, unit: 'szt.' }, false],
-  ])('knows whether a part of %s can be bought', async (_, quantity, isOffered) => {
-    server['/list_items'] = [{ ...onList, ...quantity }];
+  it('asks for the amount of what the dishes need only in a measure of the kitchen', async () => {
+    server['/list_items'] = [{ ...onList, product: { ...onList.product, pack_size: null }, packs: null, pack_size: null, loose: { pęczek: 1 } }];
     await openCard({ from: 'list', rowId: 'r1' });
-    expect(!!option('Kup część')).toBe(isOffered);
+    expect(stepper()).toBeUndefined();
+    expect(words()).toContain('Podaj ilość');
   });
 
   it.each([
@@ -399,7 +403,7 @@ describe('the card on the List', () => {
 });
 
 describe('the home', () => {
-  const shown = () => all('LineRow').map(({ label }) => (label as string).replaceAll('\u00a0', ' '));
+  const shown = () => all('Swipe').map(({ children }) => (children.props.accessibilityLabel as string).replaceAll('\u00a0', ' '));
 
   it('has the aisles of the shop and the freezer, with what cannot be counted too', async () => {
     server['/home'] = [atHome(milk, { fresh: 1500 }), atHome(flour, { frozen: 200 }), atHome(butter, { fresh: null })];
@@ -448,7 +452,7 @@ describe('the home', () => {
   it('is not called empty before it is known', async () => {
     delete server['/home'];
     await open(<HomeScreen />);
-    expect([failing(), all('Empty')]).toEqual([['Nie udało się wczytać tego, co macie w domu'], []]);
+    expect([failing(), all('Empty')]).toEqual([['Nie udało się wczytać tego, co jest w domu'], []]);
   });
 });
 
@@ -458,7 +462,7 @@ describe('a product that is gone', () => {
   it('leads to the one it was merged into and does not offer to bring it back', async () => {
     server['/products/1'] = butter;
     await open(<SettingsScreen />);
-    expect([all('Empty')[0].text, all('BigButton')[0].text]).toEqual(['Połączone z: Masło', 'Pokaż produkt']);
+    expect([all('Empty')[0].text, all('BigButton')[0].text]).toEqual(['Połączono z: Masło', 'Pokaż produkt']);
     act(() => all('BigButton')[0].onPress());
     expect(mockRouter.replace).toHaveBeenCalledWith('/product/2/settings');
   });
@@ -506,23 +510,31 @@ describe('settings', () => {
     await chooseUnit('ml');
     await settle();
     expect(units().chosen).toBe('g');
-    expect(mockShowMessage.mock.calls[0][0].text).toMatch(/^Nie zapisano zmiany „Jednostka”\. /);
+    expect(mockShowMessage.mock.calls[0][0].text).toMatch(/^Nie zapisano: Jednostka\. /);
   });
 
   it('shows two quick changes together', async () => {
     jest.mocked(api.patch).mockReturnValue(new Promise(() => {}));
     await open(<SettingsScreen />);
-    await act(async () => row('Przypomnij').onPress());
+    await act(async () => row('Przypomnij o zakupie').onPress());
     await act(async () => row('Zawsze jest').onPress());
     await settle(0);
-    expect([row('Przypomnij').isOn, row('Zawsze jest').isOn]).toEqual([true, true]);
+    expect([row('Przypomnij o zakupie').isOn, row('Zawsze jest').isOn]).toEqual([true, true]);
+  });
+
+  it('lets what is not food be shown at home', async () => {
+    server['/products'] = [{ ...flour, shows_at_home: false }, butter];
+    await open(<SettingsScreen />);
+    expect(row('Pokazuj w domu').isOn).toBe(false);
+    await act(async () => row('Pokazuj w domu').onPress());
+    expect(api.patch).toHaveBeenCalledWith('/products/1', { shows_at_home: true });
   });
 
   it('has every recipe with the product, not only the planned ones', async () => {
     server['/recipes'] = ['Naleśniki', 'Placki', 'Gofry', 'Ciasto', 'Bułki'].map((name, index) => recipe(index + 1, name, 1)).concat(recipe(6, 'Tosty', 2));
     await open(<SettingsScreen />);
     expect([row('Naleśniki'), row('Ciasto'), row('Tosty')].map(Boolean)).toEqual([true, false, false]);
-    act(() => all('LineRow').find(({ label }) => label.startsWith('Wszystkie'))!.onPress());
+    act(() => all('LineRow').find(({ label }) => label.startsWith('Pokaż wszystkie'))!.onPress());
     expect([row('Ciasto'), row('Tosty')].map(Boolean)).toEqual([true, false]);
     act(() => row('Placki').onPress());
     expect(mockRouter.push).toHaveBeenCalledWith('/recipe/2');
@@ -651,7 +663,7 @@ describe('merging', () => {
     await act(async () => answer(flour));
     await settle();
     expect(mockRouter.back).not.toHaveBeenCalled();
-    expect(mockShowMessage.mock.calls[0][0].text).toBe('Połączone z: Masło');
+    expect(mockShowMessage.mock.calls[0][0].text).toBe('Połączono z: Masło');
   });
 
   it('shows the settings of the one that stays', async () => {
@@ -662,6 +674,6 @@ describe('merging', () => {
     await settle();
     expect(mockRouter.back).toHaveBeenCalledTimes(1);
     expect(mockRouter.replace).toHaveBeenCalledWith('/product/2/settings');
-    expect(mockShowMessage.mock.calls[0][0]).toMatchObject({ text: 'Połączone z: Mąka', path: '/product/2/settings' });
+    expect(mockShowMessage.mock.calls[0][0]).toMatchObject({ text: 'Połączono z: Mąka', path: '/product/2/settings' });
   });
 });

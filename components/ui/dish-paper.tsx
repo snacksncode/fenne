@@ -16,14 +16,14 @@ import { linkTo, type Path } from '@/lib/navigation';
 /** `none` is for a recipe without a time of the day. */
 export type DishTime = MealCategory | 'none';
 
-type WholeProps = Omit<PressableProps, 'style' | 'children'> & { color: string; isSmall?: boolean; beside?: ReactNode; children: ReactNode };
+type WholeProps = Omit<PressableProps, 'style' | 'children'> & { color: string; isSmall?: boolean; radius?: number; beside?: ReactNode; children: ReactNode };
 
 /** What lies beside the button gives way under the finger with it, and goes with it into the recipe and back. The touch comes from the `Link` around it. */
-export function Whole({ color, isSmall, beside, children, ...touch }: WholeProps) {
+export function Whole({ color, isSmall, radius = CARD_RADIUS, beside, children, ...touch }: WholeProps) {
   const [isPressed, setIsPressed] = useState(false);
   const isStill = useReducedMotion();
   return (
-    <View style={[s.round, isSmall && s.fills]}>
+    <View style={[s.round, { borderRadius: radius }, isSmall && s.fills]}>
       <Animated.View style={[press, isSmall && s.fills, { transform: [{ scale: isPressed && !isStill ? PRESSED_SCALE : 1 }] }]}>
         <Pressable
           role="button"
@@ -32,7 +32,7 @@ export function Whole({ color, isSmall, beside, children, ...touch }: WholeProps
           {...touch}
           onPressIn={() => setIsPressed(true)}
           onPressOut={() => setIsPressed(false)}
-          style={[s.card, isSmall && s.small, { backgroundColor: color }, isPressed && isStill && { opacity: 0.7 }]}
+          style={[s.card, isSmall && s.small, { borderRadius: radius, backgroundColor: color }, isPressed && isStill && { opacity: 0.7 }]}
         >
           {children}
         </Pressable>
@@ -72,7 +72,7 @@ export function DishPaper({ time, recipe, isSmall, to, onOpen, top, words, besid
   const ofTime = time === 'none' ? { card: c.card, outline: c.cardOutline } : meals[time];
   const paper = (
     <Whole color={tile ?? ofTime.card} isSmall={isSmall} beside={beside?.(hasPhoto)} {...touch}>
-      {recipe && hasPhoto ? <RecipePhoto recipe={recipe} size="full" onLost={onLost} style={StyleSheet.absoluteFill} /> : tile ? <SignPattern signs={signs} /> : time !== 'none' && <Pattern category={time} />}
+      {recipe && hasPhoto ? <RecipePhoto recipe={recipe} size={isSmall ? 'card' : 'full'} onLost={onLost} style={StyleSheet.absoluteFill} /> : tile ? <SignPattern isWide={!isSmall} signs={signs} /> : time !== 'none' && <Pattern category={time} />}
       <View>
         {hasPhoto ? <View style={[s.shade, { top: -PHOTO_SHADE }]} /> : tile && <View style={[s.shade, { top: -PATTERN_SHADE, experimental_backgroundImage: patternShade(tile) }]} />}
         {words(hasPhoto)}
@@ -87,9 +87,9 @@ export function DishPaper({ time, recipe, isSmall, to, onOpen, top, words, besid
 
 const s = StyleSheet.create({
   // The corners while it grows into the recipe.
-  round: { borderRadius: CARD_RADIUS, borderCurve: 'continuous', overflow: 'hidden' },
+  round: { borderCurve: 'continuous', overflow: 'hidden' },
   // From the bottom, where the words are.
-  card: { flexDirection: 'column-reverse', borderRadius: CARD_RADIUS, borderCurve: 'continuous', overflow: 'hidden', gap: 32, paddingTop: 16, paddingBottom: 14, paddingHorizontal: 16 },
+  card: { flexDirection: 'column-reverse', borderCurve: 'continuous', overflow: 'hidden', gap: 32, paddingTop: 16, paddingBottom: 14, paddingHorizontal: 16 },
   small: { flex: 1, gap: 0, paddingTop: 0 },
   fills: { flex: 1 },
   // To the edges of the card, over its paddings.

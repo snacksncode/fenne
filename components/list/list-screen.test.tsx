@@ -20,7 +20,6 @@ jest.mock('@/i18n/error-messages', () => ({ errorMessage: () => 'why' }));
 jest.mock('@/components/account/email-question', () => ({ EmailQuestion: 'EmailQuestion', useAsksForEmail: () => false }));
 jest.mock('@/components/account/notification-question', () => ({ NotificationQuestion: 'NotificationQuestion' }));
 jest.mock('@/components/list/aisle-card', () => ({ AisleCard: 'AisleCard', CARD_HEAD: 58, LEAVING: 380 }));
-jest.mock('@/components/list/list-skeleton', () => ({ ListSkeleton: 'ListSkeleton' }));
 jest.mock('@/components/list/pack-question', () => ({ PackQuestion: 'PackQuestion' }));
 jest.mock('@/components/list/waiting-sign', () => ({ WaitingSign: 'WaitingSign' }));
 jest.mock('@/components/native/empty-tile', () => ({ DoneTile: 'DoneTile' }));
@@ -41,6 +40,7 @@ jest.mock('@/data/list', () => ({
   useList: () => ({ data: mockRows }), useListSeen: () => {}, useLastChecked: () => mockLast, useClearBought: () => mockClear,
 }));
 jest.mock('@/data/products', () => ({ useCatalog: () => ({}) }));
+jest.mock('@/data/shopping', () => ({ usePrepareShopping: () => {} }));
 jest.mock('@/hooks/use-aisles', () => ({ useAreAislesKnown: () => true, useAisles: () => [{ id: 'mieso', name: 'Mięso' }, { id: 'inne', name: 'Inne' }] }));
 jest.mock('@/hooks/use-delayed', () => ({ useDelayed: () => false }));
 jest.mock('@/hooks/use-guide', () => ({ useGuide: () => null }));
@@ -85,12 +85,12 @@ it('never shows an empty List before it is fetched', () => {
   expect(all('DockButton')).toMatchObject([{ isMain: false }]);
 });
 
-it('offers to clear once everything but the things for later is bought', () => {
-  const later = row(2, { product: { id: 2, aisle: 'mieso' }, meals: [{ name: 'Gulasz', date: '2026-12-09' }] });
-  open([row(1), later]);
+it('offers to clear as soon as something is bought', () => {
+  const other = row(2, { product: { id: 2, aisle: 'mieso' } });
+  open([row(1), other]);
   expect(all('BigButton')).toHaveLength(0);
   act(() => app.unmount());
-  open([row(1, bought), later]);
+  open([row(1, bought), other]);
   expect(all('DoneTile')).toHaveLength(0);
   act(() => all('BigButton')[0]!.onPress());
   expect(mockClear).toHaveBeenCalledTimes(1);

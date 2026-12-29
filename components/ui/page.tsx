@@ -14,6 +14,7 @@ import { KeyboardScroll, type ScrollRef } from '@/components/ui/keyboard-scroll'
 import { go } from '@/lib/navigation';
 import type { TabId } from '@/lib/tab-signals';
 import { PortalHost } from '@/components/ui/portal';
+import { TAB_ICONS } from '@/components/ui/tab-icons';
 import { usePull } from '@/components/ui/pull';
 import { Timers, useTimersHeight } from '@/components/ui/timers';
 import { TopBand, TopStop } from '@/components/ui/veil';
@@ -36,11 +37,13 @@ export function usePageScroll(from = 0) {
   return { scrolled, onScroll };
 }
 
-type HeaderProps = { title: string; /** The small one, when the large one alone does not say what the page is about. */ smallTitle?: string; /** Of a large title that is on the page itself, in a few lines. The small one comes when all of it is gone. */ largeHeight?: number; scrolled: SharedValue<number>; /** Before the title. */ left?: ReactNode; /** After the title. */ right?: ReactNode; /** Under the title in the same bar, from edge to edge: something to choose from, and its height. */ below?: { height: number; content: ReactNode }; /** A smaller title also without `left`, and one that hardly grows, next to a wide `right`. */ isCompact?: boolean };
+type HeaderProps = { title: string; /** Before the large title, for one of the four tabs. The small one goes without it. */ tab?: TabId; /** The small one, when the large one alone does not say what the page is about. */ smallTitle?: string; /** Of a large title that is on the page itself, in a few lines. The small one comes when all of it is gone. */ largeHeight?: number; scrolled: SharedValue<number>; /** Before the title. */ left?: ReactNode; /** After the title. */ right?: ReactNode; /** Under the title in the same bar, from edge to edge: something to choose from, and its height. */ below?: { height: number; content: ReactNode }; /** A smaller title also without `left`, and one that hardly grows, next to a wide `right`. */ isCompact?: boolean };
 
 /** The only header: a title, smaller next to a button on its left, that goes up with the content, then a small one in the middle of the `TopBand`. Put it after the list. */
-export function PageHeader({ title, smallTitle = title, largeHeight = 0, scrolled, left, right, below, isCompact }: HeaderProps) {
+export function PageHeader({ title, tab, smallTitle = title, largeHeight = 0, scrolled, left, right, below, isCompact }: HeaderProps) {
   const { top } = useSafeAreaInsets();
+  const c = useColors();
+  const Icon = tab && TAB_ICONS[tab];
   const height = top + 4 + HEADER + (below?.height ?? 0);
   /** A date or two buttons there are wider than one round button, and the small title stays clear of them. */
   const [rightWidth, setRightWidth] = useState(0);
@@ -61,8 +64,9 @@ export function PageHeader({ title, smallTitle = title, largeHeight = 0, scrolle
       <TopStop height={height} scrolled={scrolled} />
       <View pointerEvents="box-none" style={{ minHeight: HEADER, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         {left}
-        <Animated.View pointerEvents="none" style={[{ flex: 1 }, large]}>
-          <Text accessibilityRole="header" variant={left || isCompact ? 'title2' : 'title'} maxFontSizeMultiplier={isCompact ? 1.15 : undefined} numberOfLines={1}>{title}</Text>
+        <Animated.View pointerEvents="none" style={[{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 }, large]}>
+          {Icon && <Icon size={28} color={c.active} strokeWidth={2.3} />}
+          <Text accessibilityRole="header" variant={left || isCompact ? 'title2' : 'title'} maxFontSizeMultiplier={isCompact ? 1.15 : undefined} numberOfLines={1} style={{ flexShrink: 1 }}>{title}</Text>
         </Animated.View>
         <View onLayout={(event) => setRightWidth(event.nativeEvent.layout.width)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>{right}</View>
         <Animated.View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[{ position: 'absolute', left: isCompact ? 56 : beside, right: beside, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }, small]}>
@@ -123,7 +127,7 @@ export function Page({ title, smallTitle, tab, hasDock, scrollRef, contentStyle,
       >
         {children}
       </KeyboardScroll>
-      <PageHeader title={title} smallTitle={smallTitle} scrolled={scrolled} left={isTab ? undefined : <BackButton />} right={isTab && <ProfileButton />} />
+      <PageHeader tab={tab} title={title} smallTitle={smallTitle} scrolled={scrolled} left={isTab ? undefined : <BackButton />} right={isTab && <ProfileButton />} />
       {floating}
       {/* The tabs have their own, above their bar. */}
       {!isTab && <Timers bottom={bottom} />}

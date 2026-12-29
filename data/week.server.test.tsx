@@ -119,7 +119,7 @@ async function run<T>(task: () => T) {
   return result;
 }
 const createProduct = async (name: string) => {
-  const created = await screen.adding.create(name);
+  const created = await screen.adding.create({ name, aisle: 'inne' });
   screen.adding.refresh(true);
   return created;
 };
@@ -137,14 +137,14 @@ const LIST: Keys<Omit<list.ListItemDTO, 'joined_ids'>> = {
   needed_amount: true, loose: true, added_at: true, checked_at: true, added_by: true, ask_pack: true, needed: true, at_home: true, meals: true,
 };
 const HOME: Keys<home.HomeItemDTO> = {
-  product: true, fresh: true, frozen: true, needed: true, loose: true, since: true, expires_on: true, last_bought_on: true, meals: true,
+  product: true, fresh: true, frozen: true, since: true, expires_on: true, last_bought_on: true, meals: true,
 };
 const MOVEMENT: Keys<home.MovementDTO> = {
   id: true, request_id: true, kind: true, amount: true, unit: true, occurred_at: true, since: true, by_hand: true, frozen: true,
   undone: true, label: true, user: true, meal: true,
 };
 const PRODUCT: Keys<products.ProductDTO> = {
-  id: true, name: true, names: true, aisle: true, unit: true, pack_size: true, ask_pack: true, always_have: true, keep_days: true,
+  id: true, name: true, names: true, aisle: true, unit: true, pack_size: true, ask_pack: true, always_have: true, shows_at_home: true, keep_days: true,
   shelf_days: true, remind: true, conversions: true, catalog_id: true, picks_count: true, last_bought_at: true,
 };
 const RECIPE: Keys<recipes.RecipeDTO> = {
@@ -256,7 +256,7 @@ onServer('a week with the server', () => {
     }
 
     await offline(() => screen.add(option('mleko')), () => screen.add(option('masło'), { packs: 3 }), () => screen.add(option('jajka'), { amount: 4, unit: 'szt.' }));
-    await offline(() => screen.check(rowOf('masło').id, { packs: 2 }), () => screen.setQuantity(rowOf('mąka').id, { amount: 1.5, unit: 'kg' }));
+    await offline(() => screen.check(rowOf('masło').id), () => screen.setQuantity(rowOf('mąka').id, { amount: 1.5, unit: 'kg' }));
     await offline(() => screen.uncheck(screen.list!.find(({ product, checked_at }) => checked_at && product.id === productId('masło'))!.id));
     expect(rowOf('masło').packs).toBe(3);
     await offline(() => screen.setQuantity(rowOf('mąka').id, { packs: null }), () => screen.check(rowOf('mąka').id));
@@ -268,8 +268,8 @@ onServer('a week with the server', () => {
     const milk = rowOf('mleko');
     await offline(() => screen.remove(milk.id), () => screen.add(option('mleko')));
     const eggs = rowOf('jajka');
-    await offline(() => screen.check(eggs.id, { amount: 5 }), () => screen.stopAsking(rowOf('liście z działki').id));
-    await offline(() => screen.check(rowOf('liście z działki').id), () => screen.check(rowOf('jajka').id), () => screen.check(rowOf('mleko').id));
+    await offline(() => screen.check(eggs.id), () => screen.stopAsking(rowOf('liście z działki').id));
+    await offline(() => screen.check(rowOf('liście z działki').id), () => screen.check(rowOf('mleko').id));
 
     // Somebody else adds the same product while this phone is offline.
     await run(() => createProduct('kawa'));

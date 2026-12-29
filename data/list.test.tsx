@@ -180,26 +180,6 @@ it('clears what was bought at once, and on the server only after the ticks that 
   expect(screen.failed).toBeNull();
 });
 
-it('sends a part with the id of the rest, the pack and what was removed', async () => {
-  jest.mocked(api.get).mockResolvedValue([{ ...row, packs: 3 }]);
-  await run(() => queryClient.invalidateQueries());
-  await run(() => onlineManager.setOnline(false));
-  await run(() => screen.check('shared', { packs: 2 }));
-  const rest = screen.rows[1];
-  await run(() => screen.answerPack('shared', 500));
-  await run(() => screen.remove(rest.id));
-  expect(screen.rows).toMatchObject([{ id: 'shared', packs: 2 }]);
-
-  jest.mocked(api.put).mockResolvedValue({ ...row, packs: 2 });
-  await run(() => onlineManager.setOnline(true));
-  await settle(1000);
-  expect(calls('put')).toEqual([
-    ['/list_items/shared/check', { checked: true, at: expect.any(String), packs: 2, rest_id: rest.id }],
-    ['/list_items/shared/pack', { pack_size: 500 }],
-  ]);
-  expect(calls('delete')).toEqual([[`/list_items/${rest.id}`]]);
-});
-
 it('ticks only the row, so that what the other person changed in it stays', async () => {
   await run(() => onlineManager.setOnline(false));
   await run(() => screen.check('shared'));

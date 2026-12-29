@@ -26,8 +26,10 @@ export class RepeatedCrashError extends ApiError {
   }
 }
 
+/** After an update the same request goes through. */
+const UPDATE_REQUIRED = 426;
 /** Sending the same request again would not help. Everything else, such as a lost connection or a 5xx, may pass. */
 export const isFinalError = (error: unknown) =>
   error instanceof SessionChangedError ||
   error instanceof RepeatedCrashError ||
-  (error instanceof ApiError && error.status < 500 && error.status !== 408 && error.status !== 429);
+  (error instanceof ApiError && error.status < 500 && ![408, 429, UPDATE_REQUIRED].includes(error.status));

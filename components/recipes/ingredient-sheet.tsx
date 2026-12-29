@@ -1,5 +1,5 @@
 import { ChevronLeft, Package, Trash2 } from 'lucide-react-native';
-import { useState } from 'react';
+import { useDeferredValue, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { MOST } from '@/components/native/text';
@@ -139,7 +139,9 @@ function ProductSearch({ onBack, onPick }: { onBack: () => void; onPick: (option
   // To the ingredient, and not out of the whole sheet.
   useBackButton(true, onBack);
   const [query, setQuery] = useState('');
-  const { options, foundBy, typed, isNew } = useProductSearch(query);
+  // The field never waits for the rows.
+  const word = useDeferredValue(query);
+  const { options, foundBy, typed, isNew } = useProductSearch(word);
   return (
     // As high as with many results, so that the sheet does not jump under the keyboard.
     <View style={[s.sheet, { minHeight: height * 0.75 }]}>
@@ -162,9 +164,9 @@ function ProductSearch({ onBack, onPick }: { onBack: () => void; onPick: (option
       </View>
       <View>
         {options.slice(0, MOST_FOUND).map((option) => (
-          <FoundProduct key={option.id ?? option.name} option={option} query={query} foundBy={foundBy.get(option)} onPress={() => onPick(option)} />
+          <FoundProduct key={option.id ?? option.name} option={option} query={word} foundBy={foundBy.get(option)} onPress={() => onPick(option)} />
         ))}
-        {isNew && typed && <FoundProduct isNew option={typed} query={query} onPress={() => onPick(typed)} />}
+        {isNew && typed && <FoundProduct isNew option={typed} query={word} onPress={() => onPick(typed)} />}
       </View>
     </View>
   );

@@ -10,7 +10,7 @@ import { Text } from '@/components/native/text';
 import { OnKeyboard } from '@/components/ui/on-keyboard';
 import { Swap } from '@/components/ui/swap';
 import { BAR_GAP as GAP, BAR_HEIGHT as FIELD, FLOAT, inField, TAB_BAR_HEIGHT as BAR, type } from '@/constants/design';
-import { appear, comes, goes, vanish } from '@/constants/motion';
+import { appear, vanish } from '@/constants/motion';
 import { useBottomInset } from '@/hooks/use-bottom-inset';
 import { useColors } from '@/hooks/use-styles';
 import { caret } from '@/lib/caret';
@@ -49,9 +49,9 @@ export function Dock({ hasTabs, isDimmed, children }: { hasTabs?: boolean; /** W
   );
 }
 
-type FieldProps = { ref?: Ref<TextInputInstance>; placeholder: string; value: string; onChange: (value: string) => void; onSubmit?: () => void; isFocused?: boolean; Icon?: LucideIcon; children?: ReactNode };
+type FieldProps = { ref?: Ref<TextInputInstance>; placeholder: string; value: string; onChange: (value: string) => void; onSubmit?: () => void; isFocused?: boolean; onFocusChange?: (isFocused: boolean) => void; Icon?: LucideIcon; children?: ReactNode };
 /** A real field on glass. `children` stand before the button that clears it. */
-export function GlassField({ ref, placeholder, value, onChange, onSubmit, isFocused, Icon = Search, children }: FieldProps) {
+export function GlassField({ ref, placeholder, value, onChange, onSubmit, isFocused, onFocusChange, Icon = Search, children }: FieldProps) {
   const { t } = useTranslation();
   const c = useColors();
   return (
@@ -64,7 +64,9 @@ export function GlassField({ ref, placeholder, value, onChange, onSubmit, isFocu
         autoFocus={isFocused}
         autoCorrect={false}
         maxFontSizeMultiplier={1.6}
+        onBlur={() => onFocusChange?.(false)}
         onChangeText={onChange}
+        onFocus={() => onFocusChange?.(true)}
         onSubmitEditing={onSubmit}
         placeholder={placeholder}
         placeholderTextColor={c.onSurfaceMuted}
@@ -76,7 +78,7 @@ export function GlassField({ ref, placeholder, value, onChange, onSubmit, isFocu
       />
       {children}
       {value !== '' && (
-        <MovingView entering={comes} exiting={goes}>
+        <MovingView entering={appear} exiting={vanish}>
           <Pressable accessibilityRole="button" accessibilityLabel={t('clear')} onPress={() => onChange('')} style={s.clear}>
             <CircleX size={20} color={c.onSurfaceMuted} strokeWidth={2} />
           </Pressable>

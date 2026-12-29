@@ -3,7 +3,7 @@ import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import CookScreen from '@/app/(app)/cook/[id]';
 
 const mockRouter = { back: jest.fn(), push: jest.fn(), replace: jest.fn() };
-const mockCooking = { isReady: true, timers: [], start: jest.fn(() => true) };
+const mockCooking = { timers: [], start: jest.fn(() => true) };
 let mockRecipes: { data?: object[]; isFetching: boolean };
 jest.mock('expo-keep-awake', () => ({ useKeepAwake: () => {} }));
 jest.mock('expo-web-browser', () => ({ openBrowserAsync: jest.fn() }));

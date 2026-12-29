@@ -1,9 +1,7 @@
-import { enough, useAmountWords } from '@/components/products/amounts';
-import { SPICES } from '@/constants/aisles';
+import { useAmountWords } from '@/components/products/amounts';
 import type { ListUnit, Quantity } from '@/data/list';
 import type { ProductOption } from '@/data/products';
-import { PACK, tidy } from '@/lib/amount';
-import { type Listed, rowAmount } from '@/lib/row-amount';
+import { type Listed, shelfAmount } from '@/lib/row-amount';
 
 const SHOP_UNITS: ListUnit[] = ['g', 'kg', 'ml', 'l'];
 /** What is taken from the shelf one by one. Spoons and cloves say nothing about how much to buy. */
@@ -27,15 +25,10 @@ export const PACK_SIZES: Record<ProductOption['unit'], number[]> = {
   'szt.': [6, 10],
 };
 
-/** On the pill of a row: "2 × 500 g", "10 szt.", "240 g", "1 pęczek". A name alone is one to take from the shelf. Of spices, also those counted in pieces, that is a package. */
+/** On the pill of a row: "2 × 500 g", "10 szt.", "240 g", "1 pęczek". */
 export function rowQuantity(row: Listed, { write }: Pick<ReturnType<typeof useAmountWords>, 'write'>) {
-  const amount = rowAmount(row);
-  if (amount) return write(amount);
-  // Nobody knows its pack, but the meals say how much of it they need.
-  const needed = enough(row.needed_amount ?? 0);
-  if (needed > 0) return write(tidy({ count: needed, unit: row.unit }));
-  const loose = Object.entries(row.loose).map(([unit, count]) => write({ count, unit })).join(', ');
-  return loose || write({ count: 1, unit: row.product.unit === 'szt.' && row.product.aisle !== SPICES ? 'szt.' : PACK });
+  const amount = shelfAmount(row);
+  return amount ? write(amount) : Object.entries(row.loose).map(([unit, count]) => write({ count, unit })).join(', ');
 }
 
 export function useRowQuantity() {

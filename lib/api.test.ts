@@ -6,6 +6,7 @@ import pl from '@/i18n/pl';
 import { errorMessage, errorNumber } from '@/i18n/error-messages';
 import '@/i18n';
 import { api, PHONE_ID, request } from './api';
+import { APP_VERSION, getIsOutdated } from './app-version';
 import { ApiError, isFinalError, SessionChangedError } from './errors';
 import { expireSession } from './session';
 
@@ -27,7 +28,7 @@ it('sends JSON with the token and gives the data', async () => {
   respond(answer(200, '{"status":"success","data":{"id":1}}'));
   expect(await api.patch('/me', { name: 'Ola' })).toEqual({ id: 1 });
   expect(fetch).toHaveBeenCalledWith('http://127.0.0.1:4000/api/me', expect.objectContaining({
-    method: 'PATCH', body: '{"name":"Ola"}', headers: { 'X-Client-Id': PHONE_ID, Authorization: 'Bearer token', 'Content-Type': 'application/json' },
+    method: 'PATCH', body: '{"name":"Ola"}', headers: { 'X-Client-Id': PHONE_ID, 'X-App-Version': APP_VERSION, Authorization: 'Bearer token', 'Content-Type': 'application/json' },
   }));
 });
 
@@ -57,7 +58,7 @@ it('ends a request that nobody waits for any more', async () => {
 it('lets the phone describe an upload', async () => {
   respond(answer(200, '{"status":"success","data":null}'));
   await api.put('/recipes/1/photo', new FormData());
-  expect(jest.mocked(fetch).mock.calls[0][1]?.headers).toEqual({ 'X-Client-Id': PHONE_ID, Authorization: 'Bearer token' });
+  expect(jest.mocked(fetch).mock.calls[0][1]?.headers).toEqual({ 'X-Client-Id': PHONE_ID, 'X-App-Version': APP_VERSION, Authorization: 'Bearer token' });
 });
 
 it('tells refusals from errors that may pass', async () => {
@@ -126,4 +127,19 @@ it('keeps the number of a failed request', async () => {
   respond(failed('ab12cd34-ffff-0000'), failed(null));
   expect(errorNumber(await failure(api.get('/me')))).toBe('ab12cd34');
   expect(errorNumber(await failure(api.get('/me')))).toBe('500');
+});
+
+it('asks to update when the server refuses this version, keeps the session and the waiting changes, and comes back', async () => {
+  jest.mocked(expireSession).mockClear();
+  const refused = '{"status":"error","errors":{"base":["update_required"]}}';
+  respond(answer(426, '<html>Somebody else</html>'), answer(426, refused), answer(200, '<html>Hotel sign-in</html>'), answer(200, '{"status":"success","data":null}'));
+  const ask = async () => {
+    const error = await failure(api.get('/me'));
+    return { isOutdated: getIsOutdated(), isFinal: isFinalError(error) };
+  };
+  expect(await ask()).toEqual({ isOutdated: false, isFinal: false });
+  expect(await ask()).toEqual({ isOutdated: true, isFinal: false });
+  expect((await ask()).isOutdated).toBe(true);
+  expect((await ask()).isOutdated).toBe(false);
+  expect(expireSession).not.toHaveBeenCalled();
 });

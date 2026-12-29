@@ -4,7 +4,7 @@ import { omit, pick } from 'remeda';
 import { keys, refresh, refreshFirst } from '@/data/keys';
 import type { ListUnit } from '@/data/list';
 import type { MealDTO } from '@/data/meals';
-import { createProduct, updateProduct, type BaseUnit, type ProductDTO } from '@/data/products';
+import { createProduct, updateProduct, type BaseUnit, type ProductDTO, type ProductOption } from '@/data/products';
 import { shiftDay, toDay } from '@/date-tools';
 import { api, apiFor } from '@/lib/api';
 import { defineChange, readWithChanges, useChange, useQueryWithChanges } from '@/lib/changes';
@@ -17,15 +17,12 @@ export type HomeItemDTO = {
     aisle: string;
     unit: BaseUnit;
     remind: boolean;
+    shows_at_home: boolean;
     pack_size: number | null;
   };
   /** Amounts are in the product's unit; empty means "some, unknown". */
   fresh: number | null;
   frozen: number | null;
-  /** What planned meals wait for. */
-  needed: number;
-  /** What they need in measures that cannot be converted, e.g. { pęczek: 1 }. */
-  loose: Record<string, number>;
   /** The day from which the time in `expires_on` counts. */
   since: string | null;
   expires_on: string | null;
@@ -77,6 +74,9 @@ export const homeQuery = queryOptions({
 
 /** What is at home, together with changes that wait for a connection. */
 export const useHome = () => useQueryWithChanges(homeQuery);
+/** The same without what is counted only for a reminder, such as toilet paper. */
+export const useShownHome = () => useQueryWithChanges(homeQuery, onlyShown);
+const onlyShown = (items: HomeItemDTO[]) => items.filter(({ product }) => product.shows_at_home);
 
 /** Shows a change until the server has counted it. */
 export function applyStockChange(items: HomeItemDTO[], change: StockChange) {
@@ -103,7 +103,7 @@ export function applyStockChange(items: HomeItemDTO[], change: StockChange) {
 }
 
 const nothingOf = (product: HomeItemDTO['product']): HomeItemDTO => ({
-  product, fresh: 0, frozen: 0, needed: 0, loose: {}, since: null, expires_on: null, last_bought_on: null, meals: [],
+  product, fresh: 0, frozen: 0, since: null, expires_on: null, last_bought_on: null, meals: [],
 });
 
 /** Empty when only the server can convert it. */
@@ -128,7 +128,7 @@ function useStockChange() {
   return (product_id: number, step: StockStep) => {
     const known = readWithChanges<HomeItemDTO[]>(client, keys.home)?.find((item) => item.product.id === product_id)?.product;
     const product = known ?? client.getQueryData<ProductDTO[]>(keys.products)?.find(({ id }) => id === product_id);
-    change({ product_id, product: product && pick(product, ['id', 'name', 'aisle', 'unit', 'remind', 'pack_size']), ...step, ...newAction() });
+    change({ product_id, product: product && pick(product, ['id', 'name', 'aisle', 'unit', 'remind', 'shows_at_home', 'pack_size']), ...step, ...newAction() });
   };
 }
 
@@ -138,10 +138,10 @@ export const useSetStock = () => {
   return (product_id: number, correction: Correction) => change(product_id, { kind: 'set', ...correction });
 };
 
-/** Nothing in the freezer runs out of time, so there is nothing that "Mamy" could start again. */
+/** Nothing in the freezer runs out of time, so there is nothing that "Jest w domu" could start again. */
 export const isOnlyFrozen = (item: HomeItemDTO | undefined) => !!item && item.fresh === 0 && item.frozen !== 0;
 
-/** "Mamy": it is there and its time starts again. For the server it is about the fresh part, which it would make up. */
+/** "Jest w domu": it is there and its time starts again. For the server it is about the fresh part, which it would make up. */
 export const useConfirmStock = () => {
   const client = useQueryClient();
   const change = useStockChange();
@@ -179,7 +179,7 @@ const undoOrRedo = ({ id, undone }: { id: number; undone: boolean }) => api.put<
 export function useStockAdding() {
   const client = useQueryClient();
   return {
-    create: (name: string) => createProduct(client, name),
+    create: (option: Pick<ProductOption, 'name' | 'aisle'>) => createProduct(client, option),
     setUnit: (id: number, unit: BaseUnit) => updateProduct(client, { id, unit }),
     /** Without an amount it is "some". `replaces` is an entry that it takes the place of. Sent again after a lost answer, it stays one entry. */
     add: ({ product_id, ...added }: { product_id: number; replaces?: number } & Partial<Correction>) =>

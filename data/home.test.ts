@@ -1,9 +1,13 @@
 /// <reference types="jest" />
-import { applyStockChange, type HomeItemDTO } from './home';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { createElement } from 'react';
+import { act, create } from 'react-test-renderer';
+import { applyStockChange, type HomeItemDTO, useHome, useShownHome } from './home';
+import { keys } from './keys';
 
-const product = { id: 1, name: 'Mąka', aisle: 'do-pieczenia', unit: 'g', remind: false, pack_size: 1000 } as const;
+const product = { id: 1, name: 'Mąka', aisle: 'do-pieczenia', unit: 'g', remind: false, shows_at_home: true, pack_size: 1000 } as const;
 const item: HomeItemDTO = {
-  product, fresh: 500, frozen: 0, needed: 200, loose: {},
+  product, fresh: 500, frozen: 0,
   since: '2026-11-30', expires_on: '2026-12-14', last_bought_on: '2026-11-30', meals: [],
 };
 const action = { product_id: 1, request_id: 'a', at: '2026-12-04T12:00:00.000Z' };
@@ -56,4 +60,20 @@ it('shows something that was not at home, also twice', () => {
   expect(once).toMatchObject([other, { product, fresh: null, since: '2026-12-04' }]);
   expect(applyStockChange(once, have)).toEqual(once);
   expect(applyStockChange([], { ...have, kind: 'set', amount: 0, unit: 'g' })).toEqual([]);
+});
+
+it('shows food at home and still knows the rest', () => {
+  const client = new QueryClient();
+  const paper = { ...other, product: { ...other.product, shows_at_home: false } };
+  client.setQueryData(keys.home, [item, paper]);
+  const seen: unknown[] = [];
+  const Probe = () => {
+    seen.push(useShownHome().data, useHome().data);
+    return null;
+  };
+  act(() => {
+    create(createElement(QueryClientProvider, { client }, createElement(Probe)));
+  });
+  expect(seen.slice(-2)).toEqual([[item], [item, paper]]);
+  client.clear();
 });

@@ -5,7 +5,7 @@ import { Swap } from '@/components/ui/swap';
 import { GlassTouch } from '@/components/native/glass-touch';
 import { Text } from '@/components/native/text';
 import { BUTTON_HEIGHT, CARD_RADIUS } from '@/constants/design';
-import { appear, comes, goes } from '@/constants/motion';
+import { appear, vanish } from '@/constants/motion';
 import { useColors } from '@/hooks/use-styles';
 
 export type Option = {
@@ -20,6 +20,8 @@ export type Option = {
   value?: string;
   isDestructive?: boolean;
   isChosen?: boolean;
+  /** It is being saved. */
+  isBusy?: boolean;
   onPress?: () => void;
 };
 
@@ -44,14 +46,14 @@ export function OptionRows({ options, isCompact, style }: RowsProps) {
   );
 }
 
-function OptionRow({ name, label, Icon, color, value, isDestructive, isChosen, onPress, isCompact, isFirst, isLast }: Option & { isCompact?: boolean; isFirst: boolean; isLast: boolean }) {
+function OptionRow({ name, label, Icon, color, value, isDestructive, isChosen, isBusy, onPress, isCompact, isFirst, isLast }: Option & { isCompact?: boolean; isFirst: boolean; isLast: boolean }) {
   const c = useColors();
   const front = isDestructive ? c.danger : undefined;
   const shape = [s.apart, isFirst && s.first, isLast && s.last];
   return (
     <GlassTouch
       accessibilityLabel={label ?? (value ? `${name}, ${value}` : name)}
-      accessibilityState={isChosen === undefined ? undefined : { selected: isChosen }}
+      accessibilityState={{ selected: isChosen, busy: isBusy }}
       onPress={onPress}
       tint={c.menu}
       edge={c.cardOutline}
@@ -63,7 +65,8 @@ function OptionRow({ name, label, Icon, color, value, isDestructive, isChosen, o
         <Text variant="headline" numberOfLines={isCompact ? 1 : 2} maxFontSizeMultiplier={1.6} style={[value && !isCompact ? s.beside : s.fill, { color: front ?? c.onSurface }]}>{name}</Text>
         {value && <Text variant="subheadline" color="onSurfaceMuted" numberOfLines={1} maxFontSizeMultiplier={isCompact ? 1.6 : 1.4} style={!isCompact && s.value}>{value}</Text>}
         {value && <ChevronDown size={20} color={c.onSurfaceFaint} strokeWidth={2.5} style={s.arrow} />}
-        {isChosen && <MovingView entering={comes} exiting={goes}><Check size={22} color={c.accentIcon} strokeWidth={2.6} /></MovingView>}
+        {isBusy && <ActivityIndicator color={c.onSurface} />}
+        {isChosen && <MovingView entering={appear} exiting={vanish}><Check size={22} color={c.accentIcon} strokeWidth={2.6} /></MovingView>}
       </MovingView>
     </GlassTouch>
   );

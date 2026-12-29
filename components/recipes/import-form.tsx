@@ -13,7 +13,7 @@ import type { Page, useImporting } from '@/components/recipes/use-importing';
 import { BigButton } from '@/components/ui/options';
 import { PhotoSourceSheet } from '@/components/ui/photo-source-sheet';
 import { CARD_RADIUS, inField, type } from '@/constants/design';
-import { appear, bubblesAway, bubblesUp, moving, vanish } from '@/constants/motion';
+import { appear, moving, vanish } from '@/constants/motion';
 import { useColors } from '@/hooks/use-styles';
 import { caret } from '@/lib/caret';
 import { MAX_IMPORT } from '@/lib/import-source';
@@ -102,12 +102,10 @@ function LinkField({ onAdd, onPaste }: { onAdd: (text: string) => void; onPaste:
         value={value}
       />
       {!value && (
-        <MovingView entering={bubblesUp} exiting={bubblesAway}>
-          <GlassTouch accessibilityLabel={t('import_paste')} onPress={onPaste} tint={c.pill} edge={c.pillOutline} style={s.paste}>
-            <ClipboardPaste size={20} color={c.onPill} strokeWidth={2.2} />
-            <Text variant="headline" color="onPill" maxFontSizeMultiplier={1.4}>{t('import_paste')}</Text>
-          </GlassTouch>
-        </MovingView>
+        <GlassTouch accessibilityLabel={t('import_paste')} onPress={onPaste} tint={c.pill} edge={c.pillOutline} style={s.paste}>
+          <ClipboardPaste size={20} color={c.onPill} strokeWidth={2.2} />
+          <Text variant="headline" color="onPill" maxFontSizeMultiplier={1.4}>{t('import_paste')}</Text>
+        </GlassTouch>
       )}
     </MovingView>
   );

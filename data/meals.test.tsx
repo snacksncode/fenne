@@ -7,6 +7,7 @@ import type { MealCategory } from '@/data/recipes';
 import { api } from '@/lib/api';
 import {
   mealKey,
+  monthMealsQuery,
   useCreateMeal,
   useDayMeals,
   useDeleteMeal,
@@ -250,6 +251,20 @@ it('leaves out the suggestions for another time when they are late, so that noth
   answer.resolve([{ id: 8, name: 'Tosty' }]);
   await wait();
   expect(screen.suggested).toEqual({ category: 'dinner', recipes: [] });
+});
+
+it('begins with the last known suggestions, without what has been planned close to the day since then', async () => {
+  const known = [{ id: 7, name: 'Curry' }, { id: 8, name: 'Tosty' }];
+  client.setQueryData(keys.mealSuggestion('2026-12-22', 'lunch'), known);
+  client.setQueryData(monthMealsQuery('2026-12-22').queryKey, [{ ...soup, recipe_id: 8 }, { ...soup, id: 3, date: '2026-12-05', recipe_id: 7 }]);
+  await client.invalidateQueries();
+  const answer = later();
+  suggestion = answer.promise;
+  act(() => { app = create(<QueryClientProvider client={client}><Screen /></QueryClientProvider>); });
+  expect(screen.suggested).toEqual({ category: 'lunch', recipes: [known[0]] });
+  answer.resolve([{ id: 9, name: 'Leczo' }]);
+  await wait();
+  expect(screen.suggested).toEqual({ category: 'lunch', recipes: [known[0]] });
 });
 
 it('remembers why a month is missing while it is tried again', async () => {

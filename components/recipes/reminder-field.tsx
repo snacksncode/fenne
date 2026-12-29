@@ -6,7 +6,7 @@ import { MovingView } from '@/components/native/moving-view';
 import { Text } from '@/components/native/text';
 import { Growing } from '@/components/recipes/form-parts';
 import { MARGIN } from '@/constants/design';
-import { comes, goes } from '@/constants/motion';
+import { appear, vanish } from '@/constants/motion';
 import { useColors } from '@/hooks/use-styles';
 
 /** What comes as a notification a day before the dish. Without a text it is a row that adds one, and there is no reminder. */
@@ -33,7 +33,7 @@ export function ReminderField({ text, onChange }: { text: string; onChange: (tex
         />
       </View>
       {(isWriting || !!text) && (
-        <MovingView entering={comes} exiting={goes}><Text variant="subheadline" color="onSurfaceMuted">{t('day_before')}</Text></MovingView>
+        <MovingView entering={appear} exiting={vanish}><Text variant="subheadline" color="onSurfaceMuted">{t('day_before')}</Text></MovingView>
       )}
     </Pressable>
   );

@@ -7,11 +7,11 @@ import { AROUND, PILL, TimeChip } from '@/components/ui/time-chip';
 import { GlassTouch } from '@/components/native/glass-touch';
 import { Text } from '@/components/native/text';
 import { Growing } from '@/components/recipes/form-parts';
-import { BubbleAway } from '@/components/ui/bubble-away';
+import { FadingPill } from '@/components/ui/fading-pill';
 import { Dropdown } from '@/components/ui/dropdown';
 import { mealIcons } from '@/components/ui/meal-icons';
 import { MARGIN } from '@/constants/design';
-import { comes, goes } from '@/constants/motion';
+import { appear, vanish } from '@/constants/motion';
 import { CATEGORIES } from '@/data/meals';
 import type { MealCategory } from '@/data/recipes';
 import { useColors, useMealColors } from '@/hooks/use-styles';
@@ -36,7 +36,7 @@ export function NameField({ name, isFresh, onChange }: { name: string; /** It ha
         value={name}
       />
       {!!name && (
-        <MovingView entering={isFresh ? comes : undefined} exiting={goes}>
+        <MovingView entering={isFresh ? appear : undefined} exiting={vanish}>
           <Pressable accessible={false} onPress={() => field.current?.focus()} style={s.pencil}><Pencil size={20} color={c.onSurfaceFaint} strokeWidth={2.2} /></Pressable>
         </MovingView>
       )}
@@ -62,7 +62,7 @@ export function TimesField({ times, onChange }: { times: MealCategory[]; onChang
             <ScrollView horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false} contentContainerStyle={s.chosenTimes}>
               <Still>
                 {CATEGORIES.filter((time) => times.includes(time)).map((time) => (
-                  <BubbleAway key={time}>
+                  <FadingPill key={time}>
                     {(remove) => (
                       <Still>
                         <TimeChip
@@ -75,12 +75,12 @@ export function TimesField({ times, onChange }: { times: MealCategory[]; onChang
                               remove(() => toggle(time));
                             },
                           }}
-                          // It has no `exiting`, because the pill gets smaller at once and the cross would stay outside.
-                          sign={!isLast && <MovingView entering={comes} style={s.sign}><X size={16} color={colors[time].onTile} strokeWidth={2.5} /></MovingView>}
+                          // It goes together with the pill.
+                          sign={!isLast && <MovingView entering={appear} style={s.sign}><X size={16} color={colors[time].onTile} strokeWidth={2.5} /></MovingView>}
                         />
                       </Still>
                     )}
-                  </BubbleAway>
+                  </FadingPill>
                 ))}
               </Still>
               {!times.length && <Text variant="headline">{t('category')}</Text>}

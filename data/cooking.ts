@@ -80,7 +80,13 @@ const readTimers = (client: QueryClient) => allTimers(...client.getQueriesData<C
 export function useTimers() {
   const client = useQueryClient();
   const timers = useSyncExternalStore(
-    (listener) => client.getQueryCache().subscribe(notifyManager.batchCalls(listener)),
+    (listener) => {
+      const tell = notifyManager.batchCalls(listener);
+      // Every other answer of the server passes here too.
+      return client.getQueryCache().subscribe(({ query: { queryKey } }) => {
+        if (queryKey[0] === keys.cookings[0]) tell();
+      });
+    },
     () => readTimers(client),
   );
   return {
@@ -101,14 +107,11 @@ export function useTimers() {
 /** Cooking takes nothing from the household. The night after the planned day does. */
 export function useCooking({ id, name }: Pick<RecipeDTO, 'id' | 'name'>) {
   const client = useQueryClient();
-  const { data, isFetchedAfterMount } = useQuery(cookingQuery(id));
-  // Until it is checked, it may be something from yesterday.
-  const cooking = isFetchedAfterMount && data ? data : newCooking();
+  const { data } = useQuery(cookingQuery(id));
 
   return {
-    isReady: isFetchedAfterMount,
     /** Only of this recipe. */
-    timers: cooking.timers,
+    timers: data ? timersOf(data) : [],
     /** "10–12 min" ends after 10, because that is when to look. One that counts is left alone and a paused one goes on. Says whether it did anything. */
     start: ({ key, section }: Pick<Paragraph, 'key' | 'section'>, { start, text, seconds, name: what = text }: Pick<Timer, 'start' | 'text' | 'seconds'> & { name?: string }) => {
       const { timers = [] } = client.getQueryData<Cooking>(keys.cooking(id)) ?? {};

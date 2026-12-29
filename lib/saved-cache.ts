@@ -15,7 +15,7 @@ const WEEK_IN_MS = 1000 * 60 * 60 * 24 * 7;
 const WRITE_AFTER = 5000;
 
 /** Raise it when the server starts to answer with another shape of data, so that no screen is drawn from the old one. */
-const SHAPE = 3;
+const SHAPE = 4;
 
 export const savedCacheOptions = (scope: string) => ({
   buster: `${scope}-${SHAPE}`,
@@ -78,7 +78,8 @@ export function createSavedCache(isCurrent: () => boolean, write: (task: () => P
   return {
     persistClient: (client) => {
       next = client;
-      timer ??= setTimeout(() => void save(), WRITE_AFTER);
+      // Making the text of it takes a moment, so not while somebody writes or moves something.
+      timer ??= setTimeout(() => requestIdleCallback(() => void save()), WRITE_AFTER);
     },
     restoreClient: async () => {
       if (!isCurrent()) return;

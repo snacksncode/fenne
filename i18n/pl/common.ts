@@ -55,6 +55,9 @@ export default {
   change_refused_named: 'Nie zapisano: {{thing}}.',
   crashed: 'Coś się zepsuło w aplikacji',
   crashed_detail: 'Twoje dane są bezpieczne.',
+  update: 'Jest nowa wersja Fenne',
+  update_detail: 'Ta już nie działa, ale Twoje dane są bezpieczne.',
+  update_open: 'Zaktualizuj',
 
   weekdays: 'pon wt śr czw pt sob nd',
   previous_month: 'Poprzedni miesiąc',

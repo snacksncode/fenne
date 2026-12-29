@@ -11,6 +11,7 @@ import {
   about, chosenIn, decide, itemsOf, isZero, keepPlaces, plannedIn, type Counted, type Draft, type ShoppingLine, type ShoppingPreviewDTO,
 } from '@/data/shopping-lines';
 import { answersFor, countMissing, extraOf, type BuyQuantity, type ShoppingAnswer } from '@/data/shopping-math';
+import { FIRST_PAUSE, inIdleTurn } from '@/hooks/use-idle-turn';
 import { useToday } from '@/hooks/use-today';
 import { api } from '@/lib/api';
 import { isFinalError } from '@/lib/errors';
@@ -36,6 +37,23 @@ async function count(client: QueryClient, until: string | null, signal?: AbortSi
   return { until, answers, last_planned_date: preview.last_planned_date, items: itemsOf(preview) };
 }
 
+const previewQuery = (until: string | null) =>
+  queryOptions({ queryKey: keys.shoppingPreview(until), queryFn: ({ client, signal }) => count(client, until, signal) });
+
+/** Counted this long ago it is still good to begin with. A change of the Menu, the List or the home makes it old at once. */
+const READY_FOR = 5 * 60_000;
+
+/** Counts the shopping while the List, which leads to it, is looked at. */
+export function usePrepareShopping(isFocused: boolean) {
+  const client = useQueryClient();
+  useEffect(() => {
+    if (!isFocused) return;
+    return inIdleTurn(() => {
+      void client.fetchQuery(draftQuery).then(({ until }) => client.prefetchQuery({ ...previewQuery(until), staleTime: READY_FOR }));
+    }, FIRST_PAUSE);
+  }, [client, isFocused]);
+}
+
 /** An amount is often changed by a few touches in a row. */
 const COUNT_AFTER = 300;
 
@@ -46,11 +64,7 @@ const COUNT_AFTER = 300;
 export function useShopping() {
   const { data: draft, isFetchedAfterMount: isDraftReady } = useQuery(draftQuery);
   const until = draft?.until ?? null;
-  const { data, error, dataUpdatedAt, errorUpdatedAt, fetchStatus, isSuccess, isFetchedAfterMount, refetch } = useQuery({
-    queryKey: keys.shoppingPreview(until),
-    queryFn: ({ client, signal }) => count(client, until, signal),
-    enabled: isDraftReady,
-  });
+  const { data, error, dataUpdatedAt, errorUpdatedAt, fetchStatus, isSuccess, isFetchedAfterMount, refetch } = useQuery({ ...previewQuery(until), enabled: isDraftReady });
   const { data: rows = [] } = useList();
 
   const isAnswered = !draft || !data || isDeepEqual(data.answers, draft.answers);

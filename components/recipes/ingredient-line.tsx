@@ -9,7 +9,7 @@ import { useIngredientAmount } from '@/components/recipes/ingredient-amount';
 import { IngredientChoice } from '@/components/recipes/ingredient-choice';
 import { Pill } from '@/components/ui/pill';
 import { MARGIN } from '@/constants/design';
-import { appear, bubblesUp } from '@/constants/motion';
+import { appear } from '@/constants/motion';
 import type { ProductAmount } from '@/data/recipes';
 import { useColors } from '@/hooks/use-styles';
 
@@ -48,7 +48,7 @@ export function IngredientLine({ ingredient, handle, onOpen, choice, onChoose }:
           {ingredient.uncertain && <CircleHelp size={18} color={c.accentIcon} strokeWidth={2.2} />}
         </MovingView>
         {/* The whole row is one button, and what it opens begins with the amount. */}
-        <MovingView entering={wasChoice ? bubblesUp : undefined}><Pill canChange amount={amount} /></MovingView>
+        <Pill canChange amount={amount} />
       </Pressable>
       <View style={[s.line, { backgroundColor: c.divider }]} />
       {handle}

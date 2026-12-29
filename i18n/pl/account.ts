@@ -14,7 +14,7 @@ export default {
   email: 'E-mail',
   your_email: 'Twój e-mail',
   password: 'Hasło',
-  code: 'Kod z wiadomości',
+  code: 'Kod z e-maila',
   send_code: 'Wyślij kod',
   send_again: 'Wyślij jeszcze raz',
   other_address: 'Zmień',
@@ -26,7 +26,7 @@ export default {
   code_not_sent: 'Nie udało się wysłać kodu.',
 
   household: 'Dom',
-  manage_household: 'Zarządzaj domem',
+  manage_household: 'Ustawienia domu',
   household_code: 'Kod domu',
   copy_code: 'Kopiuj kod domu, {{code}}',
   invite: 'Zaproś',
@@ -90,7 +90,7 @@ export default {
   yes: 'Tak',
   no: 'Nie',
   reminders: 'Przypomnienia o daniach',
-  reminder_time: 'Przypomnienia',
+  reminder_time: 'Przypomnienia o daniach',
   time_not_saved: 'Nie udało się zmienić godziny.',
 
   log_out: 'Wyloguj',

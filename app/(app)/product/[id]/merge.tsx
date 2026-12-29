@@ -1,9 +1,8 @@
 import { useNavigation } from 'expo-router';
 import { SearchX } from 'lucide-react-native';
-import { useEffect, useRef, useState } from 'react';
+import { useDeferredValue, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { type FlatList, Pressable, StyleSheet, type TextInputInstance, View } from 'react-native';
-import Animated from 'react-native-reanimated';
+import { Pressable, StyleSheet, type TextInputInstance, View } from 'react-native';
 import { Pending } from '@/components/native/states';
 import { Spinner } from '@/components/native/spinner';
 import { Text } from '@/components/native/text';
@@ -14,6 +13,7 @@ import { AISLE, AisleIcon } from '@/components/ui/aisle-icon';
 import { GlassField, useTabsBottom } from '@/components/ui/bars';
 import { Empty } from '@/components/ui/empty';
 import { FoundName } from '@/components/ui/found';
+import { FoundRows } from '@/components/ui/found-rows';
 import { SheetScreen, useSheetSpace } from '@/components/ui/sheet-screen';
 import { BAR_GAP, MARGIN } from '@/constants/design';
 import { useMergeProducts, useOwnProducts, useProduct, useProducts, useSplitProduct, type ProductDTO } from '@/data/products';
@@ -34,35 +34,22 @@ export default function MergeScreen() {
   const products = useProducts();
   const { combine, combining } = useCombine(id);
   const [query, setQuery] = useState('');
-  const typed = query.trim();
-  const own = useOwnProducts()(query);
+  /** The field never waits for the rows. */
+  const typed = useDeferredValue(query.trim());
+  const findOwn = useOwnProducts();
   // Without a word there is nothing to begin from in a long list by name.
-  const others = typed ? own.filter(({ product }) => product.id !== id).slice(0, MOST) : [];
+  const others = typed ? findOwn(typed).filter(({ product }) => product.id !== id).slice(0, MOST) : [];
 
   const field = useRef<TextInputInstance>(null);
-  const rows = useRef<FlatList<(typeof others)[number]>>(null);
-  useEffect(() => {
-    rows.current?.scrollToOffset({ offset: 0, animated: false });
-  }, [typed]);
   useFocusOnOpen(field);
 
   const space = useSheetSpace();
   return (
     <SheetScreen title={t('merge')} space={space} field={<GlassField ref={field} placeholder={t('search')} value={query} onChange={setQuery} isFocused />}>
       {others.length > 0 ? (
-        <Animated.FlatList
-          ref={rows as never}
-          // The best one is right above the field.
-          inverted
-          data={others}
-          keyExtractor={({ product }) => String(product.id)}
-          showsVerticalScrollIndicator={false}
-          automaticallyAdjustsScrollIndicatorInsets={false}
-          keyboardDismissMode="on-drag"
-          keyboardShouldPersistTaps="handled"
-          ListHeaderComponent={space.underFloating}
-          ListFooterComponent={space.underHeader}
-          renderItem={({ item: { product, foundBy }, index }) => (
+        // The best one is right above the field.
+        <FoundRows isRising items={others} keyOf={({ product }) => String(product.id)} query={typed} underHeader={space.underHeader} underFloating={space.underFloating}>
+          {({ product, foundBy }, index) => (
             <Pressable
               accessibilityRole="button"
               accessibilityState={{ busy: combining === product.id, disabled: combining !== undefined }}
@@ -72,14 +59,14 @@ export default function MergeScreen() {
             >
               <AisleIcon aisle={product.aisle} />
               <View style={s.fill}>
-                <Text variant="headline" numberOfLines={2}><FoundName query={query}>{product.name.trim()}</FoundName></Text>
+                <Text variant="headline" numberOfLines={2}><FoundName query={typed}>{product.name.trim()}</FoundName></Text>
                 {foundBy && <Text variant="subheadline" color="onSurfaceMuted" numberOfLines={1}>{foundBy}</Text>}
               </View>
               {combining === product.id && <Spinner />}
               {index > 0 && <View style={[s.line, { backgroundColor: c.divider }]} />}
             </Pressable>
           )}
-        />
+        </FoundRows>
       ) : (
         !!typed && (
           <View style={[s.nothing, { paddingBottom: space.floatingHeight }]}>

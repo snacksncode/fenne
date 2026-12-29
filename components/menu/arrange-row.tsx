@@ -11,7 +11,7 @@ import { Text } from '@/components/native/text';
 import { DishPhoto } from '@/components/ui/dish-photo';
 import { mealIcons } from '@/components/ui/meal-icons';
 import { CARD_RADIUS, MARGIN } from '@/constants/design';
-import { appear, thrown, vanish } from '@/constants/motion';
+import { appear, spring, vanish } from '@/constants/motion';
 import type { MealDTO } from '@/data/meals';
 import type { RecipeDTO } from '@/data/recipes';
 import { formatDay } from '@/date-tools';
@@ -97,8 +97,8 @@ export function ArrangeRow({ dish, recipe, day, y, isHeld, isOnTop, isMarked, dr
   const top = useSharedValue(y);
   useEffect(() => {
     if (isHeld) return;
-    left.set(withSpring(0, thrown));
-    top.set(withSpring(y, thrown));
+    left.set(withSpring(0, spring));
+    top.set(withSpring(y, spring));
   }, [isHeld, y, left, top]);
 
   const start = ({ absoluteY }: PanGestureActiveEvent) => {

@@ -1,5 +1,4 @@
 import { Tabs } from 'expo-router/js-tabs';
-import { BookMarked, House, type LucideIcon, ShoppingBasket, Utensils } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller';
@@ -8,6 +7,7 @@ import { Bubble } from '@/components/ui/bubble';
 import { Glass } from '@/components/native/glass';
 import { Text } from '@/components/native/text';
 import { useTabsBottom } from '@/components/ui/bars';
+import { TAB_ICONS } from '@/components/ui/tab-icons';
 import { type TabNavigatorProps, tabRoutes } from '@/components/ui/tab-routes';
 import { FLOAT, TAB_BAR_HEIGHT } from '@/constants/design';
 import { useColors } from '@/hooks/use-styles';
@@ -40,7 +40,7 @@ export function OurTabs({ onFocus }: TabNavigatorProps) {
   );
 }
 
-const tabs: [TabId, LucideIcon][] = [['menu', Utensils], ['list', ShoppingBasket], ['home', House], ['recipes', BookMarked]];
+const tabs: TabId[] = ['menu', 'list', 'home', 'recipes'];
 
 function Bar({ active, onChange }: { active: TabId; onChange: (tab: TabId) => void }) {
   const { t } = useTranslation();
@@ -48,13 +48,14 @@ function Bar({ active, onChange }: { active: TabId; onChange: (tab: TabId) => vo
   const bottom = useTabsBottom();
   const { progress } = useReanimatedKeyboardAnimation();
   const away = useAnimatedStyle(() => ({ transform: [{ translateY: progress.get() * (TAB_BAR_HEIGHT + bottom + 20) }] }));
-  const index = tabs.findIndex(([id]) => id === active);
+  const index = tabs.indexOf(active);
   return (
     <Animated.View pointerEvents="box-none" style={[s.tabsPlace, { bottom }, away]}>
       <Glass style={s.tabs}>
         <View accessibilityRole="tablist" style={s.tabsRow}>
           <Bubble from={index / tabs.length} to={(index + 1) / tabs.length} color={c.floatingSelected} style={s.chosen} />
-          {tabs.map(([id, Icon]) => {
+          {tabs.map((id) => {
+            const Icon = TAB_ICONS[id];
             const name = t(`tabs.${id}`);
             return (
               <Pressable

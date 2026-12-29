@@ -60,6 +60,7 @@ jest.mock('react-native-gesture-handler', () => ({ GestureHandlerRootView: ({ ch
 jest.mock('react-native-keyboard-controller', () => ({ KeyboardProvider: ({ children }: { children: React.ReactNode }) => children, KeyboardController: { preload: () => {} } }));
 jest.mock('@/components/native/message-bar', () => ({ Messages: () => null }));
 jest.mock('@/components/ui/ask-sheet', () => ({ AskSheet: () => null }));
+jest.mock('@/components/account/update-screen', () => ({ UpdateScreen: () => null }));
 jest.mock('@/components/native/error-boundary', () => ({ ErrorBoundary: ({ children }: { children: React.ReactNode }) => children }));
 jest.mock('@/lib/appearance', () => ({}));
 jest.mock('@/lib/sheets', () => ({ closeSheets: async () => {} }));
@@ -67,6 +68,7 @@ jest.mock('@/components/account/sheets', () => ({ AccountSheets: () => null }));
 jest.mock('@/data/home', () => ({}));
 jest.mock('@/data/list', () => ({}));
 jest.mock('@/data/account', () => ({ useEnsureTimezone: () => {} }));
+jest.mock('@/data/first-photos', () => ({ readyFirstPhotos: async () => {} }));
 jest.mock('@/data/everything', () => ({ fetchEverything: () => mockFetchEverything() }));
 jest.mock('@/hooks/use-notifications', () => ({ useNotifications: () => {} }));
 jest.mock('@/hooks/use-saved-changes', () => ({ useSavedChanges: () => {} }));

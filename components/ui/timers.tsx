@@ -14,7 +14,7 @@ import { Text } from '@/components/native/text';
 import { isDockDimmedAtom } from '@/components/ui/bars';
 import { type Counted, LARGEST, RADIUS, TimerClose, TimerControls, TimerRow, TimerTime } from '@/components/ui/timer-row';
 import { BAR_GAP, BUTTON_HEIGHT, FLOAT } from '@/constants/design';
-import { appear, grow, rise, shrink, sink, thrown, vanish } from '@/constants/motion';
+import { appear, rise, sink, spring, vanish } from '@/constants/motion';
 import { type CookingTimer, useTimers } from '@/data/cooking';
 import { formatCountdown } from '@/date-tools';
 import { useBackButton } from '@/hooks/use-back-button';
@@ -103,7 +103,7 @@ function Stack({ timers, bottom, isOpen, onToggle, onOpen, pause, resume, stop }
   const { progress } = useReanimatedKeyboardAnimation();
   const away = useAnimatedStyle(() => ({ transform: [{ translateY: progress.get() * (bottom + BAR_GAP + row + 20) }] }));
   const open = useSharedValue(isOpen ? 1 : 0);
-  useEffect(() => open.set(withSpring(isOpen ? 1 : 0, thrown)), [isOpen, open]);
+  useEffect(() => open.set(withSpring(isOpen ? 1 : 0, spring)), [isOpen, open]);
 
   // Until they are folded, no timer moves away from under the finger, for example after a pause.
   const [isFolded, setIsFolded] = useState(true);
@@ -114,7 +114,7 @@ function Stack({ timers, bottom, isOpen, onToggle, onOpen, pause, resume, stop }
   }
   useEffect(() => {
     if (isOpen) return;
-    const timeout = setTimeout(() => setIsFolded(true), thrown.duration);
+    const timeout = setTimeout(() => setIsFolded(true), spring.duration);
     return () => clearTimeout(timeout);
   }, [isOpen]);
   const all = isFolded ? counted : sortBy(counted, ({ timer }) => (order.includes(placeOf(timer)) ? order.indexOf(placeOf(timer)) : order.length));
@@ -181,11 +181,11 @@ function Stack({ timers, bottom, isOpen, onToggle, onOpen, pause, resume, stop }
         );
       })}
       {isOpen && (
-        <MovingView entering={grow} exiting={shrink} style={s.fold}>
+        <View style={s.fold}>
           <GlassTouch accessibilityLabel={t('timers_less')} accessibilityState={{ expanded: true }} onPress={toggle} style={s.center}>
             <ChevronDown size={22} color={c.onSurface} strokeWidth={2.4} />
           </GlassTouch>
-        </MovingView>
+        </View>
       )}
       {isDimmed && <MovingView pointerEvents="none" entering={appear} exiting={vanish} style={[StyleSheet.absoluteFill, { borderRadius: RADIUS, backgroundColor: c.scrim }]} />}
       </Animated.View>
@@ -198,11 +198,11 @@ type IslandProps = { open: SharedValue<number>; height: number; /** From the bot
 /** One timer. All of them come out of the place of the first one and go back there. */
 function Island({ open, height, place, isFirst, children }: IslandProps) {
   const at = useSharedValue(place);
-  useEffect(() => at.set(withSpring(place, thrown)), [place, at]);
+  useEffect(() => at.set(withSpring(place, spring)), [place, at]);
   const moved = useAnimatedStyle(() => ({ transform: [{ translateY: -interpolate(open.get(), [0, 1], [0, at.get()]) }] }));
   return (
     <Animated.View pointerEvents="box-none" style={[s.island, { height, zIndex: isFirst ? 1 : 0 }, moved]}>
-      <Animated.View exiting={shrink} style={{ height }}>{children}</Animated.View>
+      {children}
     </Animated.View>
   );
 }

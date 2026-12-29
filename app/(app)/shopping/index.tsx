@@ -179,7 +179,7 @@ export default function ShoppingScreen() {
               <View accessible accessibilityRole="image" accessibilityLabel={t('nothing_to_buy')} style={[s.done, atHome.length === 0 && s.alone]}><DoneTile symbol="list" /></View>
             )}
             {group('reminder', t('reminders'), reminded, missing.length)}
-            {group('home', t('at_home'), atHome, missing.length + reminded.length)}
+            {group('home', t('home'), atHome, missing.length + reminded.length)}
           </>
         )}
       </KeyboardScroll>

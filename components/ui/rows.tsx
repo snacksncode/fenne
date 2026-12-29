@@ -8,7 +8,7 @@ import { Text } from '@/components/native/text';
 import { OpenArrow } from '@/components/ui/open-arrow';
 import { Switch } from '@/components/ui/switch';
 import { BUTTON_GAP, CARD_RADIUS, MARGIN } from '@/constants/design';
-import { comes, moving } from '@/constants/motion';
+import { appear, moving } from '@/constants/motion';
 import { useLargeText } from '@/hooks/use-large-text';
 import { useAisleColors, useCard, useColors } from '@/hooks/use-styles';
 import { haptics } from '@/lib/haptics';
@@ -60,7 +60,7 @@ export function Row({ name, Icon, iconColor, textColor, value, leads, isOpen, de
         {value && <Text variant="subheadline" numberOfLines={1} color="onSurfaceMuted" style={{ flexShrink: 1 }}>{value}</Text>}
         {detail && <Text variant="footnote" color="onSurfaceMuted" style={{ width: '100%' }}>{detail}</Text>}
       </View>
-      {isBusy && <MovingView entering={comes}><Spinner /></MovingView>}
+      {isBusy && <MovingView entering={appear}><Spinner /></MovingView>}
       {!isBusy && leads === 'open' && <View style={{ marginHorizontal: -4 }}><OpenArrow isOpen={isOpen} /></View>}
       {!isBusy && leads === 'next' && <ChevronRight size={20} color={c.onSurfaceFaint} strokeWidth={2.5} style={{ marginRight: -6 }} />}
     </Pressable>

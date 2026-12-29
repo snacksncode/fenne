@@ -152,6 +152,18 @@ it('saves the recipe and leaves also when the photo has failed', async () => {
   expect(mockRouter.dismissTo).toHaveBeenCalledWith('/recipe/7');
 });
 
+it.each([
+  ['closes down to the Menu with the dish in it', true, () => expect(mockRouter.dismiss).toHaveBeenCalledWith(2)],
+  ['goes back to the dishes when only the Menu has failed', false, () => expect(mockRouter.back).toHaveBeenCalled()],
+])('%s', async (_, isPlanned, expectEnd) => {
+  mockPrevious = 'add-meal';
+  const plan = jest.fn(async () => isPlanned);
+  await act(async () => { app = create(<RecipeForm start={{ name: 'Rosół ', ingredients: [], meal_types: ['dinner'] }} onPlan={plan} />); });
+  await save();
+  expect(plan).toHaveBeenCalledWith({ name: 'Rosół', recipe_id: 7 });
+  expectEnd();
+});
+
 it('cannot be saved without a name', async () => {
   await open();
   expect(find('BigButton').isOff).toBe(true);

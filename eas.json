@@ -15,7 +15,8 @@
     },
     "production": {
       "autoIncrement": true,
-      "channel": "production"
+      "channel": "production",
+      "env": { "EXPO_PUBLIC_API_URL": "https://api2.fenneplanner.com" }
     }
   },
   "submit": {

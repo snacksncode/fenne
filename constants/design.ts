@@ -46,6 +46,17 @@ export const inField = <T extends { lineHeight: number }>({ lineHeight: _, ...fo
 /** How high iOS draws a line of Satoshi in a field, with the line gap of the font, which React Native does not count. The name of a recipe has it also where it is only read, so that nothing moves when it is changed. */
 export const FIELD_LINE = 1.35;
 
+/** How wide the digits of Satoshi Bold are in the size of 1, and how much closer some of them stand. The rest differs by less than a point. */
+const WIDTHS: Record<string, number> = { 0: 0.705, 1: 0.398, 2: 0.589, 3: 0.569, 4: 0.646, 5: 0.6, 6: 0.62, 7: 0.538, 8: 0.641, 9: 0.62, '.': 0.291 };
+const PAIRS: Record<string, number> = { '7.': -0.104, '.1': -0.099, 67: -0.053, 77: 0.05, 41: -0.048, 61: -0.047, 47: -0.039 };
+/** For what has to move in the same frame as a number, before anything can be measured. */
+export const numberWidth = (text: string) => {
+  'worklet';
+  let width = 0;
+  for (let i = 0; i < text.length; i++) width += (WIDTHS[text[i]!] ?? 0) + (PAIRS[text.slice(i, i + 2)] ?? 0);
+  return width;
+};
+
 /** From the edge of the screen to what lies on the page. */
 export const MARGIN = 20;
 /** From the edge of the screen to what floats. On iOS as far as the system's own tabs, so that bars above them have the same ends. */
@@ -70,6 +81,8 @@ export const BUTTON_GAP = 12;
 
 /** Of whatever lies on the page as a card, and of the ends of a menu. */
 export const CARD_RADIUS = 24;
+/** Of a card with one or two lines, which would look like a pill with the corners of a high one. */
+export const LOW_RADIUS = 16;
 /** Of every sheet, at the top. */
 export const SHEET_RADIUS = 36;
 /** Between cards of one group. */

@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { type ImageStyle, type LayoutChangeEvent, StyleSheet, View } from 'react-native';
 import { signPattern } from '@/constants/colors';
 import { useAislePalettes, useColors } from '@/hooks/use-styles';
 import { dishColor, dishOutline, tintOf } from '@/lib/dish-color';
@@ -117,38 +117,42 @@ export function useSignPaper() {
 
 /** Of one picture of a pattern. */
 const TOP = -14;
+const START = -TURNS.length * STEP - 20;
 const TILE = { width: 9 * STEP, height: 210 };
 
 /** Behind the words of a card, in place of a photo: the ingredients that say what the dish is, each in its own color. The same few pictures lie side by side, because one that repeats itself is drawn anew for every card and stops the scroll. */
-export function SignPattern({ signs }: { signs: Sign[] }) {
+export function SignPattern({ signs, isWide }: { signs: Sign[]; /** Wider than a card in two columns. It would find it out by itself, but only after it has been drawn. */ isWide?: boolean }) {
   const colorsOf = useSignColors();
-  const [{ width, height }, setSize] = useState({ width: 1, height: 1 });
-  const rows = Math.ceil((height - TOP) / TILE.height);
+  const [inRow, setInRow] = useState(isWide ? 2 : 1);
+  const [rows, setRows] = useState(1);
+  const onLayout = ({ nativeEvent: { layout } }: LayoutChangeEvent) => {
+    setInRow(Math.max(1, Math.ceil((layout.width - START) / TILE.width)));
+    setRows(Math.max(1, Math.ceil((layout.height - TOP) / TILE.height)));
+  };
   return (
-    <View pointerEvents="none" style={s.all} onLayout={({ nativeEvent: { layout } }) => setSize({ width: layout.width, height: layout.height })}>
+    <View pointerEvents="none" style={s.all} onLayout={onLayout}>
       {TURNS.flatMap((turn) => {
         const sign = signs[turn % signs.length]!;
-        const first = (turn - TURNS.length) * STEP - 20;
-        const inRow = Math.ceil((width - first) / TILE.width);
+        const first = START + turn * STEP;
         return Array.from({ length: inRow * rows }, (_, at) => (
-          <Image
-            key={`${turn}:${at}`}
-            accessible={false}
-            source={patterns[sign]}
-            tintColor={colorsOf(sign).onTile}
-            contentFit="fill"
-            allowDownscaling={false}
-            style={[s.one, { left: first + (at % inRow) * TILE.width, top: TOP + Math.floor(at / inRow) * TILE.height }]}
-          />
+          <Tile key={`${turn}:${at}`} sign={sign} color={colorsOf(sign).onTile} style={{ left: first + (at % inRow) * TILE.width, top: TOP + Math.floor(at / inRow) * TILE.height }} />
         ));
       })}
     </View>
   );
 }
 
+/** From the memory it is drawn in the same frame as its card. From the disk, where `expo-image` keeps it by default, always later. */
+const Tile = ({ sign, color, style }: { sign: Sign; color: string; style?: ImageStyle }) => (
+  <Image accessible={false} source={patterns[sign]} tintColor={color} contentFit="fill" cachePolicy="memory-disk" allowDownscaling={false} style={[s.one, style]} />
+);
+
+/** Unseen, only so that they are in the memory. It keeps each size apart, so these are as large as the ones on the cards. */
+export const ReadySigns = ({ signs }: { signs: Sign[] }) => signs.map((sign) => <Tile key={sign} sign={sign} color="white" />);
+
 /** The most telling ingredient alone, in place of a small photo. */
 export function SignPicture({ sign, size }: { sign: Sign; size: number }) {
-  return <Image accessible={false} source={pictures[sign]} tintColor={useSignColors()(sign).onTile} style={{ width: size, height: size }} />;
+  return <Image accessible={false} source={pictures[sign]} tintColor={useSignColors()(sign).onTile} cachePolicy="memory-disk" style={{ width: size, height: size }} />;
 }
 
 const s = StyleSheet.create({

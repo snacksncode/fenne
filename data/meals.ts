@@ -10,10 +10,10 @@ import {
 } from '@tanstack/react-query';
 import { atom, getDefaultStore, useAtomValue } from 'jotai';
 import { useEffect, useState } from 'react';
-import { isDeepEqual, sortBy } from 'remeda';
+import { isDeepEqual, sortBy, unique } from 'remeda';
 import { keys, refresh } from '@/data/keys';
 import type { MealCategory } from '@/data/recipes';
-import { getMonthRange, shiftMonth } from '@/date-tools';
+import { daysUntil, getMonthRange, shiftMonth } from '@/date-tools';
 import { api } from '@/lib/api';
 import { createOnce } from '@/lib/create-once';
 
@@ -161,39 +161,58 @@ const suggestionQuery = (date: string, category: MealCategory) => ({
   staleTime: 5 * 60_000,
 });
 
-/** Asks for the suggestions of the day that is looked at, so that they are there when a dish is added to it. */
+/** Asks for the suggestions of the day that is looked at, first for the likely time, so that they are there when a dish is added to it. */
 export function usePrepareSuggestions(date: string, today: string) {
   const client = useQueryClient();
-  const category = useLikelyCategory(date, today);
+  const likely = useLikelyCategory(date, today);
   useEffect(() => {
+    let isOver = false;
     // Not for every day that is only passed on the way.
-    const timer = setTimeout(() => void client.prefetchQuery(suggestionQuery(date, category)), 600);
-    return () => clearTimeout(timer);
-  }, [client, date, category]);
+    const timer = setTimeout(async () => {
+      for (const category of unique([likely, ...CATEGORIES])) {
+        if (isOver) return;
+        await client.prefetchQuery(suggestionQuery(date, category));
+      }
+    }, 600);
+    return () => {
+      isOver = true;
+      clearTimeout(timer);
+    };
+  }, [client, date, likely]);
+}
+
+/** The server never suggests what is planned this close to the day. */
+const NEAR_DAYS = 7;
+
+/** Also after a change of the Menu, only without what has been planned since then. */
+function lastSuggested(client: QueryClient, date: string, category: MealCategory) {
+  const known = client.getQueryData<SuggestedRecipeDTO[]>(keys.mealSuggestion(date, category));
+  const near = (client.getQueryData(monthMealsQuery(date).queryKey) ?? []).filter((meal) => Math.abs(daysUntil(meal.date, date)) <= NEAR_DAYS);
+  return known?.filter(({ id }) => !near.some(({ recipe_id }) => recipe_id === id));
 }
 
 /**
- * Up to three recipes worth planning, with the time of the day they are for. Null for a moment, until they are known:
- * what comes later is left out, so that it never moves a list which is already on the screen. Known ones are there at
- * once. After a change of the day or time the previous ones stay for that moment.
+ * Up to three recipes worth planning, with the time of the day they are for. The last known ones are there at once and
+ * stay, and the fresh ones wait for the next time, so that a list on the screen never moves. Null for a moment, only when
+ * nothing is known yet. After a change of the day or time the previous ones stay for that moment.
  */
 export function useSuggestedRecipes(date: string, category: MealCategory) {
   const client = useQueryClient();
   const [suggested, setSuggested] = useState<{ category: MealCategory; recipes: SuggestedRecipeDTO[] } | null>(() => {
-    const { data, isInvalidated } = client.getQueryState<SuggestedRecipeDTO[]>(keys.mealSuggestion(date, category)) ?? {};
-    return data && !isInvalidated ? { category, recipes: data } : null;
+    const recipes = lastSuggested(client, date, category);
+    return recipes ? { category, recipes } : null;
   });
   useEffect(() => {
     let isWaiting = true;
     const settle = (recipes: SuggestedRecipeDTO[]) => {
       if (!isWaiting) return;
       isWaiting = false;
-      setSuggested((known) => (known?.category === category && isDeepEqual(known.recipes, recipes) ? known : { category, recipes }));
+      setSuggested((shown) => (shown?.category === category && isDeepEqual(shown.recipes, recipes) ? shown : { category, recipes }));
     };
+    const known = lastSuggested(client, date, category);
+    if (known) settle(known);
     const timer = setTimeout(() => settle([]), LONGEST_WAIT_MS);
-    client
-      .fetchQuery(suggestionQuery(date, category))
-      .then(settle, () => settle([]));
+    client.fetchQuery(suggestionQuery(date, category)).then(settle, () => settle([]));
     return () => {
       isWaiting = false;
       clearTimeout(timer);

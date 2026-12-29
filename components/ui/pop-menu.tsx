@@ -39,7 +39,7 @@ const BESIDE = 4;
 /** Free at the top and at the bottom of the screen. */
 const EDGE = 12;
 
-/** A menu that grows out of its button, wherever that is, or out of the end of a row. The whole screen is dimmed, also the bars. A choice closes it. */
+/** A menu that comes out of its button, wherever that is, or out of the end of a row. The whole screen is dimmed, also the bars. A choice closes it. */
 export function PopMenu({ isOpen, onClose, options = [], panel, staysOpen, width = 260, after = 0, hasTabs, row }: Props) {
   const { t } = useTranslation();
   const c = useColors();

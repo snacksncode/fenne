@@ -9,7 +9,7 @@ import { useRowQuantity } from '@/components/list/quantity';
 import { Check } from '@/components/native/check';
 import { Strike } from '@/components/native/strike';
 import { Text } from '@/components/native/text';
-import { AisleIcon } from '@/components/ui/aisle-icon';
+import { AisleGroup } from '@/components/ui/aisle-group';
 import { Pill } from '@/components/ui/pill';
 import { Swipe, type SwipeAction, swipeActionsOf } from '@/components/ui/swipe';
 import { moving, out, vanish } from '@/constants/motion';
@@ -17,7 +17,7 @@ import { type ListItemDTO, useCheck, useIsLastToBuy, useRemoveFromList, useUnche
 import { nameOf } from '@/data/list-rows';
 import { useCheckProgress } from '@/hooks/use-check-progress';
 import { useLargeText } from '@/hooks/use-large-text';
-import { useCard, useColors } from '@/hooks/use-styles';
+import { useColors } from '@/hooks/use-styles';
 import { haptics } from '@/lib/haptics';
 import { openProduct } from '@/lib/opened-product';
 
@@ -54,17 +54,9 @@ const Row = memo(function Row({ row, days, hasArrived, onPlace }: RowProps) {
   const [isPressed, setIsPressed] = useState(false);
   const [isNew] = useState(hasArrived);
   const open = () => openProduct({ from: 'list', rowId: row.id });
-  const actions: SwipeAction[] = [{ name: t('list:swipe.change'), Icon: PencilLine, kind: 'other', onPress: open }];
-  // What is bought is at home already, so there is nothing to take off the List.
-  if (!isBought) {
-    actions.unshift({
-      name: t('list:swipe.remove'),
-      Icon: Trash2,
-      kind: 'remove',
-      isLeaving: true,
-      onPress: () => remove(row.id),
-    });
-  }
+  // What is bought is at home already and stays there.
+  const actions: SwipeAction[] = [{ name: t('list:swipe.remove'), Icon: Trash2, kind: 'remove', isLeaving: true, onPress: () => remove(row.id) }];
+  if (!isBought) actions.push({ name: t('list:swipe.change'), Icon: PencilLine, kind: 'other', onPress: open });
   return (
     <MovingView
       entering={isNew ? FadeIn.delay(LEAVING).duration(180).easing(out) : undefined}
@@ -114,28 +106,17 @@ type Props = {
 };
 /** One aisle of the shop with its things. Without a name when the names could not be fetched. */
 export function AisleCard({ group: { aisle, items }, arrived, onPlace, onRowPlace }: Props) {
-  const card = useCard();
   const { fadePale } = useFade(items.every(({ row }) => row.checked_at));
   return (
-    <MovingView exiting={vanish} layout={moving} onLayout={(event) => onPlace(event.nativeEvent.layout.y)} style={[s.card, card, !aisle && s.nameless]}>
-      {aisle && (
-        <Animated.View style={[s.head, fadePale]}>
-          <AisleIcon aisle={aisle.id} />
-          <Text accessibilityRole="header" variant="headline" color="onSurfaceMuted" numberOfLines={2} style={s.name}>{aisle.name}</Text>
-        </Animated.View>
-      )}
+    <AisleGroup hasCircles aisle={aisle} headStyle={fadePale} exiting={vanish} layout={moving} onLayout={(event) => onPlace(event.nativeEvent.layout.y)}>
       {items.map(({ row, days }) => (
         <Row key={row.id} row={row} days={days} hasArrived={row.product.id !== null && arrived.includes(row.product.id)} onPlace={onRowPlace} />
       ))}
-    </MovingView>
+    </AisleGroup>
   );
 }
 
 const s = StyleSheet.create({
-  card: { borderWidth: 1, borderRadius: 24, borderCurve: 'continuous', overflow: 'hidden', paddingTop: 14, paddingBottom: 8 },
-  nameless: { paddingTop: 8 },
-  // The tile is above the middle of the circles, and the name above the names.
-  head: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 12, paddingRight: 16, marginBottom: 4 },
   row: { minHeight: 52, flexDirection: 'row', alignItems: 'center' },
   check: { flex: 1, alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 16, paddingVertical: 8 },
   circle: { width: 24, alignItems: 'center' },

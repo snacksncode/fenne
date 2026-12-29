@@ -1,12 +1,9 @@
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
-import { type Amount, numberText, PACK } from '@/lib/amount';
+import { type Amount, enough, numberText, PACK } from '@/lib/amount';
 
 /** The things whose halves are said in words: "pół pęczka" and "półtorej sztuki", but "0.5 łyżki". */
 const HALVED = ['szt.', 'pęczek'];
-
-/** Up to a whole number, but not because of a rounding error. */
-export const enough = (amount: number) => Math.ceil(amount - 0.01);
 
 /** Amounts in words. The functions belong to one language, so they come from a hook. */
 export function createAmounts(t: TFunction<any, any>, language: string) {

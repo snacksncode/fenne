@@ -24,3 +24,9 @@ Reflect.deleteProperty(Intl, 'PluralRules');
 // Jest never has nothing to do.
 globalThis.requestIdleCallback ??= () => 0;
 globalThis.cancelIdleCallback ??= () => {};
+
+// The native part of the field that changes what is written before it is drawn.
+jest.mock('react-native-transformer-text-input', () => ({
+  Transformer: function (this: { worklet: unknown }, worklet: unknown) { this.worklet = worklet; },
+  TransformerTextInput: 'TransformerTextInput',
+}));

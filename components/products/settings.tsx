@@ -1,5 +1,5 @@
 import { useNavigation } from 'expo-router';
-import { BadgeCheck, Bell, CalendarClock, ChevronDown, ChevronRight, type LucideIcon, Merge, Package, PackageOpen, Pencil, Trash2 } from 'lucide-react-native';
+import { BadgeCheck, Bell, CalendarClock, ChevronDown, ChevronRight, House, type LucideIcon, Merge, Package, PackageOpen, Pencil, Trash2 } from 'lucide-react-native';
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
@@ -95,7 +95,7 @@ export function ProductSettings({ product }: { product: ProductDTO }) {
       <Pill canChange amount={amount} ask={ask} style={s.pill} />
     </LineRow>
   );
-  const yesOrNo = (key: 'ask_pack' | 'always_have' | 'remind', Icon: LucideIcon, color: string, isFirst: boolean) => (
+  const yesOrNo = (key: 'ask_pack' | 'shows_at_home' | 'always_have' | 'remind', Icon: LucideIcon, color: string, isFirst: boolean) => (
     <LineRow label={t(key)} isFirst={isFirst} isOn={shown[key]} onPress={() => change(t(key), { [key]: !shown[key] })}>
       <Label Icon={Icon} color={color}>{t(key)}</Label>
       <Switch isOn={shown[key]} onChange={(isOn) => change(t(key), { [key]: isOn })} />
@@ -172,12 +172,13 @@ export function ProductSettings({ product }: { product: ProductDTO }) {
           const { of, amount } = sidesOf(conversion);
           return value('conversions', format(of.count, of.unit), write(amount), { isFirst: index === 0 });
         })}
-        {conversions.length === 0 && value('conversions', t('conversions'), undefined, { ask: t('conversions_add') })}
+        {conversions.length === 0 && value('conversions', t('conversions_new'), undefined, { ask: t('conversions_add') })}
       </View>
 
       <View>
         <GroupTitle kind="home" isOverLines>{t('card.at_home')}</GroupTitle>
-        {yesOrNo('always_have', BadgeCheck, c.goodIcon, true)}
+        {yesOrNo('shows_at_home', House, c.goodIcon, true)}
+        {yesOrNo('always_have', BadgeCheck, c.goodIcon, false)}
         {yesOrNo('remind', Bell, c.reminderIcon, false)}
         <Dropdown
           options={[

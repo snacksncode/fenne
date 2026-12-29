@@ -36,3 +36,15 @@ export function useIdleTurn(isNeeded: boolean, pause: number) {
   useEffect(() => (isDrawn ? undefined : inIdleTurn(() => setIsDrawn(true), pause)), [isDrawn, pause]);
   return isDrawn;
 }
+
+/** How long somebody has to stop writing first. */
+const SETTLED = 300;
+
+/** The newest value at once with `isNeeded`, otherwise in its idle turn. */
+export function useWhenIdle<T>(value: T, isNeeded: boolean) {
+  const [kept, keep] = useState({ value });
+  if (isNeeded && kept.value !== value) keep({ value });
+  const isOld = !isNeeded && kept.value !== value;
+  useEffect(() => (isOld ? inIdleTurn(() => keep({ value }), SETTLED) : undefined), [isOld, value]);
+  return isNeeded ? value : kept.value;
+}

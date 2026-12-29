@@ -9,6 +9,8 @@ import { signsOf } from '@/lib/dish-signs';
 /** What a picture of a dish is made of. Its ingredients are not always known yet. */
 export type Pictured = Pick<RecipeDTO, 'id' | 'photo_id'> & Partial<Pick<RecipeDTO, 'name' | 'ingredients'>>;
 
+const isKnown = (recipe?: Pictured): recipe is Pictured & Pick<RecipeDTO, 'name' | 'ingredients'> => !!recipe?.name && !!recipe.ingredients;
+
 type Props = {
   /** Without one, e.g. for a dish that is only a name, there is a pot. */
   recipe?: Pictured;
@@ -28,12 +30,13 @@ export function DishPhoto({ recipe, signSize = 28, isLarge, style }: Props) {
   if (recipe && hasPhoto) {
     return <View style={[s.photo, { backgroundColor: c.photoEmpty }, style]}><RecipePhoto recipe={recipe} onLost={onLost} style={StyleSheet.absoluteFill} /></View>;
   }
-  const { name, ingredients } = recipe ?? {};
-  const signs = name && ingredients ? signsOf({ name, ingredients }) : [];
+  const name = recipe?.name;
+  // The recipe itself, because its signs are remembered by it.
+  const signs = isKnown(recipe) ? signsOf(recipe) : [];
   if (!name || !signs[0]) return <View style={[s.photo, { backgroundColor: c.photoEmpty }, style]}><CookingPot size={signSize} color={c.onPhotoEmpty} strokeWidth={1.8} /></View>;
   return (
     <View style={[s.photo, { backgroundColor: paperOf(signs[0], name).paper }, style]}>
-      {isLarge ? <SignPattern signs={signs} /> : <SignPicture sign={signs[0]} size={signSize} />}
+      {isLarge ? <SignPattern isWide signs={signs} /> : <SignPicture sign={signs[0]} size={signSize} />}
     </View>
   );
 }

@@ -1,7 +1,7 @@
 import { type ComponentProps, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, StyleSheet, type TextInputInstance, View } from 'react-native';
-import Animated, { useAnimatedStyle, ZoomIn } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { CODE, type CodeKind, isWhole, LONG_CODE, writeCode } from '@/components/account/codes';
 import { Field } from '@/components/account/field';
 import type { useSteps } from '@/components/account/use-steps';
@@ -13,7 +13,7 @@ import { CloseButton } from '@/components/ui/bars';
 import { BigButton } from '@/components/ui/options';
 import { Swap } from '@/components/ui/swap';
 import { MARGIN } from '@/constants/design';
-import { comes, slidesIn, vanish } from '@/constants/motion';
+import { appear, slidesIn, vanish } from '@/constants/motion';
 import { useColors } from '@/hooks/use-styles';
 import { closeSheets } from '@/lib/sheets';
 
@@ -131,16 +131,14 @@ function Places({ code, isWrong }: { code: string; isWrong: boolean }) {
   const c = useColors();
   const places = code.length > CODE ? LONG_CODE : CODE;
   return (
-    <MovingView entering={comes} pointerEvents="none" style={[StyleSheet.absoluteFill, s.code]}>
+    <MovingView entering={appear} pointerEvents="none" style={[StyleSheet.absoluteFill, s.code]}>
       {Array.from({ length: places }, (_, index) => (
         <View
           key={index}
           style={[s.place, index === places / 2 && s.half, (isWrong || index === code.length) && s.marked, { backgroundColor: c.field, borderColor: isWrong ? c.danger : index === code.length ? c.active : c.cardOutline }]}
         >
           {code[index] && (
-            <Animated.Text key={code[index]} allowFontScaling={false} entering={ZoomIn.springify().damping(14).stiffness(260)} style={[s.sign, places > CODE && s.small, { color: c.onSurface }]}>
-              {code[index]}
-            </Animated.Text>
+            <Text allowFontScaling={false} style={[s.sign, places > CODE && s.small]}>{code[index]}</Text>
           )}
         </View>
       ))}

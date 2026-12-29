@@ -15,7 +15,7 @@ import { usePageScroll } from '@/components/ui/page';
 import { usePull } from '@/components/ui/pull';
 import { useTimersHeight } from '@/components/ui/timers';
 import { BAR_GAP, BAR_HEIGHT, MARGIN, TAB_BAR_HEIGHT } from '@/constants/design';
-import { comesGlass, goes, moving } from '@/constants/motion';
+import { appear, moving, vanish } from '@/constants/motion';
 import { CATEGORIES, mealKey, type MealDTO } from '@/data/meals';
 import { type MealCategory, useRecipe } from '@/data/recipes';
 import { formatDay, formatWeekday } from '@/date-tools';
@@ -109,14 +109,14 @@ export const DayPage = memo(function DayPage({ date, meals, failure, hidden, onR
             {meals && placesOf(meals, date >= today).map((place) => {
               if (typeof place === 'string') {
                 return (
-                  <MovingView key={place} entering={comesGlass} exiting={goes} layout={moving}>
+                  <MovingView key={place} entering={appear} exiting={vanish} layout={moving}>
                     <FreeTime category={place} onPress={() => go.addDish(date, { category: place })} />
                   </MovingView>
                 );
               }
               const key = mealKey(place.id);
               return (
-                <MovingView key={key} entering={comesGlass} exiting={goes} layout={moving}>
+                <MovingView key={key} entering={appear} exiting={vanish} layout={moving}>
                   <Dish meal={place} isHidden={hidden === key} onRaise={onRaise} onPlaced={(y, height) => bringNew(key, y, height)} bringIn={bringIn} />
                 </MovingView>
               );

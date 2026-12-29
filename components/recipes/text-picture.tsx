@@ -23,7 +23,7 @@ export function TextPicture({ source, size = { width: 3, height: 2 }, onLost, ch
       <Image
         source={source}
         contentFit="cover"
-        transition={200}
+        cachePolicy="memory-disk"
         accessible={false}
         onError={() => {
           lose(source.uri);

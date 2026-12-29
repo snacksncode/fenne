@@ -1,10 +1,10 @@
 /** The server's codes. `fields` has the ones that need other words in a certain field. */
 export default {
-  offline: 'No connection. Check the internet and try again.',
+  offline: 'No connection. Check your internet and try again.',
   no_internet: 'You are offline. Check your connection.',
-  unreachable: 'We cannot reach Fenne. Check the internet or try again in a moment.',
+  unreachable: 'We cannot reach Fenne. Check your internet or try again in a moment.',
   server: 'Something broke on our side. Try again in a moment.',
-  session_expired: 'Your session expired. Log in again.',
+  session_expired: 'You were logged out. Log in again.',
 
   required: 'This field is required.',
   invalid: 'This value is not valid.',
@@ -13,7 +13,7 @@ export default {
   not_found: 'This is gone. Someone in your household may have deleted it.',
   conflict: 'Someone has just changed this. Check it and try again.',
   too_many_requests: 'Too many attempts. Try again later.',
-  invalid_credentials: 'The e-mail or password is wrong.',
+  invalid_credentials: 'The email or password is wrong.',
   last_person: 'You are the only person here, so you cannot leave this household.',
   not_host: 'Only the person who manages the household can remove others.',
   other_household: 'This change was for a household you are no longer in.',
@@ -21,8 +21,8 @@ export default {
 
   fields: {
     email: {
-      taken: 'This e-mail already has an account.',
-      invalid: 'Check the e-mail address.',
+      taken: 'This email already has an account.',
+      invalid: 'Check the email address.',
       too_many_requests: 'Too many codes in a short time. Try again in an hour.',
     },
     code: { invalid: 'The code is wrong or no longer works.' },

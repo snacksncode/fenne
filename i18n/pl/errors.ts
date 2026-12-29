@@ -4,7 +4,7 @@ export default {
   no_internet: 'Brak internetu. Sprawdź połączenie.',
   unreachable: 'Nie możemy połączyć się z Fenne. Sprawdź internet albo spróbuj za chwilę.',
   server: 'Coś się u nas zepsuło. Spróbuj za chwilę.',
-  session_expired: 'Sesja wygasła. Zaloguj się jeszcze raz.',
+  session_expired: 'Wylogowano. Zaloguj się jeszcze raz.',
 
   required: 'To pole jest wymagane.',
   invalid: 'Ta wartość jest nieprawidłowa.',
@@ -15,7 +15,7 @@ export default {
   too_many_requests: 'Za dużo prób. Spróbuj później.',
   invalid_credentials: 'E-mail albo hasło się nie zgadza.',
   last_person: 'Nikogo więcej tu nie ma, więc nie możesz opuścić tego domu.',
-  not_host: 'Osoby z domu usuwa tylko ten, kto nim zarządza.',
+  not_host: 'Osoby z domu usuwa tylko osoba, która nim zarządza.',
   other_household: 'Ta zmiana była dla domu, w którym już nie jesteś.',
   waiting_changes: 'Ostatnie zmiany jeszcze się wysyłają. Spróbuj za chwilę.',
 

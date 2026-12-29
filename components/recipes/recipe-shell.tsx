@@ -6,7 +6,6 @@ import { Platform, Pressable, StyleSheet, useWindowDimensions, View, type ViewIn
 import { type KeyboardAwareScrollViewRef, useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller';
 import Animated, { type AnimatedRef, Extrapolation, interpolate, useAnimatedRef, useAnimatedStyle, useReducedMotion, useScrollOffset } from 'react-native-reanimated';
 import { NoGlass } from '@/components/native/glass';
-import { MovingView } from '@/components/native/moving-view';
 import { Text } from '@/components/native/text';
 import { pageCorners, RecipeHero, useRecipeHero } from '@/components/recipes/recipe-hero';
 import { BackButton, CloseButton, TopButton } from '@/components/ui/bars';
@@ -16,7 +15,6 @@ import { KeyboardScroll } from '@/components/ui/keyboard-scroll';
 import { BigButton } from '@/components/ui/options';
 import { PortalHost } from '@/components/ui/portal';
 import { BAR_GAP } from '@/constants/design';
-import { bubblesAway, bubblesUp } from '@/constants/motion';
 import { useBackButton } from '@/hooks/use-back-button';
 import { useColors } from '@/hooks/use-styles';
 
@@ -117,7 +115,7 @@ export function RecipeShell({ recipe, isEditing, isChanging = false, isCover, on
           bar={
             <>
               <View pointerEvents="box-none" style={{ width: BUTTON }}>
-                {isCover ? <CloseButton onPress={close} /> : !isEditing && <MovingView entering={bubblesUp} exiting={bubblesAway}><BackButton /></MovingView>}
+                {isCover ? <CloseButton onPress={close} /> : !isEditing && <BackButton />}
               </View>
               {!isEditing && (
                 <Animated.View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[s.barName, barName]}>
@@ -126,11 +124,7 @@ export function RecipeShell({ recipe, isEditing, isChanging = false, isCover, on
               )}
               {/* Also when it is empty, it keeps the name in the middle of the screen. */}
               <View pointerEvents="box-none" style={{ width: BUTTON }}>
-                {isEditing && (
-                  <MovingView entering={bubblesUp} exiting={bubblesAway}>
-                    <TopButton label={t(hasPhoto ? 'photo_change' : 'photo_add')} Icon={Camera} onPress={question.open} />
-                  </MovingView>
-                )}
+                {isEditing && <TopButton label={t(hasPhoto ? 'photo_change' : 'photo_add')} Icon={Camera} onPress={question.open} />}
               </View>
             </>
           }

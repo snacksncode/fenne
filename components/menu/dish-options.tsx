@@ -1,13 +1,13 @@
-import { ArrowUpDown, ChevronLeft, Pencil, Trash2 } from 'lucide-react-native';
+import { ArrowUpDown, ChevronLeft, Repeat2, Trash2 } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 import { Still } from '@/components/native/moving-view';
 import { DishCard, RAISING } from '@/components/menu/dish-card';
-import { out } from '@/constants/motion';
+import { MENU_SCALE, out } from '@/constants/motion';
 import { useMealChanges } from '@/hooks/use-meal-changes';
 import { useTabsBottom } from '@/components/ui/bars';
 import { mealIcons } from '@/components/ui/meal-icons';
@@ -71,15 +71,13 @@ export function DishOptions({ raised: { meal, recipe, isHeld, y: startY, height:
 
   const shown = useSharedValue(0);
   const isGone = useSharedValue(false);
-  const pop = useSharedValue(1);
   /** Its place in the Menu, where it comes from and goes back to. */
   const home = useSharedValue(startY);
   const place = useSharedValue(y);
   const panel = useSharedValue(tall);
   useEffect(() => {
     shown.set(withTiming(1, RAISING));
-    pop.set(withSequence(withTiming(1.03, { duration: 130 }), withTiming(1, RAISING)));
-  }, [shown, pop]);
+  }, [shown]);
   useEffect(() => {
     place.set(withTiming(y, RAISING));
     panel.set(withTiming(tall, RAISING));
@@ -124,7 +122,7 @@ export function DishOptions({ raised: { meal, recipe, isHeld, y: startY, height:
   const actions: Option[] = [
     { name: t('move'), Icon: ArrowUpDown, onPress: () => openOther(() => go.arrange(meal.date, meal.id)) },
     { name: t('category'), Icon: mealIcons[category], color: colors[category].onTile, value: t(`categories.${category}`).toLocaleLowerCase(), onPress: () => setStep('time') },
-    { name: t('change'), Icon: Pencil, onPress: () => openOther(() => go.addDish(meal.date, { replace: meal.id })) },
+    { name: t('change'), Icon: Repeat2, onPress: () => openOther(() => go.addDish(meal.date, { replace: meal.id })) },
     { name: t('remove'), Icon: Trash2, isDestructive: true, onPress: takeAway },
   ];
   const times: Option[] = [
@@ -136,14 +134,14 @@ export function DishOptions({ raised: { meal, recipe, isHeld, y: startY, height:
   const dim = useAnimatedStyle(() => ({ opacity: shown.get() }));
   const dish = useAnimatedStyle(() => ({
     opacity: isGone.get() ? shown.get() : 1,
-    transform: [{ translateY: isGone.get() ? place.get() : mix(home.get(), place.get(), shown.get()) }, { scale: pop.get() }],
+    transform: [{ translateY: isGone.get() ? place.get() : mix(home.get(), place.get(), shown.get()) }],
   }));
   const optionsPlace = useAnimatedStyle(() => {
     const at = isGone.get() ? place.get() : mix(home.get(), place.get(), shown.get());
     return {
       height: panel.get() + 2 * ROOM,
-      // Only its size: iOS does not draw glass that is partly transparent.
-      transform: [{ translateY: (isAbove ? at - GAP - panel.get() : at + dishHeight + GAP) - ROOM }, { scale: shown.get() }],
+      opacity: shown.get(),
+      transform: [{ translateY: (isAbove ? at - GAP - panel.get() : at + dishHeight + GAP) - ROOM }, { scale: mix(MENU_SCALE, 1, shown.get()) }],
     };
   });
 
@@ -157,7 +155,7 @@ export function DishOptions({ raised: { meal, recipe, isHeld, y: startY, height:
         <DishCard name={name} category={category} recipe={recipe} onPress={leave} onMore={leave} raised={{ isOpen: !isLeaving, isHeld }} />
       </Animated.View>
 
-      <Animated.View pointerEvents="box-none" style={[s.options, { transformOrigin: isAbove ? 'bottom' : 'top' }, optionsPlace]}>
+      <Animated.View pointerEvents="box-none" style={[s.options, { transformOrigin: isAbove ? 'bottom right' : 'top right' }, optionsPlace]}>
         <Still>
           <View key={step} style={[s.step, { height: tall }, isAbove ? { bottom: ROOM } : { top: ROOM }]}>
             {/* Scrolls only where the phone is too small for all of them, because iOS blurs the top of what scrolls. */}

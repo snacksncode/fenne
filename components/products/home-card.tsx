@@ -22,15 +22,6 @@ import { useColors } from '@/hooks/use-styles';
 import { type Amount, amountOf, inBase, stepped, toQuantity } from '@/lib/amount';
 import { haptics } from '@/lib/haptics';
 
-/** What no dish waits for. The fresh one goes to the dishes first, then the frozen one. */
-export function freeOf(item: HomeItemDTO | undefined, stock: Stock, isFrozen: boolean) {
-  const mine = isFrozen ? stock.frozen : stock.fresh;
-  // What cannot be counted together cannot be taken away either.
-  if (!item?.needed || !mine || Object.keys(item.loose).length > 0 || (isFrozen && stock.fresh === null)) return undefined;
-  const taken = Math.max(0, item.needed - (isFrozen ? stock.fresh! : 0));
-  return Math.max(0, mine - taken);
-}
-
 type Props = {
   product: ProductDTO;
   /** Missing when there is nothing at home. */
@@ -128,6 +119,7 @@ export function HomeCard({ product, item, isFrozen, onFrozen, ingredient, childr
     return (
       <PartAmount
         amount={amount}
+        startsFull
         kind="freezer"
         title={t('card.freeze_now')}
         action={t('card.freeze')}
@@ -139,13 +131,11 @@ export function HomeCard({ product, item, isFrozen, onFrozen, ingredient, childr
   }
 
   const inWords = need ? write(need) : ingredient && format(null, ingredient.unit);
-  const free = isInRecipe ? undefined : freeOf(item, draft ? { ...stock, [place]: inBase(draft).count } : stock, isFrozen);
   const options: Option[] = [{ id: 'list', name: listed ? t('card.on_list') : t('card.to_list'), Icon: listed ? Check : ShoppingBasket, onPress: toggleListed }];
   if (!isInRecipe && !isGone) {
-    options.push({ id: 'move', name: isFrozen ? t('card.take_out') : t('card.freeze'), Icon: isFrozen ? Refrigerator : Snowflake, color: c.frozenIcon, onPress: () => freeze() });
-    if (!isFrozen && amount && stepped(amount, -1).count >= leastOf(amount)) {
-      options.push({ name: t('card.freeze_part'), Icon: Snowflake, color: c.frozenIcon, onPress: () => setFreezingPart(true) });
-    }
+    // How much of it goes to the freezer is asked only when there is something to divide.
+    const canPart = !isFrozen && !!amount && stepped(amount, -1).count >= leastOf(amount);
+    options.push({ id: 'move', name: isFrozen ? t('card.take_out') : t('card.freeze'), Icon: isFrozen ? Refrigerator : Snowflake, color: c.frozenIcon, onPress: canPart ? () => setFreezingPart(true) : () => freeze() });
   }
   return (
     <>
@@ -157,17 +147,11 @@ export function HomeCard({ product, item, isFrozen, onFrozen, ingredient, childr
         </View>
       )}
       <AmountPlace>
-        <GroupTitle
-          isOverLines
-          kind={isFrozen ? 'freezer' : 'home'}
-          value={!free ? undefined : t('card.free', { amount: write(amountOf(forEyes(free, unit), unit)) })}
-        >
-          {label}
-        </GroupTitle>
+        <GroupTitle isOverLines kind={isFrozen ? 'freezer' : 'home'}>{label}</GroupTitle>
         {amount ? (
           <AmountStepper size="large" label={`${label}, ${product.name}`} amount={amount} most={mostOf(amount)} onChange={change} />
         ) : (
-          <WriteAmount start={start} onPress={() => changeNow(start)} />
+          <WriteAmount onPress={() => changeNow(start)} />
         )}
       </AmountPlace>
       {children}

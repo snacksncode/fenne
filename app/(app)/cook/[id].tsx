@@ -66,15 +66,10 @@ type CookProps = { recipe: RecipeDTO; /** The timer that led here. */ touched?: 
 
 function Cook({ recipe, touched }: CookProps) {
   useKeepAwake();
-  const cooking = useCooking(recipe);
-  return cooking.isReady ? <CookPage recipe={recipe} touched={touched} cooking={cooking} /> : <Frame>{null}</Frame>;
-}
-
-function CookPage({ recipe, touched, cooking }: CookProps & { cooking: ReturnType<typeof useCooking> }) {
   const { t } = useTranslation(['recipes', 'shopping']);
   const { top } = useSafeAreaInsets();
   const bottom = useTabsBottom();
-  const { timers, start } = cooking;
+  const { timers, start } = useCooking(recipe);
   const scroll = useAnimatedRef<Animated.ScrollView>();
   const content = useRef<ViewInstance>(null);
   const places = useRef(new Map<string, ViewInstance | null>());

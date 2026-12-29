@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next';
 import { Keyboard, Pressable, StyleSheet, TextInput, type TextInputInstance, View, type ViewInstance } from 'react-native';
 import type { KeyboardAwareScrollViewRef } from 'react-native-keyboard-controller';
 import type { AnimatedRef } from 'react-native-reanimated';
-import { MovingView } from '@/components/native/moving-view';
 import { Glass } from '@/components/native/glass';
 import { MOST, Text } from '@/components/native/text';
 import { type EditedIngredient, type IngredientHeading, type IngredientRow, isIngredient, isUndecided } from '@/components/recipes/edited-recipe';
@@ -15,7 +14,6 @@ import { IngredientLine } from '@/components/recipes/ingredient-line';
 import { MovableRows } from '@/components/recipes/movable-rows';
 import type { Suggestion } from '@/components/recipes/written-ingredient';
 import { inField, MARGIN, type } from '@/constants/design';
-import { bubblesAway, bubblesUp } from '@/constants/motion';
 import type { ProductAmount } from '@/data/recipes';
 import { useColors } from '@/hooks/use-styles';
 import { caret } from '@/lib/caret';
@@ -81,9 +79,9 @@ export function IngredientsEditor({ scroll, rows, onChange, onRename, onOpen, ch
           value={adding}
         />
         {!!written && (
-          <MovingView entering={bubblesUp} exiting={bubblesAway}><Glass tint={c.pill} edge={c.pillOutline} style={s.token}>
+          <Glass tint={c.pill} edge={c.pillOutline} style={s.token}>
             <Text variant="section" color="onPill" numberOfLines={1} maxFontSizeMultiplier={1.6}>{written}</Text>
-          </Glass></MovingView>
+          </Glass>
         )}
       </Pressable>
       {/* They come with every letter, so they are simply there. */}

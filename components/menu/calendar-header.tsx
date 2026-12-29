@@ -1,4 +1,4 @@
-import { ChevronDown } from 'lucide-react-native';
+import { CalendarDays, ChevronDown } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
@@ -54,6 +54,7 @@ export function CalendarHeader({ pager, today, byDay }: { pager: DayPager; today
             containerStyle={{ flexShrink: 1 }}
             style={s.month}
           >
+            <CalendarDays size={28} color={c.active} strokeWidth={2.3} style={s.sign} />
             <Text variant="title" numberOfLines={1} style={{ flexShrink: 1 }}>{name}</Text>
             <Animated.View style={[{ marginTop: 3 }, arrow]}>
               <ChevronDown size={24} color={c.onSurfaceMuted} strokeWidth={2.4} />
@@ -90,6 +91,7 @@ export function CalendarHeader({ pager, today, byDay }: { pager: DayPager; today
 const s = StyleSheet.create({
   header: { minHeight: 44, marginHorizontal: MARGIN, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   month: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  sign: { marginRight: 4 },
   weeks: { position: 'absolute', top: 0, left: 0 },
   handle: { height: 16, alignItems: 'center', justifyContent: 'center' },
 });

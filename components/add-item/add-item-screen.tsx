@@ -1,9 +1,9 @@
-import { type ReactNode, useDeferredValue, useEffect, useRef } from 'react';
+import { type ReactNode, useDeferredValue, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { type FlatList, StyleSheet, View } from 'react-native';
-import Animated from 'react-native-reanimated';
+import { StyleSheet, View } from 'react-native';
 import { MovingView } from '@/components/native/moving-view';
 import { AddingCard } from '@/components/add-item/adding-card';
+import { useAlready } from '@/components/add-item/already';
 import { OptionRow } from '@/components/add-item/option-row';
 import { type EntryProps, useEntry } from '@/components/add-item/use-entry';
 import { Pending } from '@/components/native/states';
@@ -11,12 +11,12 @@ import { Glass } from '@/components/native/glass';
 import { Text } from '@/components/native/text';
 import { useAmountWords } from '@/components/products/amounts';
 import { GlassField } from '@/components/ui/bars';
+import { FoundRows } from '@/components/ui/found-rows';
 import { GroupTitle } from '@/components/ui/group-title';
 import { usePageScroll } from '@/components/ui/page';
 import { SheetScreen, useSheetSpace } from '@/components/ui/sheet-screen';
 import { MARGIN, TITLED_SPACE } from '@/constants/design';
-import { bubblesAway, bubblesUp, comesGlass, goes } from '@/constants/motion';
-import type { ProductOption } from '@/data/products';
+import { vanish } from '@/constants/motion';
 import { useFocusOnOpen } from '@/hooks/use-focus-on-open';
 import { useColors } from '@/hooks/use-styles';
 
@@ -31,19 +31,16 @@ export function AddItemScreen({ question, ...props }: Props) {
   const { t } = useTranslation(['list', 'home']);
   const c = useColors();
   const { write } = useAmountWords();
-  const rows = useRef<FlatList<ProductOption>>(null);
   const { scrolled, onScroll } = usePageScroll();
   const space = useSheetSpace();
   const entry = useEntry(props);
   const { field, card, isDone, token } = entry;
   /** The list. The field and the card never wait for it, however fast somebody writes. */
   const list = useDeferredValue(entry);
+  const alreadyOf = useAlready(where);
   const { products, isReady, isWritten, query, options, addedCount } = list;
 
-  useEffect(() => {
-    rows.current?.scrollToOffset({ offset: 0, animated: false });
-    scrolled.set(0);
-  }, [query, scrolled]);
+  useEffect(() => scrolled.set(0), [query, scrolled]);
   useFocusOnOpen(field);
 
   /** Over the first row of a group. */
@@ -64,8 +61,8 @@ export function AddItemScreen({ question, ...props }: Props) {
         <>
           {question}
           {card && (
-            <MovingView entering={comesGlass} exiting={goes} pointerEvents={isDone ? 'none' : 'auto'}>
-              <AddingCard {...card} where={where} added={entry.addedOf(card.option)} isDone={isDone} onAmount={entry.step} onPlace={entry.choosePlace} onAdd={entry.press} />
+            <MovingView exiting={vanish} pointerEvents={isDone ? 'none' : 'auto'}>
+              <AddingCard {...card} where={where} added={entry.addedOf(card.option)} isDone={isDone} onAmount={entry.step} onPlace={entry.choosePlace} onAisle={entry.chooseAisle} onAdd={entry.press} />
             </MovingView>
           )}
         </>
@@ -73,48 +70,46 @@ export function AddItemScreen({ question, ...props }: Props) {
       field={
         <GlassField ref={field} placeholder={t(where === 'list' ? 'add_example' : 'home:what_have')} value={entry.text} onChange={entry.edit} onSubmit={entry.addBest} isFocused>
           {token && (
-            <MovingView entering={bubblesUp} exiting={bubblesAway}><Glass tint={c.pill} edge={c.pillOutline} style={s.token}>
+            <Glass tint={c.pill} edge={c.pillOutline} style={s.token}>
               <Text variant="section" color="onPill" numberOfLines={1} maxFontSizeMultiplier={1.4}>{write(token)}</Text>
-            </Glass></MovingView>
+            </Glass>
           )}
         </GlassField>
       }
     >
-      <Animated.FlatList
-        ref={rows as never}
-        key={isWritten ? 'found' : 'recent'}
-        // The best ones are right above the card, the recent ones are read from the top.
-        inverted={isWritten}
-        data={options}
-        keyExtractor={(option) => `${option.id} ${option.name}`}
-        onScroll={onScroll}
-        scrollEventThrottle={16}
-        showsVerticalScrollIndicator={false}
-        automaticallyAdjustsScrollIndicatorInsets={false}
-        keyboardDismissMode="on-drag"
-        keyboardShouldPersistTaps="handled"
-        ListHeaderComponent={isWritten ? space.underFloating : space.underHeader}
-        ListFooterComponent={isWritten ? space.underHeader : space.underFloating}
-        contentContainerStyle={{ flexGrow: 1 }}
-        ListEmptyComponent={isReady ? undefined : <Pending query={products} what={t('home:products_not_loaded')} skeleton={<View />} />}
-        renderItem={({ item, index }) => (
-          <>
-            {groupAt(index)}
-            <OptionRow
-              option={item}
-              isNew={isWritten && item === list.created}
-              query={query}
-              foundBy={isWritten ? list.foundBy.get(item) : undefined}
-              amount={list.amountOf(item)}
-              where={where}
-              added={list.addedOf(item)}
-              hasLine={hasLine(index)}
-              onPick={() => list.pick(item)}
-              onPlus={() => list.toggle(item)}
-            />
-          </>
-        )}
-      />
+      {isReady ? (
+        <FoundRows
+          key={isWritten ? 'found' : 'recent'}
+          // The best ones are right above the card, the recent ones are read from the top.
+          isRising={isWritten}
+          items={options}
+          keyOf={(option) => (isWritten && option === list.created ? 'new' : `${option.id} ${option.name}`)}
+          query={query}
+          onScroll={onScroll}
+          underHeader={space.underHeader}
+          underFloating={space.underFloating}
+        >
+          {(option, index) => (
+            <>
+              {groupAt(index)}
+              <OptionRow
+                option={option}
+                isNew={isWritten && option === list.created}
+                query={query}
+                foundBy={isWritten ? list.foundBy.get(option) : undefined}
+                amount={list.amountOf(option)}
+                facts={alreadyOf(option, list.addedOf(option))}
+                added={list.addedOf(option)}
+                hasLine={hasLine(index)}
+                onPick={() => list.pick(option)}
+                onPlus={() => list.toggle(option)}
+              />
+            </>
+          )}
+        </FoundRows>
+      ) : (
+        <Pending query={products} what={t('home:products_not_loaded')} skeleton={<View />} />
+      )}
     </SheetScreen>
   );
 }
