@@ -6,15 +6,12 @@ import { OptionRows } from '@/components/ui/options';
 import { CARD_SPACE, TITLED_SPACE } from '@/constants/design';
 
 type Props = {
-  /** What happens to the written name, such as "Dodaj „Rosół babci”". */
   title: string;
-  /** There are recipes over it. */
   isUnder: boolean;
   onWithRecipe: () => void;
   onWithout: () => void;
 };
 
-/** The two ways to plan a dish that no recipe has. */
 export function NewDish({ title, isUnder, onWithRecipe, onWithout }: Props) {
   const { t } = useTranslation('meals');
   return (

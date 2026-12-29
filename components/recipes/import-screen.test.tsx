@@ -55,7 +55,6 @@ const field = (label = 'import_example') => app!.root.findAll(({ props }) => pro
 const texts = () => all('Text').map(({ children }) => children);
 const buttons = () => all('BigButton').map(({ text }) => text);
 const press = (text: string) => act(async () => all('BigButton').find((button) => button.text === text)!.onPress());
-/** Pasted into the place for a link. */
 const add = (text: string) => act(async () => field().onChangeText(text));
 const write = async (text: string) => {
   if (buttons().includes('import_text')) await press('import_text');
@@ -139,7 +138,6 @@ it('shows a page without a recipe, and goes on by itself when there is one', asy
   await paste(LINK);
   await read('Zaloguj');
   expect(page().isShown).toBe(true);
-  // A clock on it, or another small thing.
   await read('Zaloguj!');
   expect(mockImport).toHaveBeenCalledTimes(1);
 
@@ -148,7 +146,6 @@ it('shows a page without a recipe, and goes on by itself when there is one', asy
   await read();
   expect(page().isShown).toBe(true);
   await act(async () => mockImport.mock.calls[1][0].onProgress({ name: 'Leczo', ingredients: [{ name: 'Papryka', quantity: 4, unit: 'szt.' }] }));
-  // It may still turn out to be only a part, so nothing jumps under the finger.
   expect(page().isShown).toBe(true);
   await act(async () => answer(IMPORTED));
   expect(mockReplace).toHaveBeenCalled();
@@ -327,7 +324,6 @@ it('takes what is shared while it is open, in place of what was there', async ()
   mockShared = null;
   await settle();
   expect(mockImport).toHaveBeenCalledWith(expect.objectContaining({ text: TEXT, photos: ['small-a'] }));
-  // The link that was there before has nothing to do with it.
   expect(lastImported()).not.toHaveProperty('source_url');
 });
 

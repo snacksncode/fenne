@@ -10,10 +10,8 @@ import { useColors } from '@/hooks/use-styles';
 import type { Paragraph, Timer } from '@/lib/recipe-text';
 import { tied } from '@/utils/tied';
 
-/** To be read from where the pot stands. */
 const SIZE = 20;
 const LINE = 31;
-/** Of a time on its button, a bit less than the line. */
 const PILL = 30;
 const LARGEST = 1.7;
 
@@ -23,12 +21,10 @@ const clocks = { ready: TimerIcon, running: AlarmClockCheck, paused: Pause };
 type Props = {
   ref?: Ref<ViewInstance>;
   paragraph: Paragraph;
-  /** What the timer of a time in the text does now. */
   clockOf: (start: number) => Clock;
   onTimer: (timer: Timer & { name: string }) => void;
 };
 
-/** A paragraph to cook from. Only a time is on a color, because it is a button that starts its own timer. Nothing is added to what somebody wrote. The space around it is up to the page. */
 export function CookParagraph({ ref, paragraph: { kind, text, timers }, clockOf, onTimer }: Props) {
   const { t } = useTranslation('recipes');
   const c = useColors();
@@ -63,14 +59,12 @@ export function CookParagraph({ ref, paragraph: { kind, text, timers }, clockOf,
   }));
 
   const words = tied(text);
-  /** What touches a button, e.g. a full stop, stays with it at the end of a line. */
   const between = (from: number, to: number) => {
     const part = words.slice(from, to);
     return `${from > 0 && /^\S/.test(part) ? JOINER : ''}${part}${to < words.length && /\S$/.test(part) ? JOINER : ''}`;
   };
   return (
     <View ref={ref} collapsable={false}>
-      {/* A screen reader does not see a button inside a text, so it gets the whole paragraph with its times as actions. */}
       <View
         accessible
         accessibilityLabel={text}
@@ -90,7 +84,6 @@ export function CookParagraph({ ref, paragraph: { kind, text, timers }, clockOf,
   );
 }
 
-/** What to look out for at this moment, together on one card under the paragraph. */
 export function CookTips({ children }: { children: ReactNode }) {
   const c = useColors();
   const scale = Math.max(1, Math.min(useWindowDimensions().fontScale, LARGEST));
@@ -102,7 +95,6 @@ export function CookTips({ children }: { children: ReactNode }) {
   );
 }
 
-/** No line ends here. */
 const JOINER = '\u2060';
 
 const SMALL_LINE = 26;
@@ -110,7 +102,6 @@ const s = StyleSheet.create({
   text: { fontSize: SIZE, lineHeight: LINE },
   small: { fontSize: 18 },
   strong: { fontFamily: 'Satoshi-Bold', fontSize: SIZE - 1, lineHeight: PILL },
-  // The words on it stand on the line of the text. Android puts the bottom of this place on it, and only what is inside can be moved.
   place: { justifyContent: 'center', top: 1.5 },
   lower: { top: Platform.OS === 'ios' ? 0 : 7 },
   time: { borderRadius: PILL / 2, paddingLeft: 9, paddingRight: 12, flexDirection: 'row', alignItems: 'center', gap: 4 },

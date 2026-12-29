@@ -4,13 +4,10 @@ import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { press, PRESS_SLIP, PRESSED_SCALE } from '@/constants/motion';
 
 type Props = Omit<PressableProps, 'style' | 'onPressIn' | 'onPressOut'> & {
-  /** Of what gets smaller under the finger. */
   style?: StyleProp<ViewStyle>;
-  /** Of what takes its place among others. */
   containerStyle?: StyleProp<ViewStyle>;
 };
 
-/** A button that gives way under the finger. */
 export function Touch({ style, containerStyle, children, ...props }: Props) {
   const [isPressed, setIsPressed] = useState(false);
   const isStill = useReducedMotion();

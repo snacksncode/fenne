@@ -67,7 +67,6 @@ function Email() {
     } catch (error) {
       if (!(error instanceof ApiError)) isAnswerLost.current = true;
       if (!(error instanceof ApiError) || !isAnswerLost.current) throw error;
-      // The code may be refused only because the first try did add the address.
       if ((await savedEmail()) !== answer.email.toLowerCase()) throw error;
     }
     void closeSheets();
@@ -75,7 +74,6 @@ function Email() {
   return <EmailSteps action={t('save')} verify={verify} />;
 }
 
-/** Asked on the way to an invitation, or changed in the settings. */
 function Name({ isInviting }: { isInviting?: boolean }) {
   const { t } = useTranslation('account');
   const { data: me } = useMe();
@@ -115,7 +113,6 @@ function Password() {
           autoComplete: 'new-password',
           check: (password) => {
             if (password.length < 8) return t('errors:fields.new_password.invalid');
-            // The server counts bytes, and "ą" has two.
             return new TextEncoder().encode(password).length > 72 ? t('password_too_long') : undefined;
           },
         },
@@ -130,7 +127,6 @@ function Password() {
 
 const Sheet = ({ name, children }: { name: AccountSheet; children: ReactNode }) => <SheetFrame name={name} onDidDismiss={() => sheetClosed(name)}>{children}</SheetFrame>;
 
-/** Opened with `openSheet`. What is in a sheet is there only while it is open. */
 export const AccountSheets = () => (
   <>
     <Sheet name="log-in"><LogIn /></Sheet>

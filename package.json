@@ -10,7 +10,8 @@
     "test": "jest",
     "test:watch": "jest --watchAll",
     "types": "tsc --noEmit",
-    "lint": "expo lint"
+    "lint": "expo lint",
+    "check": "tsc --noEmit && eslint . --max-warnings 0 && jest --maxWorkers=2 --silent"
   },
   "dependencies": {
     "@expo/metro-runtime": "~58.0.19",

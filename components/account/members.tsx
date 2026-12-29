@@ -11,7 +11,6 @@ import { type HouseholdDTO, useRemoveMember } from '@/data/account';
 import { useAttempt } from '@/hooks/use-attempt';
 import { useColors } from '@/hooks/use-styles';
 
-/** Everybody in the household. Only the host can touch the others, to remove them. */
 export function Members({ household }: { household: HouseholdDTO }) {
   const { t } = useTranslation('account');
   const people = usePeople();

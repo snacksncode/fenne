@@ -1,7 +1,3 @@
-/**
- * Detects if HTML content is empty.
- * Handles empty tags, whitespace, and HTML entities.
- */
 export function isHtmlEmpty(html: string): boolean {
   if (!html) return true;
 

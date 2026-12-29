@@ -9,11 +9,9 @@ import { haptics } from '@/lib/haptics';
 type Props = {
   title: string;
   isLoading?: boolean;
-  /** With a promise, other touches are ignored until it ends. */
   onPress: () => unknown;
 };
 
-/** For what failed: another try. Every other big button is `BigButton`. */
 export function Button({ title, isLoading, onPress }: Props) {
   const colors = useColors();
   const press = useOnce(() => {

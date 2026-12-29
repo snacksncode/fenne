@@ -2,7 +2,7 @@ import { PencilLine, Trash2 } from 'lucide-react-native';
 import { memo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
-import Animated, { FadeIn, useAnimatedStyle } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { MovingView } from '@/components/native/moving-view';
 import type { AisleRows } from '@/components/list/arrange';
 import { useRowQuantity } from '@/components/list/quantity';
@@ -12,7 +12,7 @@ import { Text } from '@/components/native/text';
 import { AisleGroup } from '@/components/ui/aisle-group';
 import { Pill } from '@/components/ui/pill';
 import { Swipe, type SwipeAction, swipeActionsOf } from '@/components/ui/swipe';
-import { moving, out, vanish } from '@/constants/motion';
+import { appearAfter, moving, vanish } from '@/constants/motion';
 import { type ListItemDTO, useCheck, useIsLastToBuy, useRemoveFromList, useUncheck } from '@/data/list';
 import { nameOf } from '@/data/list-rows';
 import { useCheckProgress } from '@/hooks/use-check-progress';
@@ -21,11 +21,8 @@ import { useColors } from '@/hooks/use-styles';
 import { haptics } from '@/lib/haptics';
 import { openProduct } from '@/lib/opened-product';
 
-/** How much a bought thing fades: somebody still reads what the other person has bought. Its circle stays as it is. The amount and the name of the aisle are already paler than a name, so they fade less. */
 const FADED = { name: 0.34, pale: 0.08 };
-/** How long the screen above takes to go away. */
 export const LEAVING = 380;
-/** From the top of a card to its first row. */
 export const CARD_HEAD = 58;
 
 function useFade(isFaded: boolean) {
@@ -35,9 +32,8 @@ function useFade(isFaded: boolean) {
   return { progress, fade, fadePale };
 }
 
-type RowProps = { row: ListItemDTO; days: number; /** The shopping has just brought it. */ hasArrived: boolean; onPlace: (id: string, y: number) => void };
+type RowProps = { row: ListItemDTO; days: number; hasArrived: boolean; onPlace: (id: string, y: number) => void };
 
-/** One thing to buy. Touching it anywhere but its amount ticks it. A tick makes new aisles, but the other rows stay the same. */
 const Row = memo(function Row({ row, days, hasArrived, onPlace }: RowProps) {
   const { t } = useTranslation(['common', 'list']);
   const c = useColors();
@@ -54,12 +50,11 @@ const Row = memo(function Row({ row, days, hasArrived, onPlace }: RowProps) {
   const [isPressed, setIsPressed] = useState(false);
   const [isNew] = useState(hasArrived);
   const open = () => openProduct({ from: 'list', rowId: row.id });
-  // What is bought is at home already and stays there.
   const actions: SwipeAction[] = [{ name: t('list:swipe.remove'), Icon: Trash2, kind: 'remove', isLeaving: true, onPress: () => remove(row.id) }];
   if (!isBought) actions.push({ name: t('list:swipe.change'), Icon: PencilLine, kind: 'other', onPress: open });
   return (
     <MovingView
-      entering={isNew ? FadeIn.delay(LEAVING).duration(180).easing(out) : undefined}
+      entering={isNew ? appearAfter(LEAVING) : undefined}
       exiting={vanish}
       layout={moving}
       onLayout={(event) => onPlace(row.id, event.nativeEvent.layout.y)}
@@ -98,13 +93,10 @@ const Row = memo(function Row({ row, days, hasArrived, onPlace }: RowProps) {
 
 type Props = {
   group: AisleRows;
-  /** Ids of products. */
   arrived: readonly number[];
   onPlace: (y: number) => void;
-  /** The same one every time, or all rows are drawn again. */
   onRowPlace: (id: string, y: number) => void;
 };
-/** One aisle of the shop with its things. Without a name when the names could not be fetched. */
 export function AisleCard({ group: { aisle, items }, arrived, onPlace, onRowPlace }: Props) {
   const { fadePale } = useFade(items.every(({ row }) => row.checked_at));
   return (
@@ -121,8 +113,6 @@ const s = StyleSheet.create({
   check: { flex: 1, alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 16, paddingVertical: 8 },
   circle: { width: 24, alignItems: 'center' },
   name: { flex: 1 },
-  // A long amount in large letters leaves more than half for the name.
   amount: { maxWidth: '50%' },
-  // Between what ticks and what opens there is a bit that does nothing, for a finger that slips.
   pill: { minHeight: 52, justifyContent: 'center', marginLeft: 8, paddingLeft: 4, paddingRight: 16 },
 });

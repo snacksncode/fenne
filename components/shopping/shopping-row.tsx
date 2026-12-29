@@ -13,7 +13,7 @@ import { useAmountWords } from '@/components/products/amounts';
 import { buyFrom, buyToChange, type Dish, dishesOf, homeAmount, homeFrom, homeToChange, isAsMuch, writeNeeded } from '@/components/shopping/amounts';
 import { Pill } from '@/components/ui/pill';
 import { CARD_RADIUS } from '@/constants/design';
-import { check } from '@/constants/motion';
+import { unroll } from '@/constants/motion';
 import type { ShoppingLine } from '@/data/shopping-lines';
 import type { BuyQuantity } from '@/data/shopping-math';
 import { useLargeText } from '@/hooks/use-large-text';
@@ -21,11 +21,10 @@ import { useSize } from '@/hooks/use-size';
 import { useCard, useColors } from '@/hooks/use-styles';
 import { type Amount, PACK } from '@/lib/amount';
 
-/** As high as what is in it. Another touch turns it back from where it is. */
 function Unfolding({ isOpen, children }: { isOpen: boolean; children: ReactNode }) {
   const height = useSharedValue(0);
   const open = useSharedValue(0);
-  useEffect(() => open.set(withTiming(Number(isOpen), { ...check, duration: 240 })), [isOpen, open]);
+  useEffect(() => open.set(withTiming(Number(isOpen), unroll)), [isOpen, open]);
   const frame = useAnimatedStyle(() => ({ height: height.get() * open.get() }));
   return (
     <Animated.View
@@ -39,7 +38,6 @@ function Unfolding({ isOpen, children }: { isOpen: boolean; children: ReactNode 
   );
 }
 
-/** What there already is, with the sign that it has everywhere. */
 const Fact = ({ Icon, color, children }: { Icon: LucideIcon; color: string; children: string }) => (
   <View style={s.fact}>
     <Icon size={15} color={color} strokeWidth={2.4} />
@@ -56,20 +54,16 @@ function DishLine({ dish: { name, amount } }: { dish: Dish }) {
   );
 }
 
-/** To be measured. */
 export type RowView = ComponentRef<typeof View>;
 type Props = {
   line: ShoppingLine;
   isOpen: boolean;
   onToggle: (line: ShoppingLine) => void;
-  /** Without an id it closes. With the row, to see that all of it fits on the screen. */
   onOpen: (id: number | undefined, row: RowView | null) => void;
-  /** In the product's unit. Empty is "some". */
   onHome: (line: ShoppingLine, total: number | null) => void;
   onBuy: (line: ShoppingLine, quantity: BuyQuantity) => void;
 };
 
-/** The whole row ticks, only the pill opens it. Everything under the name goes the full width, also under the pill. Every decision makes all lines anew, so a row looks at what is in its own. */
 export const ShoppingRow = memo(function ShoppingRow({ line, isOpen, onToggle, onOpen, onHome, onBuy }: Props) {
   const { t } = useTranslation('shopping');
   const c = useColors();
@@ -81,7 +75,6 @@ export const ShoppingRow = memo(function ShoppingRow({ line, isOpen, onToggle, o
   const quantityOf = useRowQuantity();
   const view = useRef<RowView>(null);
   const { width: pillWidth, place: edit } = useSize();
-  /** Its editor is made with the first touch, and stays to fold. */
   const [wasOpen, setWasOpen] = useState(isOpen);
   if (isOpen && !wasOpen) setWasOpen(true);
 
@@ -139,7 +132,6 @@ export const ShoppingRow = memo(function ShoppingRow({ line, isOpen, onToggle, o
       </View>
       {wasOpen && (
         <Unfolding isOpen={isOpen}>
-          {/* Nobody counts packages of an unknown size at home: there is some of it or nothing. */}
           <Stepper name={t('home')} of={name} amount={home} most={home.unit === PACK ? 1 : mostOf(home)} onChange={(next) => onHome(line, homeFrom(next))} />
           <Stepper name={t('buying')} of={name} amount={buy} most={mostOf(buy)} isBuying={isChosen} onChange={(next, by) => onBuy(line, buyFrom(line, next, by))} />
         </Unfolding>
@@ -151,7 +143,6 @@ export const ShoppingRow = memo(function ShoppingRow({ line, isOpen, onToggle, o
 type StepperProps = { name: string; of: string; amount: Amount; most: number; isBuying?: boolean; onChange: (amount: Amount, by?: 1 | -1) => void };
 function Stepper({ name, of, amount, onChange, ...props }: StepperProps) {
   const isLargeText = useLargeText();
-  // Half a kilogram is counted as 500 g, but the unit must not change under a number that is still being written.
   const [last, setLast] = useState<Amount>();
   const change = (next: Amount, by?: 1 | -1) => {
     setLast(next);
@@ -165,7 +156,6 @@ function Stepper({ name, of, amount, onChange, ...props }: StepperProps) {
   );
 }
 
-/** Rows that are still being counted. */
 export function ShoppingSkeleton() {
   const { t } = useTranslation('common');
   const c = useColors();
@@ -173,7 +163,6 @@ export function ShoppingSkeleton() {
   const ink = { backgroundColor: c.control };
   return (
     <View accessible accessibilityRole="progressbar" accessibilityLabel={t('loading')} style={{ gap: 12 }}>
-      {/* The heading of a group. */}
       <View style={[s.bar, ink, { width: 120, marginVertical: 4 }]} />
       {[128, 96, 150, 110].map((width) => (
         <View key={width} style={[s.card, s.check, card]}>
@@ -194,7 +183,6 @@ const s = StyleSheet.create({
   fill: { flex: 1 },
   card: { borderWidth: 1, borderRadius: CARD_RADIUS, borderCurve: 'continuous', overflow: 'hidden' },
   check: { paddingVertical: 16, paddingHorizontal: 16 },
-  // The circle, the first line of the name and the pill have one middle.
   head: { minHeight: 28, flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   words: { flex: 1, paddingTop: 3 },
   facts: { gap: 4, marginTop: 4, marginLeft: 36 },
@@ -206,7 +194,6 @@ const s = StyleSheet.create({
   dishAmount: { flexShrink: 0, maxWidth: '50%', textAlign: 'right' },
   circle: { width: 24, alignItems: 'center', justifyContent: 'center' },
   edit: { position: 'absolute', top: 0, right: 0, maxWidth: '50%' },
-  // Not higher, or it would take the touches of what stands under the name.
   pill: { minHeight: 48, paddingTop: 16, justifyContent: 'flex-start', paddingLeft: 14, paddingRight: 16 },
   unfolded: { position: 'absolute', top: 0, left: 0, right: 0, paddingTop: 2, paddingBottom: 16, paddingHorizontal: 16, gap: 8 },
   stepper: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 12, rowGap: 6 },

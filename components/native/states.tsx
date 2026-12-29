@@ -17,15 +17,11 @@ import { haptics } from '@/lib/haptics';
 
 type PendingProps = {
   query: Pick<UseQueryResult, 'error' | 'fetchStatus' | 'refetch'> & { errorUpdateCount?: number };
-  /** A whole sentence for when it fails: "Nie udało się wczytać przepisów." */
   what?: string;
-  /** Rows as in what is being fetched. */
   skeleton?: ReactNode;
-  /** For one part of a screen, while the rest works. */
   isSmall?: boolean;
 };
 
-/** For a query without data, in the place of that data only. */
 export function Pending({ query, what, skeleton, isSmall }: PendingProps) {
   const { t } = useTranslation('common');
   const last = useLastError(query.error);
@@ -48,15 +44,11 @@ export function Pending({ query, what, skeleton, isSmall }: PendingProps) {
 
 type FailedProps = {
   error: Error;
-  /** A whole sentence: "Nie udało się wczytać przepisów." */
   what: string;
-  /** With a promise the button waits until it ends. Trying again never signs anybody out. */
   onRetry: () => unknown;
-  /** In the place of one part of a screen, while the rest works. */
   isSmall?: boolean;
 };
 
-/** What has failed, whose fault it is and another try. When that fails too, also the number to give to us. */
 export function Failed({ error, what, onRetry, isSmall }: FailedProps) {
   const { t } = useTranslation(['common', 'errors']);
   const isOnline = useIsOnline();
@@ -69,7 +61,6 @@ export function Failed({ error, what, onRetry, isSmall }: FailedProps) {
     try {
       await onRetry();
     } catch {
-      // The new error comes from above.
     }
     setIsTrying(false);
     setTries((count) => count + 1);
@@ -88,14 +79,12 @@ export function Failed({ error, what, onRetry, isSmall }: FailedProps) {
           {failureReason(error, isOnline, t)}
         </Text>
       </View>
-      {/* Without a connection the query waits for it by itself, so the button must not. */}
       <Button title={t('try_again')} isLoading={isTrying && isOnline} onPress={() => void retry()} />
       {number && <ErrorNumber>{number}</ErrorNumber>}
     </View>
   );
 }
 
-/** Small, for the one who will look for the cause. A touch copies it. */
 function ErrorNumber({ children }: { children: string }) {
   const { t } = useTranslation('common');
   const [isCopied, setIsCopied] = useState(false);

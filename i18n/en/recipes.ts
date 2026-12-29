@@ -1,5 +1,4 @@
 export default {
-  /** The recipe in constants/first-recipe.ts, for somebody who has none. */
   first: {
     title: 'Start with our carbonara',
     add: 'Add carbonara',
@@ -30,7 +29,6 @@ export default {
   one_not_loaded: 'The recipe could not be loaded',
   filter_all: 'All',
   suggested: 'Suggestions',
-  /** Of recipes. */
   many: { breakfast: 'Breakfasts', lunch: 'Lunches', dinner: 'Dinners', snack: 'Snacks', baking: 'Baking' },
   other: 'Other',
   add: 'Add a recipe',

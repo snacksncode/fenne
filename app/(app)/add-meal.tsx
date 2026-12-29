@@ -32,17 +32,14 @@ type DishesProps = Omit<ComponentProps<typeof RecipeList>, 'groups' | 'choice' |
   date: string;
   category: MealCategory;
   name: string;
-  /** For a name that no recipe has. */
   newDish: Omit<ComponentProps<typeof NewDish>, 'isUnder'>;
 };
-/** What fits one time of the day. */
 function Dishes({ recipes, date, category, name, newDish, ...props }: DishesProps) {
   const { groups, isNew } = useDishGroups(recipes, { date, category, name });
   const after = isNew ? <NewDish {...newDish} isUnder={groups.some(({ items }) => items.length > 0)} /> : undefined;
   return <RecipeList {...props} after={after} groups={groups} choice={`${groups.at(-1)?.id} ${name}`} time={category} query={name} />;
 }
 
-/** What to eat on a day: a recipe or just a name. With `replace`, another dish in the place of that one. */
 export default function AddMealScreen() {
   const { t, i18n } = useTranslation(['meals', 'common']);
   const today = useToday();
@@ -53,7 +50,6 @@ export default function AddMealScreen() {
   const [chosen, setChosen] = useState(replaced?.category ?? params.category);
   const category = chosen ?? likely;
   const [query, setQuery] = useState('');
-  // The field never waits for the cards.
   const name = useDeferredValue(query.trim());
   const field = useRef<TextInputInstance>(null);
   const { height: header, place } = useSize();
@@ -62,7 +58,6 @@ export default function AddMealScreen() {
 
   const recipes = useRecipes();
   const all = recipes.data ?? [];
-  // Without recipes there is a better thing to begin with than a name.
   const hasRecipes = all.length > 0;
   useFocusOnOpen(field, hasRecipes);
   const layout = useRecipeLayout();
@@ -71,7 +66,6 @@ export default function AddMealScreen() {
   const choose = (next: number) => setChosen(CATEGORIES[next]);
   const pages = useTimePages(times.length, page, choose);
 
-  /** It can still be touched while it goes away. */
   const isPut = useRef(false);
   const put = (dish: { name: string; recipe_id: number | null }) => {
     if (isPut.current) return;
@@ -80,7 +74,6 @@ export default function AddMealScreen() {
     haptics.done();
     go.back();
   };
-  // Without the written name in it, or every letter would draw all the cards.
   const pick = (recipe: RecipeDTO) => put({ name: recipe.name, recipe_id: recipe.id });
 
   return (

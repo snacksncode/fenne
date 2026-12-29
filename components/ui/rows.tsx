@@ -18,7 +18,6 @@ export function Card({ children }: { children: ReactNode }) {
   return <MovingView layout={moving} style={[s.card, card]}>{children}</MovingView>;
 }
 
-/** At the beginning of a row. Quiet when it has no color that means something. */
 export function RowIcon({ Icon, color }: { Icon: LucideIcon; color?: string }) {
   const c = useColors();
   return <View style={s.icon}><Icon size={24} color={color ?? c.onTile} strokeWidth={2.2} /></View>;
@@ -30,15 +29,10 @@ type RowProps = {
   iconColor?: string;
   textColor?: string;
   value?: string;
-  /** `next` is another screen, and `open` a sheet over this one or a menu. Without it the row does something at once. */
   leads?: 'next' | 'open';
-  /** What it opened is still there. */
   isOpen?: boolean;
-  /** Under the name: why it does not work now. */
   detail?: string;
-  /** It waits for the server and ignores touches. */
   isBusy?: boolean;
-  /** Without it the row is there, but does nothing yet. */
   onPress?: () => void;
 };
 export function Row({ name, Icon, iconColor, textColor, value, leads, isOpen, detail, isBusy, onPress }: RowProps) {
@@ -87,10 +81,8 @@ export function SwitchRow({ name, Icon, iconColor, isOn, onChange }: { name: str
   );
 }
 
-/** I am orange, and the others get these one after another. */
 const others = ['chemia', 'napoje', 'do-pieczenia', 'warzywa-i-owoce'];
 
-/** `place` is the place among the others. */
 export function Avatar({ name, isMe, place = 0, size = 36 }: { name: string; isMe?: boolean; place?: number; size?: number }) {
   const c = useColors();
   const other = useAisleColors(others[place % others.length]!);
@@ -103,8 +95,7 @@ export function Avatar({ name, isMe, place = 0, size = 36 }: { name: string; isM
 
 type Choice<Value> = { chosen?: Value; onChoose: (value: Value) => void };
 
-/** One of many short ones, all in sight. */
-export function Chips<Value extends string>({ options, chosen, onChoose, nameOf }: Choice<Value> & { options: Value[]; /** When the value itself is not what is read. */ nameOf?: (value: Value) => string }) {
+export function Chips<Value extends string>({ options, chosen, onChoose, nameOf }: Choice<Value> & { options: Value[]; nameOf?: (value: Value) => string }) {
   const c = useColors();
   return (
     <View accessibilityRole="radiogroup" style={s.chips}>
@@ -131,7 +122,6 @@ export function Chips<Value extends string>({ options, chosen, onChoose, nameOf 
 const s = StyleSheet.create({
   card: { borderWidth: 1, borderRadius: CARD_RADIUS, borderCurve: 'continuous', paddingVertical: 8, overflow: 'hidden' },
   row: { minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 8, paddingLeft: 14, paddingRight: 16 },
-  // The value goes under the name when they do not fit in one line.
   words: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 12 },
   stacked: { flexDirection: 'column', flexWrap: 'nowrap', alignItems: 'flex-start' },
   name: { flexGrow: 1, flexShrink: 1 },
@@ -140,5 +130,4 @@ const s = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: BUTTON_GAP, paddingHorizontal: MARGIN },
   chip: { minWidth: 56, minHeight: 44, borderRadius: 22, paddingHorizontal: 16, paddingVertical: 6, alignItems: 'center', justifyContent: 'center' },
 });
-/** For a row in a `Card` that is not a `Row`. */
 export const rowStyle = s.row;

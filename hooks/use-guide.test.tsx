@@ -41,7 +41,6 @@ test('goes from a recipe through the Menu to the List, as far as there really is
   expect(guide()).toEqual({ step: 'recipe', recipe: undefined });
 
   mockRecipes = [{ id: 1 }, { id: 2 }];
-  // A dish that is only a name has nothing to buy.
   mockMeals = [{ recipe_id: null }];
   look();
   expect(guide()).toEqual({ step: 'plan', recipe: { id: 2 } });
@@ -60,7 +59,6 @@ test('goes from a recipe through the Menu to the List, as far as there really is
 test('is only for somebody new, and can be closed for good', () => {
   look();
   expect(guide()).toBeNull();
-  // Everybody else shops without any of it.
   act(finishGuide);
   expect(guide()).toBeNull();
 

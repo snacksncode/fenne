@@ -4,7 +4,6 @@ import type { MealCategory } from '@/data/recipes';
 import { haptics } from '@/lib/haptics';
 import { showError } from '@/lib/message';
 
-/** Every change of the Menu. It is seen at once and tells whether it was saved. */
 export function useMealChanges() {
   const { t } = useTranslation('meals');
   const { mutateAsync: create } = useCreateMeal();
@@ -12,7 +11,6 @@ export function useMealChanges() {
   const { mutateAsync: remove } = useDeleteMeal();
   const { mutateAsync: move } = useMoveMeals();
 
-  /** `what` says what has failed, and `path` where to say it, when the screen is just closing. */
   const make = async (change: () => Promise<unknown>, what: string, path?: string) => {
     try {
       await change();

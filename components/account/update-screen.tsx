@@ -10,14 +10,13 @@ import { Text } from '@/components/native/text';
 import { SignPicture } from '@/components/ui/dish-signs';
 import { BigButton } from '@/components/ui/options';
 import { MARGIN } from '@/constants/design';
-import { pop } from '@/constants/motion';
+import { FOX_WAITS, pop } from '@/constants/motion';
 import { useColors, useMealColors } from '@/hooks/use-styles';
 import { api } from '@/lib/api';
 import type { Sign } from '@/lib/dish-signs';
 
 const STORE = Platform.select({ ios: 'https://apps.apple.com/app/id6759224212', default: 'https://play.google.com/store/apps/details?id=com.snacksncode.fenne' });
 
-/** Around the fox, none of them behind it: the part of the width and of the height, and the turn. */
 const food: [Sign, left: number, top: number, turn: number][] = [
   ['tomato', 0.1, 0.17, -12], ['pasta', 0.37, 0.14, 14], ['cheese', 0.63, 0.17, -8], ['carrot', 0.9, 0.15, 16],
   ['egg', 0.22, 0.3, 10], ['broccoli', 0.5, 0.29, -14], ['fish', 0.78, 0.31, 12],
@@ -26,10 +25,8 @@ const food: [Sign, left: number, top: number, turn: number][] = [
 ];
 const SIGN = 42;
 const FOX = { width: 284, height: 259 };
-/** So much of its chin is behind the page. */
 const HIDDEN = 26;
 
-/** In the place of the whole app when the server no longer answers this version. What waited to be sent stays on the phone. */
 export function UpdateScreen() {
   const { t } = useTranslation();
   const c = useColors();
@@ -37,7 +34,6 @@ export function UpdateScreen() {
   const { bottom } = useSafeAreaInsets();
   useEffect(() => {
     SplashScreen.hide();
-    // Any other answer of the server brings the app back.
     const listener = AppState.addEventListener('change', (state) => state === 'active' && void api.get('/me').catch(() => {}));
     return () => listener.remove();
   }, []);
@@ -60,11 +56,10 @@ export function UpdateScreen() {
   );
 }
 
-/** It looks out from behind the page. */
 function Fox() {
   const isStill = useReducedMotion();
   const up = useSharedValue(isStill ? 1 : 0);
-  useEffect(() => up.set(withDelay(250, withSpring(1, pop))), [up]);
+  useEffect(() => up.set(withDelay(FOX_WAITS, withSpring(1, pop))), [up]);
   const rise = useAnimatedStyle(() => ({ transform: [{ translateY: (1 - up.get()) * FOX.height }] }));
   return <Animated.View style={[s.fox, rise]}><Image source={require('@/assets/images/fox.png')} contentFit="contain" accessible={false} style={FOX} /></Animated.View>;
 }

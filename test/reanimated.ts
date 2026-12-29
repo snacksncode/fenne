@@ -1,6 +1,5 @@
 import { createElement, Fragment, type ReactNode, useRef, useState } from 'react';
 
-/** Reanimated without its native part, for the tests of whole screens. Everything stands still. */
 const chain: object = new Proxy({}, { get: () => () => chain });
 const shared = <Value>(first: Value) => {
   let value = first;
@@ -19,6 +18,7 @@ export class Keyframe { duration() { return this; } }
 export const cubicBezier = () => '';
 export const Extrapolation = { CLAMP: 'clamp' };
 export const Easing = { bezier: () => same };
+export const ReduceMotion = { Never: 'never' };
 export const useAnimatedStyle = () => ({});
 export const useAnimatedReaction = () => {};
 export const useAnimatedProps = () => ({});

@@ -1,4 +1,3 @@
-// Hermes has no Intl.PluralRules, which i18next needs for "2 dni" and "5 dni".
 import 'intl-pluralrules';
 import { getLocales } from 'expo-localization';
 import i18next, { changeLanguage } from 'i18next';
@@ -28,7 +27,6 @@ void i18next.use(initReactI18next).init({
   interpolation: { escapeValue: false },
 });
 
-/** The language chosen by the person or, before signing in, the one of the phone. */
 export function useLanguage() {
   const { data: me } = useMe();
   const language = me?.language;

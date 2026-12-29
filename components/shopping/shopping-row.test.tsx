@@ -49,7 +49,6 @@ it('has what is at home on the pill when nothing is missing', () => {
   show({ meals: [meal(1, 'Pizza', 500)], atHome: 900, isNeeded: false, isChosen: false, buy: null });
   expect(pill()).toBe('900 g');
   expect(label()).toBe('Mąka, 900 g, Pizza 500 g');
-  // Nobody knows how much there is.
   act(() => app.unmount());
   show({ atHome: null, isNeeded: false, isChosen: false, buy: null });
   expect(pill()).toBeUndefined();

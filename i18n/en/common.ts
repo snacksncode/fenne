@@ -21,14 +21,12 @@ export default {
   close: 'Close',
   sheet_grabber: 'Sheet handle',
   sheet_open: 'Open',
-  /** What somebody new does next, one after another. */
   guide: {
     recipe: 'Add your first recipe',
     plan: 'Pick a day in the Menu',
     shop: 'Make a shopping list',
     done: 'Your list is ready',
   },
-  /** Before closing what has changes in it. */
   leaving: { save: 'Save the changes?', discard: 'Discard the changes?', yes: 'Save', no: 'Discard', stay: 'Keep editing' },
   undo: 'Undo',
   hour: 'Hour',

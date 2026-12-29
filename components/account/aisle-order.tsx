@@ -16,10 +16,8 @@ import { useEdgeScroll } from '@/hooks/use-edge-scroll';
 import { useColors } from '@/hooks/use-styles';
 import { haptics } from '@/lib/haptics';
 
-/** How close to the edge of the list the finger starts to scroll it. */
 const EDGE = 90;
 
-/** The aisles in the order of the shop, each dragged by its handle. A change is saved at once. */
 export function AisleOrder({ saved }: { saved: string[] }) {
   const { t } = useTranslation('account');
   const c = useColors();
@@ -36,7 +34,6 @@ export function AisleOrder({ saved }: { saved: string[] }) {
   const aisles = useAisles(chosen);
   const ids = aisles.map(({ id }) => id);
   const isAutomatic = !chosen.length;
-  /** Nothing chosen is the automatic order. */
   const save = (next: string[]) => void attempt(() => update.mutateAsync({ aisle_order: next }), t('order_not_saved'));
 
   const order = useSharedValue(ids);
@@ -49,7 +46,6 @@ export function AisleOrder({ saved }: { saved: string[] }) {
   const row = Math.round(60 * Math.min(Math.max(fontScale, 1), 1.6));
   const drag: Drag = { row, last: ids.length - 1, order, active, latest, y, finger, grip, offset };
 
-  // Changed by the switch, by somebody else, or back after a change that was refused. Not under a finger.
   const current = ids.join();
   useEffect(() => {
     if (active.get() === null && order.get().join() !== current) order.set(current.split(','));

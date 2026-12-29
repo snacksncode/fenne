@@ -9,18 +9,13 @@ import { appear } from '@/constants/motion';
 import { useColors } from '@/hooks/use-styles';
 
 type Props = {
-  /** Of the screen, or of what was looked for. */
   Icon: LucideIcon;
   text: string;
-  /** Orange when there is nothing yet, grey when nothing fits. */
   isNew?: boolean;
-  /** Under a search field: how far from the bottom of the screen the field is without a keyboard. It stays in the middle above both. */
   fieldBottom?: number;
-  /** The buttons. */
   children?: ReactNode;
 };
 
-/** A screen with nothing to show, in the middle of the free space. What is around it has to grow (`flexGrow: 1`). */
 export function Empty({ Icon, text, isNew, fieldBottom, children }: Props) {
   const c = useColors();
   const { height, progress } = useReanimatedKeyboardAnimation();

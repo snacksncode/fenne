@@ -15,11 +15,9 @@ export const useProductId = () => Number(useLocalSearchParams<{ id: string }>().
 type Props = {
   title: string;
   screen: 'settings' | 'history';
-  /** The whole screen, with its own `Page`. */
   children: (product: ProductDTO) => ReactNode;
 };
 
-/** A screen about one product, which may have been deleted in the meantime. */
 export function ProductPage({ title, screen, children }: Props) {
   const { t } = useTranslation('products');
   const id = useProductId();
@@ -27,7 +25,6 @@ export function ProductPage({ title, screen, children }: Props) {
   const { data: current } = query;
   const [last, setLast] = useState(current);
   if (current && current !== last) setLast(current);
-  // Deleted or merged from here, so this screen is about to be left and must not change on the way.
   const isChanging = useIsProductChanging();
   const isFocused = useIsFocused();
   const [wasChanging, setWasChanging] = useState(isChanging);
@@ -37,7 +34,6 @@ export function ProductPage({ title, screen, children }: Props) {
   return <Page title={title}>{product === null ? <Gone id={id} screen={screen} /> : <Pending query={query} what={t('not_loaded')} />}</Page>;
 }
 
-/** Deleted, so it can come back, or merged into another product, which then has everything it had. */
 function Gone({ id, screen }: { id: number; screen: Props['screen'] }) {
   const { t } = useTranslation('products');
   const query = useKeptProduct(id);

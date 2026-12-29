@@ -9,14 +9,9 @@ const isSame = (one?: Amount, other?: Amount) => {
   return Math.abs(a.count - b.count) < 0.001 && (a.unit === b.unit || a.count === 0);
 };
 
-/**
- * Every saved change of an amount stays in the history, so a few quick steps become one. `draft` is what was chosen, in the
- * unit in which it was written, until `saved` says something else.
- */
 export function usePatientAmount(saved: Amount | undefined, save: (amount: Amount) => void) {
   const [draft, setDraft] = useState<{ amount: Amount; from?: Amount; isWaiting: boolean }>();
   if (draft && !draft.isWaiting && !isSame(saved, draft.from)) {
-    // It has arrived. From now on any other amount comes from somebody else or from a refusal.
     setDraft(isSame(saved, draft.amount) ? { ...draft, from: saved } : undefined);
   }
 
@@ -29,7 +24,6 @@ export function usePatientAmount(saved: Amount | undefined, save: (amount: Amoun
     clearTimeout(waiting.current?.timer);
     waiting.current = undefined;
   };
-  /** Saves at once what waits. */
   const settle = () => {
     const amount = waiting.current?.amount;
     stop();
@@ -44,7 +38,6 @@ export function usePatientAmount(saved: Amount | undefined, save: (amount: Amoun
     draft: draft?.amount,
     isWaiting: !!draft?.isWaiting,
     settle,
-    /** What waits does not count any more. */
     cancel: () => {
       stop();
       setDraft(undefined);
@@ -54,7 +47,6 @@ export function usePatientAmount(saved: Amount | undefined, save: (amount: Amoun
       waiting.current = { amount, timer: setTimeout(settle, PATIENCE) };
       setDraft({ amount, isWaiting: true });
     },
-    /** For one touch that says everything. */
     changeNow: (amount: Amount) => {
       stop();
       setDraft({ amount, from: saved, isWaiting: false });

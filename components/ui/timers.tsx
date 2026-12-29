@@ -22,14 +22,10 @@ import { useColors } from '@/hooks/use-styles';
 import { haptics } from '@/lib/haptics';
 import { go } from '@/lib/navigation';
 
-/** The round button that folds them, under the last one. */
 const FOLD = 48;
-/** Between two of them. */
 const APART = 12;
 
-/** As high as the main button. */
 const useRow = () => Math.round(BUTTON_HEIGHT * Math.min(Math.max(useWindowDimensions().fontScale, 1), LARGEST));
-/** What the timers take above the bars at the bottom, no matter how many there are. A screen that has them leaves so much more free space. */
 export const useTimersHeight = () => {
   const row = useRow();
   return useTimers().timers.length > 0 ? row + BAR_GAP : 0;
@@ -37,12 +33,10 @@ export const useTimersHeight = () => {
 
 const secondsLeft = ({ endsAt, left = 0 }: CookingTimer, now: number) => Math.ceil((endsAt === null ? left : Math.max(0, endsAt - now)) / 1000);
 
-/** Counted from the clock, so it is right also after the phone was locked. Under another screen it stands still. */
 function useCounted(timers: CookingTimer[]): Counted[] {
   const isFocused = useIsFocused();
   const count = () => timers.map((timer) => ({ timer, seconds: secondsLeft(timer, Date.now()) }));
   const [shown, setShown] = useState(() => ({ timers, counted: count() }));
-  // Started or paused: the right number at once, not with the next tick.
   const isNew = shown.timers !== timers;
   const next = isNew ? { timers, counted: count() } : shown;
   if (isNew) setShown(next);
@@ -60,23 +54,18 @@ function useCounted(timers: CookingTimer[]): Counted[] {
   return next.counted;
 }
 
-/** The same after a pause, which gives it a new id. */
 const placeOf = ({ recipe, paragraph, start }: CookingTimer) => `${recipe.id} ${paragraph} ${start}`;
 
 type Props = {
-  /** From the bottom of the screen to what they stand on. */
   bottom: number;
-  /** A touched one leads to its place in the text, unless the screen knows better. */
   onOpen?: (timer: CookingTimer) => void;
 };
 
-/** Everything that is being cooked, floating at the bottom of every screen with a place for it. A few timers take one row, out of which they come as separate pieces of glass. They go away with the bars under the keyboard. */
 export function Timers({ bottom, onOpen = go.timer }: Props) {
   const all = useTimers();
   const [isOpen, setIsOpen] = useState(false);
   const c = useColors();
   const isMany = all.timers.length > 1;
-  // There is nothing more to open.
   if (isOpen && !isMany) setIsOpen(false);
   useBackButton(isOpen, () => setIsOpen(false));
   return (
@@ -105,7 +94,6 @@ function Stack({ timers, bottom, isOpen, onToggle, onOpen, pause, resume, stop }
   const open = useSharedValue(isOpen ? 1 : 0);
   useEffect(() => open.set(withSpring(isOpen ? 1 : 0, spring)), [isOpen, open]);
 
-  // Until they are folded, no timer moves away from under the finger, for example after a pause.
   const [isFolded, setIsFolded] = useState(true);
   const [order, setOrder] = useState<string[]>([]);
   if (isOpen && isFolded) {
@@ -126,9 +114,7 @@ function Stack({ timers, bottom, isOpen, onToggle, onOpen, pause, resume, stop }
     haptics.tap();
     onToggle(!isOpen);
   };
-  // Those that ended after the first one have no time to show.
   const left = others.filter((other) => other.seconds > 0);
-  // Other times only when they do not cut the name. The button of an ended one and large text need a place too.
   const room = 27 - Number(isOver) * 4 - Number(fontScale > 1.15) * 6 - first!.timer.short.length;
   const times = left.slice(0, isOver || fontScale > 1.15 ? 1 : 2).map((other) => formatCountdown(other.seconds).length);
   const seen = left.slice(0, times.filter((_, at) => sum(times.slice(0, at + 1)) + (others.length > at + 1 ? 2 : 0) <= room).length);
@@ -150,11 +136,9 @@ function Stack({ timers, bottom, isOpen, onToggle, onOpen, pause, resume, stop }
                 seconds={seconds}
                 color={color}
                 height={row}
-                // Only an open one has room for a long name.
                 name={isMany && isAlone ? timer.short : timer.name}
                 onOpen={() => {
                   haptics.select();
-                  // The text has to be seen.
                   onToggle(false);
                   onOpen(timer);
                 }}
@@ -193,9 +177,8 @@ function Stack({ timers, bottom, isOpen, onToggle, onOpen, pause, resume, stop }
   );
 }
 
-type IslandProps = { open: SharedValue<number>; height: number; /** From the bottom, when all are seen. */ place: number; /** The one that is seen also when they are folded. */ isFirst: boolean; children: ReactNode };
+type IslandProps = { open: SharedValue<number>; height: number; place: number; isFirst: boolean; children: ReactNode };
 
-/** One timer. All of them come out of the place of the first one and go back there. */
 function Island({ open, height, place, isFirst, children }: IslandProps) {
   const at = useSharedValue(place);
   useEffect(() => at.set(withSpring(place, spring)), [place, at]);
@@ -210,7 +193,6 @@ function Island({ open, height, place, isFirst, children }: IslandProps) {
 const s = StyleSheet.create({
   stack: { position: 'absolute', left: FLOAT, right: FLOAT },
   island: { position: 'absolute', left: 0, right: 0, bottom: 0 },
-  // Beside the arrow, and the button of an ended one.
   others: { flexDirection: 'row', gap: 12, paddingRight: 40 },
   arrow: { position: 'absolute', right: 5, top: 0, bottom: 0, width: 44, alignItems: 'center', justifyContent: 'center' },
   close: { position: 'absolute', top: 0, right: 44, justifyContent: 'center' },

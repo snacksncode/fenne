@@ -22,7 +22,6 @@ import { useToday } from '@/hooks/use-today';
 import { go } from '@/lib/navigation';
 import { useAskedDay, useTabAgain } from '@/lib/tab-signals';
 
-/** The planned dishes, a page for every day. The calendar has no end in the past and in the future. */
 export default function MenuScreen() {
   const { t } = useTranslation('meals');
   const c = useColors();
@@ -33,9 +32,7 @@ export default function MenuScreen() {
   usePrepareSuggestions(fromDayNumber(pager.shown.day), today);
   const { byDay, mealsOf, failureOf } = useMenuMonths(pager.months);
   const [raised, setRaised] = useState<Raised>();
-  /** Its card hides only once the raised one is drawn over it. */
   const [hidden, setHidden] = useState<number>();
-  /** It stands above the tabs, as the timers do, so the plus is higher. */
   const hasGuide = !!useGuide();
   const timers = useTimersHeight();
 

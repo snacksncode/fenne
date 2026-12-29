@@ -4,7 +4,6 @@ import { MOST } from '@/components/native/text';
 import { type } from '@/constants/design';
 import { useColors } from '@/hooks/use-styles';
 
-/** Next to the first line of a tip, also in large text. */
 export function TipIcon() {
   const c = useColors();
   return (

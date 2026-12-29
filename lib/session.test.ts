@@ -126,7 +126,6 @@ it('does not restore an old cache if logout happens while storage is being read'
   const reads: ((value: string) => void)[] = [];
   cache.getItem.mockImplementation(() => new Promise((resolve) => { reads.push(resolve); }));
   const persister = session.createSessionPersister('old-scope');
-  // The first one gets what was read at the start.
   await persister.restoreClient();
   const restoring = persister.restoreClient();
   expect(reads).toHaveLength(2);
@@ -231,7 +230,6 @@ describe('after a crash', () => {
     expect([...disk]).toEqual([waiting]);
     expect(session.getSession()).toMatchObject({ token: 'old-token', cacheScope: 'old-scope', revision });
 
-    // A save that was delayed until now.
     void old.persistClient(broken);
     await saved.flushSavedCache();
     expect(disk.has('fenne-v2-queries')).toBe(false);

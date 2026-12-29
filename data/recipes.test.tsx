@@ -39,7 +39,6 @@ afterEach(() => {
   client.clear();
 });
 
-/** Saves a recipe and its photo as the form does, up to the answer about the photo. */
 async function save() {
   let answer!: (id: number) => void;
   let photo!: { resolve: (answer: object) => void; reject: (error: Error) => void };
@@ -95,6 +94,5 @@ it('makes the pictures of an import smaller only once, while somebody looks thro
   screen.setPictures.mutate({ id: 7, pictures: [{ key: '1', uri: 'one' }] });
   await settle();
   expect(api.put).toHaveBeenCalledTimes(2);
-  // Only the one that has failed before.
   expect(jest.mocked(ImageManipulator.manipulate).mock.calls.slice(3).map(([uri]) => uri)).toEqual(['large']);
 });

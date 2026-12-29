@@ -5,14 +5,11 @@ import { useTimers } from '@/data/cooking';
 import { haptics } from '@/lib/haptics';
 import { ring } from '@/lib/timer-sound';
 
-/** What ended longer ago has already rung as a notification, while the app was away. */
 const LATE = 2000;
 
-/** Says that a timer has ended, on whatever screen somebody is. For the layout of all screens. */
 export function useTimerEnds() {
   const { t } = useTranslation('recipes');
   const { timers } = useTimers();
-  /** The end that was said last. */
   const [said, setSaid] = useState(() => Date.now());
   useEffect(() => {
     const ends = timers.flatMap(({ endsAt }) => (endsAt !== null && endsAt > said ? endsAt : []));
@@ -20,7 +17,6 @@ export function useTimerEnds() {
     const next = Math.min(...ends);
     const timeout = setTimeout(() => {
       setSaid(next);
-      // The system may leave the app running for a while after it went to the background. There the notification rings.
       if (Date.now() - next > LATE || AppState.currentState === 'background') return;
       haptics.done();
       void ring();

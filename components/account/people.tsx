@@ -7,9 +7,8 @@ import { Avatar, rowStyle } from '@/components/ui/rows';
 import { useFamily, useMe } from '@/data/account';
 import { openSheet } from '@/lib/sheets';
 
-export type Person = { id: number; name: string; isMe: boolean; isHost: boolean; /** Among the others. It gives the color. */ place: number };
+export type Person = { id: number; name: string; isMe: boolean; isHost: boolean; place: number };
 
-/** Everybody in the household, me first. Nothing until it is known. */
 export function usePeople(): Person[] | undefined {
   const { data: household } = useFamily();
   const { data: me } = useMe();
@@ -18,7 +17,6 @@ export function usePeople(): Person[] | undefined {
   return [...mine, ...others].map(({ id, name }) => ({ id, name, isMe: id === me?.id, isHost: id === household.host_id, place: Math.max(others.findIndex((one) => one.id === id), 0) }));
 }
 
-/** In a card, next to rows. */
 export function PersonRow({ name, isMe, place }: Person) {
   const { t } = useTranslation('account');
   return (
@@ -30,14 +28,12 @@ export function PersonRow({ name, isMe, place }: Person) {
   );
 }
 
-/** Sends the code. Nothing until the household is known. */
 export function useInvite() {
   const { t } = useTranslation('account');
   const { data: household } = useFamily();
   const { data: me } = useMe();
   if (!household) return;
   return async () => {
-    // Until now nobody else could see the name.
     if (me?.name === t('default_name')) await openSheet('name-to-invite');
     await Share.share({ message: t('invitation', { code: formatJoinCode(household.join_code) }) });
   };

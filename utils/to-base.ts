@@ -2,20 +2,14 @@ import type { BaseUnit, CatalogDTO, ConversionDTO } from '@/data/products';
 
 type Measured = { amount: number; unit: string };
 
-/**
- * An amount in the unit of its product, e.g. 2 cups of flour in g. Empty when nothing converts it. The first of the
- * `conversions` that fits counts, so the household's own come before the catalogue's. The server counts it the same way.
- */
 export function toBase(
   { amount, unit }: { amount: number | null; unit: string | null },
   product: { unit: BaseUnit; conversions: ConversionDTO[] },
   measures: CatalogDTO['miary']
 ) {
   if (amount === null || unit === null) return null;
-  // Nothing is nothing in every measure.
   if (unit === product.unit || amount === 0) return amount;
 
-  /** Spoons are always ml and kilos are g. */
   const standard = (written: Measured): Measured => {
     const { g, ml } = measures.find(({ id }) => id === written.unit) ?? {};
     if (g) return { amount: written.amount * g, unit: 'g' };

@@ -5,7 +5,6 @@ import { Page } from '@/components/ui/page';
 import { useFamily } from '@/data/account';
 import { useCatalog } from '@/data/products';
 
-/** Without the household it would be the usual order, and moving one aisle would save it over the real one. */
 export default function AislesScreen() {
   const { t } = useTranslation('account');
   const catalog = useCatalog();

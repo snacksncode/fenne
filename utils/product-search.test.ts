@@ -26,7 +26,6 @@ describe('V2', () => {
     const products = [own(1, 'Kurczak', 'kurczak-caly', 2), own(2, 'Pierś z kurczaka', 'piers-z-kurczaka', 9), own(3, 'Chipsy', null)];
     expect(names(products, 'chicken')).toEqual(['Kurczak', 'Pierś z kurczaka']);
     expect(names(products, 'kurcz')).toEqual(['Pierś z kurczaka', 'Kurczak']);
-    // Never chosen is after chosen, unless it is exactly what was written.
     const english = [own(1, 'Chicken', 'kurczak-caly'), own(2, 'Chicken Breast', 'piers-z-kurczaka', 17), own(3, 'Red Chicken Curry', null, 1)];
     expect(names(english, 'kurcz')).toEqual(['Chicken Breast', 'Chicken']);
     expect(names(english, 'chick')).toEqual(['Chicken Breast', 'Red Chicken Curry', 'Chicken']);
@@ -56,7 +55,6 @@ describe('V2', () => {
     const products = [own(1, 'Kurczak', 'kurczak-caly', 2), own(2, 'Chipsy', null)];
     expect(names(products, 'chi')).toEqual(['Chipsy']);
     expect(names(products, 'chic')).toEqual(['Kurczak', 'pierś z kurczaka']);
-    // The names of the household stay, at the end.
     expect(names([own(1, 'Babcine', null, 9, { names: ['Babcine', 'Papka'] })], 'pap')).toEqual(['papryka', 'papier toaletowy', 'Babcine']);
   });
 
@@ -123,7 +121,6 @@ describe('V2', () => {
         entry('sola', 'Sola', 'Sole'),
       ],
     } as unknown as CatalogDTO;
-    // By name, as the server gives them, and the odd ones were chosen more often.
     const products = [
       own(1, 'Cute pasta', 'makaron', 9), own(2, 'Egg yolks', 'jajka', 9), own(3, 'Eggs', 'jajka'),
       own(4, 'Lemon Juice', 'cytryna', 9), own(5, 'Lemon', 'cytryna'), own(6, 'Pasta', 'makaron'),

@@ -37,9 +37,7 @@ import { haptics } from '@/lib/haptics';
 import { hideMessage, showError } from '@/lib/message';
 import { backToTab } from '@/lib/navigation';
 
-/** How long a row unfolds, and a moment more. */
 const UNFOLDED = 280;
-/** Rows, a bit more than one screen of them. */
 const PART = 8;
 
 function PeriodPill({ until, onPress }: { until: string; onPress: () => void }) {
@@ -54,7 +52,6 @@ function PeriodPill({ until, onPress }: { until: string; onPress: () => void }) 
   );
 }
 
-/** What the planned meals need: what is missing and what is already at home. Nothing is saved before "Dodaj na Listę". */
 export default function ShoppingScreen() {
   const { t } = useTranslation(['shopping', 'common']);
   const c = useColors();
@@ -76,8 +73,6 @@ export default function ShoppingScreen() {
   const save = useSaveShopping();
   const { isUnfinished } = live;
   const [isSending, setIsSending] = useState(false);
-  // Saving counts everything again and starts a new shopping, which must not flash on the way out. It also stays after a
-  // lost answer, because then the same has to be sent once more.
   const [saved, setSaved] = useState<typeof live>();
   const { until, planned, items, hasAnswers, canSave, query } = ((isSending || isUnfinished) && saved) || live;
   const [isChoosing, setIsChoosing] = useState(false);
@@ -90,7 +85,6 @@ export default function ShoppingScreen() {
   const isNoMeals = isReady && lines.length === 0 && planned !== 'here';
 
   const open = (id: number | undefined, row: RowView | null) => {
-    // A number that is being written is saved first.
     Keyboard.dismiss();
     setOpened(id);
     if (id === undefined) return;
@@ -122,7 +116,6 @@ export default function ShoppingScreen() {
       await save.mutateAsync();
       haptics.done();
       finishGuide();
-      // Somebody who has gone elsewhere in the meantime stays there.
       if (navigation.isFocused()) return backToTab('list');
     } catch (error) {
       setArrived([]);
@@ -131,12 +124,10 @@ export default function ShoppingScreen() {
     setIsSending(false);
   });
 
-  /** `from` is how many rows stand before it. */
   const group = (kind: 'list' | 'reminder' | 'home', title: string, inGroup: ShoppingLine[], from: number) =>
     inGroup.length > 0 && from < drawn && (
       <View>
         <GroupTitle kind={kind}>{title}</GroupTitle>
-        {/* What is touched during the saving would be saved without being seen. */}
         <View pointerEvents={isSending ? 'none' : 'auto'} style={{ gap: 12 }}>
           {inGroup.slice(0, drawn - from).map((line) => (
             <ShoppingRow key={line.product.id} line={line} isOpen={opened === line.product.id} onToggle={tick} onOpen={open} onHome={setHome} onBuy={setBuy} />
@@ -152,13 +143,11 @@ export default function ShoppingScreen() {
       <KeyboardScroll
         ref={scroll}
         onScroll={onScroll}
-        // The button stays under the keyboard.
         covered={under}
         contentContainerStyle={[s.content, { paddingTop: pageTop, paddingBottom: under + timers + (hasButton ? 24 : 0) }]}
       >
         {!isReady ? (
           <Pending
-            // Another day starts without the failure of the previous one.
             key={until}
             query={items ? catalog : query}
             what={t('not_loaded')}

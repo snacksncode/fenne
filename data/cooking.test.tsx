@@ -28,7 +28,6 @@ function Screen({ recipe }: { recipe: typeof leczo }) {
   });
   return null;
 }
-/** Leaves the screen and opens it again. */
 async function open(recipe = leczo) {
   act(() => app?.unmount());
   act(() => {
@@ -62,7 +61,6 @@ afterEach(() => {
 });
 
 const text = recipeText(leczo.notes);
-/** Starts the timer of a paragraph. */
 const start = (at: number) => cooking.start(text[at]!, text[at]!.timers[0]!);
 
 it('starts again the next day, but not what is still in the oven', async () => {
@@ -171,7 +169,6 @@ it('knows the timers of all recipes on every screen, and drops the old ones', as
 
   await run(() => cooking.stop(cooking.timers[1]!));
   expect(cooking.timers.map(({ recipe }) => recipe.id)).toEqual([8]);
-  // Nobody has put it away since yesterday.
   wait(13 * HOUR);
   await open();
   expect(cooking.timers).toEqual([]);

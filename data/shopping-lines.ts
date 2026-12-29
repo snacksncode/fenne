@@ -6,22 +6,16 @@ import {
   countMissing, emptyPurchase, homeOf, totalOf, type BuyQuantity, type NeedingMealDTO, type Purchase, type ShoppingAnswer, type ShoppingItem,
 } from '@/data/shopping-math';
 
-/** The shopping from the Menu as the server counts it, what a person decides about it, and what both together mean for a row. */
-
 type PlannedProductDTO = {
   product: ShoppingItem['product'];
-  /** By the chosen meals, in the product's unit. */
   needed: number;
   meals: NeedingMealDTO[];
 };
 
-/** Something at home. Fresh and frozen food of one product are two items. */
 export type CheckItemDTO = PlannedProductDTO & {
   frozen: boolean;
-  /** Empty means "some, unknown". */
   amount: number | null;
   since: string | null;
-  /** The time of "przypomnij" has passed. */
   reminder: boolean;
 };
 
@@ -35,40 +29,30 @@ export type BuyItemDTO = PlannedProductDTO & {
 };
 
 export type ShoppingPreviewDTO = {
-  /** Empty when nothing is planned. */
   last_planned_date: string | null;
   check: { review: CheckItemDTO[]; spices: CheckItemDTO[]; have: CheckItemDTO[] };
   buy: BuyItemDTO[];
-  /** Neither to buy nor to look at, only because an answer says that it is at home. */
   covered: CheckItemDTO[];
 };
 
-/** Everything decided before "Dodaj na Listę". It lives only on this phone. */
 export type Draft = {
-  /** The id of the shopping once it is saved. A repeated one saves nothing. */
   id: string;
   startedAt: number;
   until: string | null;
   answers: ShoppingAnswer[];
-  /** Products left for another time. */
   skipped: number[];
-  /** Ticked in "Przypomnienia". Nothing there is ticked before somebody does it. */
   wanted?: number[];
   quantities: Record<number, BuyQuantity>;
-  /** What was decided about something at home before it was ticked as missing, to come back to. */
   before?: Record<number, { answers: ShoppingAnswer[]; isSkipped: boolean }>;
-  /** On its way to the server, which may have saved it even when the answer was lost. */
   sent?: Run;
 };
 
-/** What "Dodaj na Listę" sends. */
 type Run = {
   until: string | null;
   answers: ShoppingAnswer[];
   items: ({ product_id: number } & Partial<{ packs: number; amount: number; extra: true }>)[];
 };
 
-/** A preview by products, with the day and the answers it was counted for. */
 export type Counted = { until: string | null; answers: ShoppingAnswer[]; last_planned_date: string | null; items: ShoppingItem[] };
 
 export function itemsOf({ check, buy, covered }: ShoppingPreviewDTO): ShoppingItem[] {
@@ -91,7 +75,6 @@ export function itemsOf({ check, buy, covered }: ShoppingPreviewDTO): ShoppingIt
 }
 const purchaseOf = ({ unit, packs, amount, pack_size, needed_amount, loose }: BuyItemDTO): Purchase => ({ unit, packs, amount, pack_size, needed_amount, loose });
 
-/** Rows on the screen stay where they are, also when something is corrected or the other person shops at the same time. */
 export function keepPlaces(shown: Counted | undefined, next: Counted): Counted {
   if (shown?.until !== next.until) return next;
   const same = (one: ShoppingItem) => (other: ShoppingItem) => one.product.id === other.product.id;
@@ -110,12 +93,10 @@ export function keepPlaces(shown: Counted | undefined, next: Counted): Counted {
 export const about = (answers: ShoppingAnswer[], productId: number) => answers.filter(({ product_id }) => product_id === productId);
 export const isZero = (quantity: BuyQuantity) => ('packs' in quantity ? quantity.packs : quantity.amount) <= 0;
 
-/** A reminder only suggests, so it waits for a tick. What the meals need is ticked at once. */
 const isWaiting = ({ wanted }: Draft, { isReminder, product }: ShoppingItem) => isReminder && !wanted?.includes(product.id);
 
 export type ShoppingLine = ReturnType<typeof decide>;
 
-/** One product with everything that was decided about it, also before the server has counted it. */
 export function decide(draft: Draft, counted: Counted, item: ShoppingItem, row: ListItemDTO | undefined) {
   const { id, unit, pack_size } = item.product;
   const answers = about(draft.answers, id);
@@ -132,15 +113,11 @@ export function decide(draft: Draft, counted: Counted, item: ShoppingItem, row: 
   return {
     ...item,
     home,
-    /** Fresh and frozen together. Empty means "some, unknown". */
     atHome: totalOf(home),
-    /** Its open row on the list. */
     row,
     isNeeded: !!missing,
     isChosen: isWanted && !draft.skipped.includes(id) && !isWaiting(draft, item),
-    /** What goes on the list. */
     buy,
-    /** The amount was written here and not counted. */
     isChanged: !!quantity,
   };
 }
@@ -151,7 +128,6 @@ export function plannedIn({ until, last_planned_date: last, items }: Counted, me
     !until ||
     until >= last ||
     items.some((item) => item.meals.length > 0) ||
-    // A meal can also need nothing that is ever bought.
     meals.some(({ date }) => date <= until);
   return hasMeals ? 'here' : 'later';
 }

@@ -3,9 +3,7 @@ import type { RecipeDTO } from '@/data/recipes';
 import { nameKey } from '@/utils/name-key';
 import { stemEnglish, stemPolish } from '@/utils/word-stem';
 
-/** What a dish is about, before what it lies on, before the rest. What binds or seasons many dishes says the least about one. */
 const MAIN = 1, BASE = 2, REST = 4, LAST = 9;
-/** What stands for an ingredient on a card, by the `ikona` of the product in the server's catalogue: the aisle whose color it has, often not its own (a tomato is red), and how much it says about a dish. */
 const signs = {
   drumstick: ['mieso', MAIN], bacon: ['mieso', MAIN], sausage: ['mieso', MAIN], ham: ['mieso', MAIN], beef: ['mieso', MAIN],
   fish: ['ryby', MAIN], shrimp: ['ryby', MAIN],
@@ -28,10 +26,8 @@ const stems = (text: string) => nameKey(text).split(/[^\p{L}]+/u).filter((word) 
 const MOST = 3;
 
 type Dish = Pick<RecipeDTO, 'name' | 'ingredients'>;
-/** Every card of a recipe asks for them each time it is drawn. */
 const known = new WeakMap<Dish, Sign[]>();
 
-/** Up to three ingredients that say what the dish is, the most telling first: those in its name, then the meat or fish, then the pasta or rice. Nothing when no ingredient has a sign. */
 export function signsOf(dish: Dish): Sign[] {
   const signs = known.get(dish) ?? findSigns(dish);
   known.set(dish, signs);
@@ -46,7 +42,6 @@ function findSigns({ name, ingredients }: Dish): Sign[] {
     const isNamed = stems(`${product.name} ${label ?? ''}`).some((word) => words.has(word));
     return [{ sign: product.icon, rank: !isNamed ? says : says === LAST ? 3 : 0 }];
   });
-  // Nobody buys a pizza to make one.
   const pizza = [...words].some((word) => word.startsWith('pizz')) ? [{ sign: 'pizza' as const, rank: 0 }] : [];
   return uniqueBy(sortBy([...pizza, ...all], ({ rank }) => rank), ({ sign }) => sign).slice(0, MOST).map(({ sign }) => sign);
 }

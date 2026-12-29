@@ -41,7 +41,6 @@ it('tells about every part of an answer as it comes, wherever it was cut', async
   expect(progress).toEqual([{ name: 'Żurek' }, { text: true }]);
   expect(data).toEqual({ id: 1 });
 
-  // Cut before the end.
   respond({ ...answer(200, null), body: { getReader: () => ({ read }) } } as never);
   expect(await failure(request('POST', '/recipe_drafts', { onProgress: () => {} }))).toEqual(new Error('Unreadable answer'));
 });
@@ -90,7 +89,6 @@ it.each([
   const error = await failure(api.get('/me'));
   expect(expireSession).not.toHaveBeenCalled();
   expect(error).not.toBeInstanceOf(ApiError);
-  // A waiting change is sent again later.
   expect(isFinalError(error)).toBe(false);
 });
 

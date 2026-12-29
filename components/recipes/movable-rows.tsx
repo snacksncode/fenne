@@ -11,15 +11,12 @@ import { haptics } from '@/lib/haptics';
 type Props<Row> = Pick<ComponentProps<typeof Sortable.Grid>, 'itemEntering' | 'itemExiting'> & {
   scroll: AnimatedRef<KeyboardAwareScrollViewRef>;
   rows: Row[];
-  /** For a screen reader. */
   nameOf: (row: Row) => string;
   onGrab?: () => void;
   onArrange: (rows: Row[]) => void;
-  /** Draws a row. `handle` is what it is dragged by, at the right end of the view that it is put in. */
   children: (row: Row, index: number, handle: ReactElement) => ReactElement;
 };
 
-/** Rows of the form that can be put in another order: the ingredients and the text. */
 export function MovableRows<Row extends { key: string }>({ scroll, rows, nameOf, onGrab, onArrange, children, ...motion }: Props<Row>) {
   const { t } = useTranslation('recipes');
   const move = (index: number, by: 1 | -1) => {
@@ -69,7 +66,6 @@ export function MovableRows<Row extends { key: string }>({ scroll, rows, nameOf,
   );
 }
 
-/** The line around the row that is under the finger. */
 function Held() {
   const c = useColors();
   const { activationAnimationProgress } = useItemContext();

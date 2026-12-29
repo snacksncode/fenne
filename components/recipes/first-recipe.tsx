@@ -11,13 +11,11 @@ import { useLargeText } from '@/hooks/use-large-text';
 import { useColors } from '@/hooks/use-styles';
 import { go } from '@/lib/navigation';
 
-/** In the place of recipes while there are none: one that is ready to be saved, and the two other ways to add one. */
 export function FirstRecipe() {
   const { t } = useTranslation('recipes');
   const c = useColors();
   const { height } = useWindowDimensions();
   const isLargeText = useLargeText();
-  // The form has it at once.
   useEffect(() => void loadFirstPhoto(), []);
   return (
     <View style={s.place}>
@@ -42,7 +40,6 @@ export function FirstRecipe() {
 const CORNER = 36;
 const s = StyleSheet.create({
   place: { flexGrow: 1, justifyContent: 'center', gap: 20, paddingVertical: 16 },
-  // Its corners go around the round ends of the button.
   card: { borderRadius: CORNER, borderCurve: 'continuous', borderWidth: 1 },
   photo: { borderTopLeftRadius: CORNER - 1, borderTopRightRadius: CORNER - 1, borderCurve: 'continuous' },
   words: { minHeight: 64, justifyContent: 'center', paddingHorizontal: 20, paddingVertical: 12 },

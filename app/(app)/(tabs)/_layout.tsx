@@ -15,7 +15,6 @@ export default function TabsLayout() {
   const bottom = useAboveTabs(tab);
   const isCooking = useTimersHeight() > 0;
   const isOnGuide = useGuideState() === 'on';
-  // Somebody new begins with the first recipe, not with an empty Menu.
   const [isNew] = useState(isOnGuide && !recipes?.length);
   useEffect(() => {
     if (isNew) goToTab('recipes');
@@ -23,7 +22,6 @@ export default function TabsLayout() {
   return (
     <>
       <TabNavigator onFocus={setTab} />
-      {/* They stand in the same place, and what is on the stove cannot wait. */}
       {!isCooking && <GuideOfTabs tab={tab} />}
       <Timers bottom={bottom} />
       <PortalHost />

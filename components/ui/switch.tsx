@@ -3,12 +3,10 @@ import Animated, { interpolateColor, useAnimatedStyle } from 'react-native-reani
 import { useCheckProgress } from '@/hooks/use-check-progress';
 import { useColors } from '@/hooks/use-styles';
 
-/** Long, with a wide knob, like the one in the system. */
 const TRACK = 66;
 const KNOB = 39;
 const INSET = 3;
 
-/** At the end of a row that changes it. `onChange` is for the one of iOS, which is also touched by itself. */
 export type SwitchProps = { isOn: boolean; onChange: (isOn: boolean) => void };
 
 export function Switch({ isOn }: SwitchProps) {

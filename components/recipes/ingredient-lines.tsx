@@ -11,7 +11,6 @@ import type { IngredientDTO, RecipeDTO } from '@/data/recipes';
 import { useLargeText } from '@/hooks/use-large-text';
 import { openProduct } from '@/lib/opened-product';
 
-/** What a recipe needs. The author's own parts stay as they are, and without them the spices are apart from the rest. A row opens the card of its product. */
 export function IngredientLines({ recipe }: { recipe: RecipeDTO }) {
   const { t } = useTranslation('recipes');
   if (recipe.ingredients.some(({ part }) => part))

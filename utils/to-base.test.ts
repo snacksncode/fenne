@@ -14,7 +14,6 @@ const base = (amount: number | null, unit: string | null, productUnit: BaseUnit,
     measures
   );
 
-// The same cases as in the server's units_test.rb.
 it.each([
   ['its own unit', base(80, 'g', 'g'), 80],
   ['kilos', base(1.5, 'kg', 'g'), 1500],

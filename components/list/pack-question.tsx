@@ -14,7 +14,6 @@ import { useAnswerPackSize, useStopAskingForPack, type ListItemDTO } from '@/dat
 import { nameOf } from '@/data/list-rows';
 import { inBase } from '@/lib/amount';
 
-/** Asked once something has been bought whose pack nobody knows. The next tick takes its place. */
 export function PackQuestion({ row, onClose }: { row: ListItemDTO; onClose: () => void }) {
   const { t } = useTranslation('list');
   const { format } = useAmounts();

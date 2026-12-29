@@ -13,7 +13,6 @@ import { FLOAT, TAB_BAR_HEIGHT } from '@/constants/design';
 import { useColors } from '@/hooks/use-styles';
 import { type TabId, touchAgain } from '@/lib/tab-signals';
 
-/** A floating bar of our own, in the full color, for Android and older iOS. */
 export function OurTabs({ onFocus }: TabNavigatorProps) {
   const { page } = useColors();
   return (

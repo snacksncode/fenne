@@ -5,7 +5,6 @@ import { useColors } from '@/hooks/use-styles';
 
 const HEIGHT = 62;
 
-/** Lies right under the system's tab bar, whose glass cannot be given a color, and makes it as light as our own glass. */
 export function TabBarBase() {
   const c = useColors();
   if (!hasLiquidGlass) return null;

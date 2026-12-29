@@ -21,19 +21,14 @@ type State = Pick<ReturnType<typeof useSteps>, 'isBack' | 'text' | 'refusal' | '
 
 type StepProps = {
   state: State;
-  /** A different one on every step. */
   title: string;
-  /** One line of words, or the places for a code, whose last sign sends it. */
   field: Pick<ComponentProps<typeof Field>, 'autoCapitalize' | 'autoComplete' | 'keyboardType' | 'onSubmitEditing' | 'placeholder' | 'secureTextEntry' | 'textContentType'> | CodeProps;
-  /** Written on the step before, with a way to change it. */
   address?: { text: string; onChange: () => void };
   button: ComponentProps<typeof BigButton>;
-  /** Another way, under the button. */
   other?: { text: string; isBusy?: boolean; onPress?: () => void };
 };
 type CodeProps = { code: CodeKind; onWhole: (code: string) => void };
 
-/** One question in a sheet. The next one comes at the same place, over the same button, so neither the sheet nor the keyboard moves. */
 export function Step({ state, title, field, address, button, other }: StepProps) {
   const { t } = useTranslation('account');
   const { shake, refusal } = state;
@@ -48,7 +43,6 @@ export function Step({ state, title, field, address, button, other }: StepProps)
           <CloseButton onPress={() => void closeSheets()} />
         </View>
         <Animated.View style={shaken}><StepField state={state} title={title} field={field} /></Animated.View>
-        {/* Its place is always there, so nothing moves. */}
         <View style={s.under}>
           {refusal ? (
             <ErrorLine>{refusal.text}</ErrorLine>
@@ -76,21 +70,17 @@ export function Step({ state, title, field, address, button, other }: StepProps)
   );
 }
 
-/** Long enough to see the last sign, and to write one more when the code is an older, longer one. */
 const LOOK = 400;
 
-/** The same field on every step. With a new one iOS would leave the sheet behind the keyboard. */
 function StepField({ state, title, field }: Pick<StepProps, 'state' | 'title' | 'field'>) {
   const c = useColors();
   const { text, refusal, isSending } = state;
   const input = useRef<TextInputInstance>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  // Back to the field when what was written is refused.
   useEffect(() => {
     if (refusal?.text) input.current?.focus();
   }, [refusal?.text]);
   useEffect(() => () => clearTimeout(timer.current), [title]);
-  // The button was quicker.
   useEffect(() => {
     if (isSending) clearTimeout(timer.current);
   }, [isSending]);
@@ -113,7 +103,6 @@ function StepField({ state, title, field }: Pick<StepProps, 'state' | 'title' | 
         accessibilityLabel={title}
         autoFocus
         {...(isCode ? codeProps[field.code] : field)}
-        // Invisible letters over the drawn ones, so that pasting and the code from a message work.
         {...(isCode && { autoCapitalize: 'characters', caretHidden: true, selectionColor: 'transparent', style: [s.real, { color: c.unseen }] })}
         onChangeText={write}
         value={text}

@@ -7,7 +7,6 @@ import { GlassTouch } from '@/components/native/glass-touch';
 import { appear, moving, vanish } from '@/constants/motion';
 import { useColors } from '@/hooks/use-styles';
 
-/** Small pictures, each with a cross. */
 export function PhotoRow({ photos, onRemove }: { photos: string[]; onRemove: (uri: string) => void }) {
   const { t } = useTranslation('recipes');
   const c = useColors();

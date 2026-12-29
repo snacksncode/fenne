@@ -30,16 +30,13 @@ import { go, goToDay } from '@/lib/navigation';
 import { linkInNotes, recipeText } from '@/lib/recipe-text';
 import { tied } from '@/utils/tied';
 
-/** The only view of a recipe. The Menu, a product and the box of recipes lead here. */
 export default function RecipeScreen() {
   const { t } = useTranslation('recipes');
   const { meal, date, ...params } = useLocalSearchParams<{ id: string; meal?: string; date?: string }>();
   const id = Number(params.id);
   const recipes = useRecipes();
   const { data: recipe } = useRecipe(id);
-  // Decided once, so that the page stays the same one when the recipe arrives.
   const [isNamedByMenu] = useState(!recipe && !!meal && !!date);
-  // Only when the server really does not have it, and then no refreshing takes that away.
   const [isGone, setIsGone] = useState(false);
   const isMissing = !!recipes.data && !recipe && recipes.fetchStatus === 'idle' && !recipes.error;
   if (isMissing && !isGone) setIsGone(true);
@@ -54,7 +51,6 @@ export default function RecipeScreen() {
   return isNamedByMenu ? <NamedByMenu id={id} meal={Number(meal)} date={date!}>{page}</NamedByMenu> : page();
 }
 
-/** The Menu already knows the name of what it has opened. */
 function NamedByMenu({ id, meal, date, children }: { id: number; meal: number; date: string; children: (name?: string) => ReactNode }) {
   const planned = useMealOfDay(date, meal);
   return children(planned?.recipe_id === id ? planned.name : undefined);
@@ -75,10 +71,8 @@ function Gone({ id }: { id: number }) {
 }
 
 type Props = {
-  /** Seen at once. */
   known: Pick<RecipeDTO, 'id' | 'name' | 'photo_id'>;
   recipe?: RecipeDTO;
-  /** In the place of the ingredients and the text until there is a `recipe`. */
   pending: ReactNode;
 };
 
@@ -95,7 +89,6 @@ function RecipePage({ known, recipe, pending }: Props) {
   const name = known.name.trim();
   const notes = recipe?.notes ?? null;
   const source = recipe && (recipe.source_url ?? linkInNotes(notes));
-  // How to make it is only on the page to cook from. While it is not known, the buttons stand as if it was there.
   const canCook = !recipe || recipeText(notes, source).length > 0;
   const isBare = !canCook && !source && recipe.ingredients.length === 0;
 
@@ -137,7 +130,6 @@ function RecipePage({ known, recipe, pending }: Props) {
   );
 }
 
-/** Between reading and writing. iOS draws glass that is partly transparent in a much stronger color, so for that moment the pills on the page are without it: first that, and then the change. */
 function useChange() {
   const [isOn, setIsOn] = useState(false);
   const [next, setNext] = useState<boolean>();

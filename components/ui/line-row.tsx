@@ -9,19 +9,13 @@ type Props = {
   children: ReactNode;
   label: string;
   isFirst: boolean;
-  /** In large text the amount goes under the name. */
   isStacked?: boolean;
-  /** For a row with a photo in it, or beside such rows. */
   isTall?: boolean;
-  /** For a row that ends with a `Switch`. */
   isOn?: boolean;
-  /** Without it the row only tells. */
   onPress?: () => void;
-  /** From `swipeActionsOf`. */
   actions?: Pick<PressableProps, 'accessibilityActions' | 'onAccessibilityAction'>;
 };
 
-/** One of many things straight on the page, with a thin line between them. The ends of the page belong to the row too. */
 export function LineRow({ children, label, isFirst, isStacked, isTall, isOn, onPress, actions }: Props) {
   const c = useColors();
   const isLargeText = useLargeText();

@@ -2,7 +2,6 @@ import { Apple, Beef, BottleWine, Bubbles, CakeSlice, Coffee, Cookie, Croissant,
 import { View } from 'react-native';
 import { useAisleColors } from '@/hooks/use-styles';
 
-/** By the ids of the catalogue. */
 const icons: Record<string, LucideIcon> = {
   'warzywa-i-owoce': Apple,
   pieczywo: Croissant,
@@ -22,9 +21,7 @@ const icons: Record<string, LucideIcon> = {
   inne: ShoppingBasket,
 };
 
-/** How wide it is in rows and headings. */
 export const AISLE = 32;
-/** The only look of an aisle, always on its tile. Large in the header of a sheet. Its name stands next to it, so a screen reader skips it. */
 export function AisleIcon({ aisle, isLarge }: { aisle: string; isLarge?: boolean }) {
   const size = isLarge ? 48 : AISLE;
   const { tile, onTile } = useAisleColors(aisle);

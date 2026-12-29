@@ -16,7 +16,6 @@ import { amountOf } from '@/lib/amount';
 
 export type Fact = { Icon: LucideIcon; color: string; amount: string; spoken: string };
 
-/** Where each thing already is, without what was added on this screen. Asked once for all the rows, so that not every one of them follows the List and the home. */
 export function useAlready(where: Where) {
   const { t } = useTranslation('shopping');
   const { write } = useAmountWords();

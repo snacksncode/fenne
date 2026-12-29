@@ -21,11 +21,9 @@ import { useFocusOnOpen } from '@/hooks/use-focus-on-open';
 import { useColors } from '@/hooks/use-styles';
 
 type Props = EntryProps & {
-  /** Something to answer, above the card. */
   question?: ReactNode;
 };
 
-/** One way of adding, for the List and for the home: writing things one after another. */
 export function AddItemScreen({ question, ...props }: Props) {
   const { where } = props;
   const { t } = useTranslation(['list', 'home']);
@@ -35,7 +33,6 @@ export function AddItemScreen({ question, ...props }: Props) {
   const space = useSheetSpace();
   const entry = useEntry(props);
   const { field, card, isDone, token } = entry;
-  /** The list. The field and the card never wait for it, however fast somebody writes. */
   const list = useDeferredValue(entry);
   const alreadyOf = useAlready(where);
   const { products, isReady, isWritten, query, options, addedCount } = list;
@@ -43,13 +40,11 @@ export function AddItemScreen({ question, ...props }: Props) {
   useEffect(() => scrolled.set(0), [query, scrolled]);
   useFocusOnOpen(field);
 
-  /** Over the first row of a group. */
   const groupAt = (index: number) => {
     if (isWritten || (index !== 0 && index !== addedCount)) return null;
     const isRecent = index === addedCount;
     return <GroupTitle kind={isRecent ? 'recent' : 'added'} isOverLines style={[s.group, index > 0 && s.next]}>{t(isRecent ? 'adding.recent' : 'adding.done')}</GroupTitle>;
   };
-  // Found ones go up from the card, and the last row before another group has no line.
   const hasLine = (index: number) => (isWritten ? index > 0 : index < options.length - 1 && index + 1 !== addedCount);
 
   return (
@@ -80,7 +75,6 @@ export function AddItemScreen({ question, ...props }: Props) {
       {isReady ? (
         <FoundRows
           key={isWritten ? 'found' : 'recent'}
-          // The best ones are right above the card, the recent ones are read from the top.
           isRising={isWritten}
           items={options}
           keyOf={(option) => (isWritten && option === list.created ? 'new' : `${option.id} ${option.name}`)}

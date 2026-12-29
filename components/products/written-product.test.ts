@@ -29,7 +29,6 @@ it.each([
   ['2 łyżki miodu', 'Honey', 2, 'łyżka'],
   ['jajka 30', 'Jajka', 30, null],
   ['mąka typ 500', 'Mąka pszenna', null, null],
-  // The same as in `backend/app/services/recipe_import/ingredients.rb`.
   ['szczypta soli', 'Sól', 1, 'szczypta'],
   ['garść szpinaku', 'Szpinak', 1, 'garść'],
   ['pęczek koperku', 'Koperek', 1, 'pęczek'],

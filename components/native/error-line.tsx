@@ -7,15 +7,12 @@ import { appear, vanish } from '@/constants/motion';
 
 type Props = {
   children: string;
-  /** About a whole form instead of one field. */
   isLarge?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
-/** What is wrong, under a field or over a form. Never only a color: a symbol and words. */
 export function ErrorLine({ children, isLarge, style }: Props) {
   useEffect(() => {
-    // Android reads the live region by itself.
     if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(children);
   }, [children]);
   return (
@@ -37,7 +34,6 @@ export function ErrorLine({ children, isLarge, style }: Props) {
 
 const styles = StyleSheet.create({
   line: { flexDirection: 'row', alignItems: 'flex-start', gap: 6 },
-  // In the middle of the first line of the text.
   symbol: { paddingTop: 1 },
   words: { flexShrink: 1 },
 });

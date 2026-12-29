@@ -32,7 +32,6 @@ import { tidy } from '@/lib/amount';
 import { go } from '@/lib/navigation';
 import { tied } from '@/utils/tied';
 
-/** Every change of the stock, the newest first. Each can be undone. */
 export function ProductHistory({ product }: { product: ProductDTO }) {
   const { t } = useTranslation(['home', 'products']);
   const { t: tCommon } = useTranslation();
@@ -42,7 +41,6 @@ export function ProductHistory({ product }: { product: ProductDTO }) {
   const attempt = useAttempt();
   const client = useQueryClient();
   const { mutateAsync: undo } = useUndoMovement();
-  /** Being sent. Gone from the screen at once, and back when the server refuses. */
   const [undone, setUndone] = useState<number[]>([]);
   const [touched, setTouched] = useState<MovementDTO>();
   const [isOpen, setOpen] = useState(false);
@@ -54,7 +52,6 @@ export function ProductHistory({ product }: { product: ProductDTO }) {
     void attempt(
       () =>
         undo({ id, undone: true })
-          // Before `undone` lets it go. Somebody can also bring it back, and then it has to be seen again.
           .then(() => client.setQueryData<MovementDTO[]>(keys.movements(product.id), (all) => all?.filter((entry) => entry.id !== id)))
           .finally(() => setUndone((ids) => ids.filter((other) => other !== id))),
       t('products:not_undone')
@@ -141,7 +138,6 @@ function useEntry({ kind, amount, unit, frozen, label, meal }: MovementDTO) {
   };
   const name = meal?.name.trim() ?? nameOfKind();
 
-  // A dish with a measure that cannot be converted keeps the recipe's words. The server says them as "0.5 pęczek".
   const [, number, measure = null] = label?.match(/^([\d.]+)(?: (.+))?$/) ?? [];
   const words = number ? format(Number(number), measure) : label;
   const sign = kind === 'cook' ? '−' : isGain ? '+' : '';

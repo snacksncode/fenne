@@ -16,11 +16,9 @@ const MINUTES = [5, 10, 15, 20, 30, 45, 60];
 
 type Props = {
   writing: TextWriting;
-  /** Their names can be put in the text. */
   ingredients: DraftIngredient[];
 };
 
-/** What a paragraph can become and what to put in it. */
 export function WritingToolbar({ writing, ingredients }: Props) {
   const { t } = useTranslation('recipes');
   const c = useColors();
@@ -29,7 +27,6 @@ export function WritingToolbar({ writing, ingredients }: Props) {
   if (!part) return null;
 
   const isText = part.kind !== 'heading';
-  // The same sugar can be on the list twice.
   const names = [...new Set(ingredients.map(({ label, name }) => shortName(label ?? name)).filter(Boolean))];
   const toggle = (kind: typeof inserting) => setInserting(inserting === kind ? undefined : kind);
   const time = <Tool name={t('timer_add')} Icon={Timer} isOn={inserting === 'time'} isOff={!isText} onPress={() => toggle('time')} />;
@@ -86,7 +83,6 @@ export function WritingToolbar({ writing, ingredients }: Props) {
   );
 }
 
-/** "Masło, roztopione" is "Masło" in a sentence. */
 const shortName = (name: string) => name.replace(/[,;(].*$/s, '').trim();
 
 const ROOM = 14;
@@ -98,7 +94,6 @@ const Words = ({ children }: { children: ReactNode }) => (
 );
 
 const s = StyleSheet.create({
-  // Higher than the bar, because it cuts off what grows under the finger.
   words: { flex: 1, marginVertical: -ROOM, borderRadius: 30 },
   inside: { gap: BUTTON_GAP, paddingVertical: ROOM, paddingHorizontal: BUTTON_GAP, alignItems: 'center' },
   word: { minHeight: PILL, borderRadius: PILL / 2, paddingHorizontal: 12, justifyContent: 'center' },

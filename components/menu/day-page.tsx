@@ -25,13 +25,10 @@ import { go } from '@/lib/navigation';
 import { useTabAgain } from '@/lib/tab-signals';
 
 const DayScroll = Animated.createAnimatedComponent(ScrollView);
-/** Over the name of the day. */
 const TOP = 14;
 
-/** The main meals of a day. Each has its place also before there is a dish for it. */
 const MAIN: MealCategory[] = ['breakfast', 'lunch', 'dinner'];
 
-/** The dishes and the free times between them, in the order of a day. A day that is over only gets what it does not have when it has nothing. */
 function placesOf(meals: MealDTO[], isAhead: boolean): (MealDTO | MealCategory)[] {
   const free = isAhead || meals.length === 0 ? MAIN.filter((time) => !meals.some(({ category }) => category === time)) : [];
   return sortBy([...meals, ...free], (one) => CATEGORIES.indexOf(typeof one === 'string' ? one : one.category));
@@ -39,15 +36,12 @@ function placesOf(meals: MealDTO[], isAhead: boolean): (MealDTO | MealCategory)[
 
 type Props = {
   date: string;
-  /** Missing until they are known. */
   meals?: MealDTO[];
   failure?: DayFailure;
-  /** The key of the dish that is above the dimmed screen, so its place is empty. */
   hidden?: number;
   onRaise: (raised: Raised) => void;
 };
 
-/** One day. It scrolls by itself. */
 export const DayPage = memo(function DayPage({ date, meals, failure, hidden, onRaise }: Props) {
   const { t, i18n } = useTranslation('meals');
   const { height: screen } = useWindowDimensions();
@@ -59,7 +53,6 @@ export const DayPage = memo(function DayPage({ date, meals, failure, hidden, onR
   const contentHeight = useRef(0);
   const { scrolled, onScroll } = usePageScroll();
   const { pot, refreshControl } = usePull({ scrolled, from: 0, to: TOP, Control: RefreshControl });
-  /** The dishes that were here when the day was first seen. */
   const known = useRef<Set<number>>(undefined);
 
   const isStill = useReducedMotion();
@@ -67,7 +60,6 @@ export const DayPage = memo(function DayPage({ date, meals, failure, hidden, onR
     if (isToday) list.current?.scrollTo({ y: 0, animated: !isStill });
   });
 
-  /** Scrolls so that a whole card is seen. Tells how far, from where the card is in the window. */
   const bringIn = (y: number, height: number, done?: (by: number) => void) =>
     page.current?.measureInWindow((_x, top, _width, pageHeight) => {
       const offset = scrolled.get();
@@ -77,7 +69,6 @@ export const DayPage = memo(function DayPage({ date, meals, failure, hidden, onR
       if (next !== offset) list.current?.scrollTo({ y: next, animated: !isStill });
       done?.(next - offset);
     });
-  /** A dish that has just been added comes into view. */
   const bringNew = (key: number, y: number, height: number) => {
     if (!known.current) known.current = new Set(meals?.map(({ id }) => mealKey(id)));
     if (known.current.has(key)) return;
@@ -101,7 +92,6 @@ export const DayPage = memo(function DayPage({ date, meals, failure, hidden, onR
           <Text variant="title2" accessibilityRole="header" accessibilityLabel={formatDay(date, i18n.language)}>{capitalize(formatWeekday(date, i18n.language))}</Text>
           {isToday && <Text variant="subheadline" color="onSurfaceMuted">{t('today')}</Text>}
         </View>
-        {/* Another key, so that what has just been loaded does not move in. */}
         <View key={meals ? 'known' : 'unknown'} style={{ paddingTop: 12, gap: 12 }}>
           {!meals && failure && <Failed isSmall error={failure.error} what={t('not_loaded')} onRetry={failure.retry} />}
           {!meals && !failure && <WaitingDish />}
@@ -136,21 +126,16 @@ type DishProps = {
   bringIn: (y: number, height: number, done: (by: number) => void) => void;
 };
 
-/** When a change is refused at once, nothing in the day changes. */
 const LONGEST_WAIT = 400;
 
-/** The dots and a long press do the same. */
 function Dish({ meal, isHidden, onRaise, onPlaced, bringIn }: DishProps) {
   const { data: recipe, dataUpdatedAt } = useRecipe(meal.recipe_id ?? 0);
-  // A deleted recipe leaves its name here, but there is nothing to open. Before the recipes are on the phone it is not
-  // known to be deleted, and its screen waits for them.
   const canOpen = meal.recipe_id !== null && (!!recipe || dataUpdatedAt === 0);
   const place = useRef<ComponentRef<typeof View>>(null);
   const settling = useRef<() => void>(undefined);
   const measure = (done: (y: number, height: number) => void) => place.current?.measureInWindow((_x, y, _width, height) => done(y, height));
 
   const onMoved = useEffectEvent(() => settling.current?.());
-  // Another time of the day can be another place in the day.
   useEffect(() => onMoved(), [meal.category]);
 
   const raise = (isHeld = false) =>
@@ -181,7 +166,6 @@ function Dish({ meal, isHidden, onRaise, onPlaced, bringIn }: DishProps) {
         name={meal.name.trim()}
         category={meal.category}
         recipe={recipe}
-        // With the meal the recipe has its name before it is fetched.
         to={canOpen ? `/recipe/${meal.recipe_id}?meal=${meal.id}&date=${meal.date}` : undefined}
         onPress={canOpen ? undefined : () => raise()}
         onLongPress={() => {

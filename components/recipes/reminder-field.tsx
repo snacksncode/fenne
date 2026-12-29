@@ -9,7 +9,6 @@ import { MARGIN } from '@/constants/design';
 import { appear, vanish } from '@/constants/motion';
 import { useColors } from '@/hooks/use-styles';
 
-/** What comes as a notification a day before the dish. Without a text it is a row that adds one, and there is no reminder. */
 export function ReminderField({ text, onChange }: { text: string; onChange: (text: string) => void }) {
   const { t } = useTranslation('recipes');
   const c = useColors();
@@ -40,6 +39,5 @@ export function ReminderField({ text, onChange }: { text: string; onChange: (tex
 }
 
 const s = StyleSheet.create({
-  // The same as the rows under it.
   row: { minHeight: 52, paddingHorizontal: MARGIN, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 8 },
 });

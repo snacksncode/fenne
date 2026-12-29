@@ -3,8 +3,8 @@ import { Ellipsis, History, RotateCcw, SlidersHorizontal } from 'lucide-react-na
 import { useEffect, useEffectEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
-import Animated from 'react-native-reanimated';
 import { ErrorLine } from '@/components/native/error-line';
+import { FloatingView } from '@/components/native/moving-view';
 import { Pending } from '@/components/native/states';
 import { Text } from '@/components/native/text';
 import { Dishes } from '@/components/products/card-parts';
@@ -34,7 +34,6 @@ import { showMessage } from '@/lib/message';
 import { go } from '@/lib/navigation';
 import { closeProduct, type OpenedProduct, openProduct, useOpenedProduct } from '@/lib/opened-product';
 
-/** The one card of a product, opened with `openProduct`. What is drawn in the sheet stays as it was while it goes down. */
 export function ProductCard() {
   const opened = useOpenedProduct();
   const [shown, setShown] = useState({ opened, opening: 0, isFrozen: false, isMenuOpen: false });
@@ -51,7 +50,6 @@ export function ProductCard() {
     closeProduct();
     open();
   };
-  // In a recipe it does not matter where at home it is, so without a fresh one it is the frozen one.
   const isFrozen = shown.isFrozen || (opened?.from === 'recipe' && card.item?.fresh === 0 && card.item.frozen !== 0);
   const parts = opened && { opened, card, isFrozen, isMenuOpen, onMenu: setMenuOpen };
   return (
@@ -64,7 +62,6 @@ export function ProductCard() {
   );
 }
 
-/** The card closes for another screen and comes back with the one it was opened on. It draws nothing, so that moving between screens does not draw the card. */
 function CardReturn() {
   const opened = useOpenedProduct();
   const screens = useRootNavigationState() as Screens;
@@ -74,21 +71,18 @@ function CardReturn() {
   const onMove = useEffectEvent(() => {
     const back = takeLeftCard(screens);
     if (back) openProduct(back);
-    // Something else has changed the screen, e.g. a touched notification.
     else if (opened && last.here !== here) closeProduct();
   });
   useEffect(() => onMove(), [here]);
   return null;
 }
 
-/** Keeps what was seen last in one opening, after it is gone. */
 function useSeen<T>(value: T | undefined, opening: number) {
   const [last, setLast] = useState({ value, opening });
   if (opening !== last.opening || (value !== undefined && value !== last.value)) setLast({ value, opening });
   return last.value;
 }
 
-/** What is known about the product, for all parts of its card. */
 function useCardOf(opened: OpenedProduct | undefined, opening: number) {
   const { t } = useTranslation('errors');
   const { data: rows } = useList();
@@ -104,10 +98,8 @@ function useCardOf(opened: OpenedProduct | undefined, opening: number) {
   const { data: recipe } = useRecipe(opened?.from === 'recipe' ? opened.recipeId : 0);
   const ingredient = opened?.from === 'recipe' ? recipe?.ingredients.find((one) => one.id === opened.ingredientId) : undefined;
 
-  // Somebody else has deleted it, or it was cleared after midnight.
   const isRowGone = isOnList && !!rows && !found;
   const closeGone = useEffectEvent(() => {
-    // A card that comes back after merging can find that its row became a part of another one.
     if (row) showMessage({ text: t('not_found') });
     closeProduct();
   });
@@ -132,7 +124,6 @@ function Header({ opened, card: { id, row, item, product, ingredient }, isFrozen
     <SheetHeader
       title={name}
       icon={<AisleIcon isLarge aisle={aisle} />}
-      // Something new written without a connection becomes a product once the server hears about it.
       button={id !== null && product && <TopButton label={isMenuOpen ? t('card.close_menu') : tCommon('more')} Icon={Ellipsis} onPress={() => onMenu(!isMenuOpen)} />}
       onClose={closeProduct}
     >
@@ -144,7 +135,6 @@ function Header({ opened, card: { id, row, item, product, ingredient }, isFrozen
 }
 
 type ContentProps = PartProps & { onFrozen: (isFrozen: boolean) => void; onLeave: (open: () => void) => void };
-/** Everything under the name. */
 function Content({ opened, card: { id, row, home, item, product, isProductGone, ingredient, meals }, isFrozen, onFrozen, isMenuOpen, onMenu, onLeave }: ContentProps) {
   const { t } = useTranslation(['products', 'home']);
   const today = useToday();
@@ -184,7 +174,6 @@ function Content({ opened, card: { id, row, home, item, product, isProductGone, 
   );
 }
 
-/** Of a recipe that outlived its product: deleted, so it can come back, or merged into another one, which then takes its place. */
 function Gone({ opened }: { opened: Exclude<OpenedProduct, { from: 'list' }> }) {
   const { t } = useTranslation('products');
   const { productId } = opened;
@@ -205,20 +194,18 @@ function Gone({ opened }: { opened: Exclude<OpenedProduct, { from: 'list' }> }) 
   );
 }
 
-/** Under the three dots. It covers the card with its own color, so that no edge is seen under the header. */
 function Menu({ onClose, options }: { onClose: () => void; options: Option[] }) {
   const { t } = useTranslation('products');
   const c = useColors();
-  // Before the sheet, which back would close otherwise.
   useBackButton(true, onClose);
   return (
     <View accessibilityViewIsModal onAccessibilityEscape={onClose} style={StyleSheet.absoluteFill}>
-      <Animated.View entering={appear} exiting={vanish} style={[StyleSheet.absoluteFill, { backgroundColor: c.pageCover }]}>
+      <FloatingView entering={appear} exiting={vanish} style={[StyleSheet.absoluteFill, { backgroundColor: c.pageCover }]}>
         <Pressable accessibilityRole="button" accessibilityLabel={t('card.close_menu')} onPress={onClose} style={s.fill} />
-      </Animated.View>
-      <Animated.View entering={grow} exiting={shrink} style={s.menu}>
+      </FloatingView>
+      <FloatingView entering={grow} exiting={shrink} style={s.menu}>
         <OptionRows options={options} />
-      </Animated.View>
+      </FloatingView>
     </View>
   );
 }

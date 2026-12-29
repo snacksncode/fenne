@@ -8,7 +8,6 @@ import { IngredientSheet } from './ingredient-sheet';
 
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({
-    // "3 łyżka", and words of the interface as their keys.
     t: (key: string, { defaultValue }: { defaultValue?: string } = {}) => defaultValue ?? key,
     i18n: { language: 'pl' },
   }),
@@ -47,9 +46,7 @@ const RIGHT = ['ml', 'g', 'łyżka', 'łyżeczka', 'szklanka', 'garść', 'other
 let client: QueryClient;
 let screen: ReactTestRenderer;
 let answer: { products: () => void; catalog: () => void };
-/** What the sheet has made of the ingredient. */
 let now: DraftIngredient;
-/** What the chips said in every render, to catch also what is there only for a moment. */
 let seen: string[][];
 
 const wait = () =>
@@ -158,7 +155,6 @@ it('keeps the amount in another unit when it can be counted', () => {
   expect(now).toMatchObject({ quantity: 16.67, unit: 'łyżka' });
   choose('garść');
   expect(now).toMatchObject({ quantity: 1, unit: 'garść' });
-  // Back to what was there.
   choose('ml');
   expect(now).toMatchObject({ quantity: 250, unit: 'ml' });
 });

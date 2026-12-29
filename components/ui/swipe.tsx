@@ -5,27 +5,22 @@ import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, { interpolate, type SharedValue, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { GlassTouch } from '@/components/native/glass-touch';
-import { out, spring } from '@/constants/motion';
+import { armSwipe, lift, spring, throwAway } from '@/constants/motion';
 import { useColors } from '@/hooks/use-styles';
 import { haptics } from '@/lib/haptics';
 
 export type SwipeAction = {
   name: string;
   Icon: LucideIcon;
-  /** Red for what removes, orange for what adds, brown for the rest. */
   kind: 'remove' | 'add' | 'other';
-  /** The row goes away with it, so it slides out. Otherwise nothing else would show that something was added, so its button has a tick before the row comes back. */
   isLeaving?: boolean;
   onPress: () => void;
 };
 
 const SIZE = 44;
 const GAP = 8;
-/** From the last button to the end of the row. */
 const EDGE = 10;
-/** How far behind the open buttons the finger has to go for the first one to run by itself. */
 const FURTHER = 64;
-const LEAVE = { duration: 200, easing: out };
 
 const widthOf = (count: number) => {
   'worklet';
@@ -36,7 +31,6 @@ const clamp = (value: number) => {
   return Math.min(Math.max(value, 0), 1);
 };
 
-/** Only one row is open at a time. */
 type Opened = { close: () => void };
 let opened: Opened | undefined;
 const take = (row: Opened) => {
@@ -46,33 +40,27 @@ const take = (row: Opened) => {
 const forget = (row: Opened) => {
   if (opened === row) opened = undefined;
 };
-/** For `onTouchStart` of a list with such rows. */
 export const closeSwiped = () => opened?.close();
 
-/** For the button of the row: a screen reader finds the same actions there. */
 export const swipeActionsOf = (actions: SwipeAction[]): Pick<PressableProps, 'accessibilityActions' | 'onAccessibilityAction'> => ({
   accessibilityActions: actions.map(({ name }) => ({ name, label: name })),
   onAccessibilityAction: ({ nativeEvent }) => actions.find(({ name }) => name === nativeEvent.actionName)?.onPress(),
 });
 
 type Props = {
-  /** After a swipe to the left. The first one is at the edge, and a long swipe runs it. */
   right?: SwipeAction[];
-  /** After a swipe to the right, in the same order. */
   left?: SwipeAction[];
   children: ReactNode;
 };
 
 const none: SwipeAction[] = [];
 
-/** A row that slides away from round buttons, as in the system. Always only a shortcut: the same things are in what the row opens. */
 export function Swipe({ right = none, left = none, children }: Props) {
   const c = useColors();
   const x = useSharedValue(0);
   const from = useSharedValue(0);
   const width = useSharedValue(0);
   const isArmed = useSharedValue(false);
-  /** Goes to 1 when the first button is ready to run by itself. */
   const armed = useSharedValue(0);
   const [isActive, setIsActive] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
@@ -88,7 +76,7 @@ export function Swipe({ right = none, left = none, children }: Props) {
     forget(self.current);
     setIsOpen(false);
     isArmed.set(false);
-    armed.set(withTiming(0, { duration: 160 }));
+    armed.set(withTiming(0, lift));
     x.set(withSpring(0, spring, (isDone) => {
       if (isDone) scheduleOnRN(rest);
     }));
@@ -109,14 +97,13 @@ export function Swipe({ right = none, left = none, children }: Props) {
       return;
     }
     isArmed.set(true);
-    armed.set(withTiming(1, LEAVE));
-    x.set(withTiming(side * width.get(), LEAVE, (isDone) => {
+    armed.set(withTiming(1, throwAway));
+    x.set(withTiming(side * width.get(), throwAway, (isDone) => {
       if (isDone) scheduleOnRN(leave, action);
     }));
   };
   const leave = (action: SwipeAction) => {
     action.onPress();
-    // The row stays when the change is refused.
     setTimeout(close, 600);
   };
   const runFirst = (side: number) => run((side < 0 ? right : left)[0]!, side);
@@ -133,13 +120,12 @@ export function Swipe({ right = none, left = none, children }: Props) {
       'worklet';
       const next = from.get() + event.translationX;
       const count = counts[next > 0 ? 0 : 1];
-      // Nothing on this side: it gives way a little and that is all.
       if (count === 0) return x.set(next * 0.12);
       x.set(next);
       const isFar = Math.abs(next) > Math.max(widthOf(count) + FURTHER, width.get() * 0.5);
       if (isFar === isArmed.get()) return;
       isArmed.set(isFar);
-      armed.set(withSpring(isFar ? 1 : 0, { duration: 260, dampingRatio: 0.8 }));
+      armed.set(withSpring(isFar ? 1 : 0, armSwipe));
       scheduleOnRN(haptics.arm);
     },
     onDeactivate: (event) => {
@@ -160,7 +146,6 @@ export function Swipe({ right = none, left = none, children }: Props) {
   return (
     <View
       onLayout={(event) => width.set(event.nativeEvent.layout.width)}
-      // Otherwise the list would close it under the finger.
       onTouchStart={isActive ? (event) => event.stopPropagation() : undefined}
       style={s.place}
     >
@@ -177,9 +162,8 @@ export function Swipe({ right = none, left = none, children }: Props) {
   );
 }
 
-type ButtonProps = { action: SwipeAction; isDone: boolean; index: number; count: number; /** 1 on the left, -1 on the right. */ side: number; x: SharedValue<number>; armed: SharedValue<number>; onPress: () => void };
+type ButtonProps = { action: SwipeAction; isDone: boolean; index: number; count: number; side: number; x: SharedValue<number>; armed: SharedValue<number>; onPress: () => void };
 
-/** Grows in its place when the row makes room for it. The first one then takes all the room there is. */
 function ActionButton({ action: { name, Icon, kind }, isDone, index, count, side, x, armed, onPress }: ButtonProps) {
   const c = useColors();
   const [back, line, front] = {

@@ -1,88 +1,52 @@
 import type { MealCategory } from '@/data/recipes';
 
-/**
- * Two palettes, each made for its own mode, with the same layers: page, card, field, floating, each a little lighter. In
- * light the steps are about half as big, because there the line around a card does more. What is filled with a color is bright in both, with dark signs on it. Only words are deep in light. A name says what the color is for, and `onX` is for words and symbols on `x`.
- * `constants/colors.test.ts` checks that every pair can be read. How to choose is in `../docs/v2/system-kolorow/index.html`.
- */
 const light = {
-  /** What is behind everything. */
   page: '#fef7ea',
-  /** The page with nothing of it left, for the end of a gradient. */
   pageClear: '#fef7ea00',
-  /** The tint of the bar at the top. Glass is lighter than its tint, and over the empty page the bar has to look like the page. */
   bar: '#fef7ea',
-  /** The page over what is on it, under a menu that opens inside a sheet. */
   pageCover: '#fef7ead9',
-  /** Every group of rows and every tile of content. It lies on the page, never on another card. */
   card: '#fffcf7',
-  /** A row under the finger. */
   pressed: '#f9ebd6',
-  /** Over a day under the finger. It lies on the number, so the number has to show through. */
   pressedOver: '#3c291d1f',
-  /** A place to write. */
   field: '#fffefb',
-  /** A quiet button, a stepper, a chip. */
   control: '#f8e8cf',
   onControl: '#3c291d',
-  /** Bars, round buttons and menus above the content, and what is chosen on them: only a bit darker than the bar in light. */
   floating: '#fefdfb',
   floatingSelected: '#fde6cc',
-  /** The rows of a menu. A bit whiter than the page, but not white, because white glows on a dimmed screen. */
   menu: '#fdfbf9',
-  /** On the glass of such a row. Only in light, where glass over a dark photo looks dirty, whatever its own color covers. */
   menuCover: '#fdfbf9cc',
-  /** The edge of plain glass. Only in light: in dark the glass has a bright one by itself, which cannot be seen on cream. */
   glassEdge: '#ebdac0',
-  /** A quiet answer on glass. In dark it is lighter than `control`, which would be darker than the glass. */
   answer: '#f8e8cf',
-  /** Between rows, and around what is not filled. */
   divider: '#f1e4d0',
   outline: '#dcc3a2',
-  /** The thin line around everything that lies on the page: a card, a tile, a field. A dish has the `outline` of its time. */
   cardOutline: '#ebdac0',
-  /** Around a photo of a dish. Only in dark, where its shaded end would be lost in the page. */
   photoOutline: '#e6d0b300',
-  /** Around what is filled with a color: the same hue, darker. A neutral line never goes around a color. */
   primaryOutline: '#ee9048',
   pillOutline: '#f3b67c',
   tileDoneOutline: '#86cb8d',
-  /** Words. The faint one is only for symbols. */
   onSurface: '#3c291d',
   onSurfaceMuted: '#795e4c',
   onSurfaceFaint: '#9b806b',
-  /** The one main button of a screen, and its words, never white. Lighter than in the dark mode, because on a light page the same orange looks darker. `onPrimaryOff` is for its words when there is nothing to do yet: then it is plain glass. */
   primary: '#ffaa69',
   onPrimary: '#2a1a10',
   onPrimaryOff: '#8f735b',
-  /** Orange words and symbols on a surface: they do something. */
   accent: '#b54a00',
-  /** The same orange for a symbol next to other words. It may be brighter, because it is thicker than a letter. */
   accentIcon: '#f67a0b',
-  /** Of the open tab on iOS, on the grey bubble of the system. The glass makes a color darker, and orange on light grey looks browner than it is, so it is brighter and more yellow, to look the same as in the dark mode. */
   openTab: '#ff8500',
-  /** An orange mark: a caret, the place where something will land. */
   active: '#d96205',
-  /** An amount or a time that can be changed, and whatever else is softly orange. */
   pill: '#ffd3a9',
   pillPressed: '#fcc28d',
   onPill: '#943900',
-  /** The one chosen day, unit or hour, and the current step. */
   selected: '#3c291d',
   onSelected: '#fefaf1',
-  /** A few chosen days or places in a row. The words on it are `onSurface`. */
   marked: '#fdf2e1',
-  /** Of a switch that is off, and the knob in both. */
   switchOff: '#c0ab95',
   switchOffOutline: '#a38c76',
   knob: '#fffdf8',
-  /** Behind a quiet symbol. */
   tile: '#f8e8cf',
   onTile: '#916d53',
-  /** We have it, it is done: words, a symbol, and the tick on its green circle: white in light, dark on a bright one in dark. */
   good: '#147a2e',
   goodIcon: '#38b44d',
-  /** A symbol that always means the same: a reminder or a term, a package, the freezer, the look and the language of the app. */
   reminderIcon: '#e6a509',
   packIcon: '#c38b53',
   frozenIcon: '#449df0',
@@ -91,21 +55,16 @@ const light = {
   onDone: '#ffffff',
   tileDone: '#c1ebc3',
   onTileDone: '#0f7126',
-  /** Errors and removing. The two fills are behind a row that is swiped. */
   danger: '#c9282f',
   dangerAction: '#d02c2e',
   neutralAction: '#806e61',
   onAction: '#ffffff',
-  /** A dish without a photo. */
   photoEmpty: '#f9e4c8',
   onPhotoEmpty: '#967457',
-  /** What the app says, at the top of the screen. */
   toast: '#3c291d',
   onToast: '#fefaf1',
   toastAction: '#ffb27a',
-  /** Over the screen under a menu, with its transparency. As light as the one of iOS, so that the menu does not glow. */
   scrim: '#2b1a0e38',
-  /** Words nobody should see. Android takes a fully transparent colour for none and writes in black. */
   unseen: '#00000001',
 };
 
@@ -179,7 +138,6 @@ const dark: Colors = {
   unseen: '#00000001',
 };
 
-/** In the dark mode a sheet lies above the page, so everything in it is one step lighter. */
 const darkSheet: Colors = {
   ...dark,
   page: '#261c14',
@@ -205,16 +163,9 @@ const darkSheet: Colors = {
 
 export const palettes = { light: { screen: light, sheet: light }, dark: { screen: dark, sheet: darkSheet } };
 
-/** `onTile` is for the symbol on the tile and `name` for words on a card or on the page. */
 type AisleColors = { tile: string; onTile: string; name: string };
-/**
- * `card` with `outline` is for a whole card, with `onSurface` on it, and `pattern` is how much of `onTile` its pattern has: more
- * on a light card, where the same color is seen less. `selected` with `selectedOutline` is for the time itself, chosen or only
- * named, the same on every screen.
- */
 type MealColors = AisleColors & { card: string; pattern: number; selected: string; onSelected: string; selectedOutline: string; outline: string };
 
-/** Aisles by the ids of the catalogue, and the times of the day. All are equally strong, only the hue changes. In light a dark yellow looks like mud, so the symbols (`onTile`) are as bright and strong as they can be, yellow is moved towards gold, and only words (`name`) are deep. */
 export const families: Record<'light' | 'dark', { aisles: Record<string, AisleColors>; meals: Record<MealCategory, MealColors> }> = {
   light: {
     aisles: {
@@ -272,33 +223,20 @@ export const families: Record<'light' | 'dark', { aisles: Record<string, AisleCo
   },
 };
 
-/** In the place of a dish that is not there yet: how much of the color of its time the card, its pattern and its line have. Much less than a dish, which is what counts. */
 export const free = { card: 0.28, pattern: 0.17, line: 0.36 };
-/** So much of one color on another. */
 export const mixed = (one: string, other: string, share: number) =>
   `#${[1, 3, 5].map((at) => Math.round(parseInt(one.slice(at, at + 2), 16) * share + parseInt(other.slice(at, at + 2), 16) * (1 - share)).toString(16).padStart(2, '0')).join('')}`;
 
-/** How much of its color a sign in the pattern of a dish has. */
 export const signPattern = 0.42;
-/** Under the name of a dish without a photo, as `photoShade` under one with it: slowly, over most of the pattern, and never quite to the plain color. `toward` the words. */
 export const PATTERN_SHADE = 84;
 export const patternShade = (tile: string, toward: 'bottom' | 'left' = 'bottom') => `linear-gradient(to ${toward}, ${tile}00 0px, ${tile}1f 20px, ${tile}59 40px, ${tile}99 60px, ${tile}c7 ${PATTERN_SHADE}px, ${tile}e0 100%)`;
 
-/** The same in both modes, because a photo or paper is under it. */
 export const onPhoto = '#fff8ec';
 export const onPhotoQuiet = '#fff8ecd9';
-/** The color of the time of the day on `photoPill`. */
 export const mealOnPhoto = { breakfast: '#e6cd73', lunch: '#ffbaac', dinner: '#c5c8ff', snack: '#a9dea5', baking: '#fcb7cf' };
 export const photoPill = '#21170f';
 export const paper = { page: '#fdf5e6', outline: '#dcc6a6', onPaper: '#4a3e36', onPaperMuted: '#6f5a49', accent: '#a84300' };
-/** Under the clock. */
 export const photoTopShade = 'linear-gradient(to bottom, #120b07a6 0%, #120b0773 50%, #120b0700 100%)';
-/** Under the name of a dish. It begins this far above the name and is full where the first line does, however many lines there are. */
 export const PHOTO_SHADE = 64;
 export const photoShade = `linear-gradient(to bottom, #1e140d00 0px, #1e140d59 ${PHOTO_SHADE / 2}px, #1e140da6 ${PHOTO_SHADE}px, #1e140dd1 100%)`;
-/**
- * How much of its color glass has, in hex. The rest is what is behind it. These are all of them, the same in both modes, and
- * no screen has its own. `bar` is the one at the top. `plain` is every bar, field and quiet button. `colored` is what has a color of its own: a time, a
- * timer, a dark pill on a photo, a row of a menu. `main` is the orange buttons, whose symbol always has to be readable.
- */
 export const covers = { bar: 'b0', plain: 'd9', colored: 'e6', main: 'fa' };

@@ -1,9 +1,6 @@
-// These define changes that wait for a connection, so they have to load before saved changes are read.
 import '@/data/home';
 import '@/data/list';
-// Reads who is signed in and the saved data while the rest of the app is still loading.
 import '@/lib/start-session';
-// Sets the chosen appearance before anything is drawn.
 import '@/lib/appearance';
 import { QueryClientProvider, useIsRestoring } from '@tanstack/react-query';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
@@ -60,9 +57,7 @@ export default function Layout() {
 function SessionLayout() {
   const { token, cacheScope, isLoading } = useSession();
   const persister = useMemo(() => createSessionPersister(cacheScope), [cacheScope]);
-  // Another person or household starts all screens anew, and a sheet whose screen is gone would stay and take every touch.
   useLayoutEffect(() => () => void closeSheets(), [cacheScope]);
-  // Secure credentials determine which persisted cache may be restored.
   if (isLoading) return null;
   return (
     <>
@@ -72,13 +67,11 @@ function SessionLayout() {
         persistOptions={{ persister, ...savedCacheOptions(cacheScope) }}
         onSuccess={() => {
           if (!token) { queryClient.clear(); return; }
-          // Saved data is only old. Every screen fetches its own once, when it appears a moment later.
           void queryClient.invalidateQueries({ queryKey: keys.all, refetchType: 'none' });
         }}
       >
         <Restored>
           <GestureHandlerRootView>
-            {/* Its own preparing of the keyboard would hold back the first screen. */}
             <KeyboardProvider preload={false}>
               <RootLayout />
               <AskSheet />
@@ -87,19 +80,13 @@ function SessionLayout() {
           </GestureHandlerRootView>
         </Restored>
       </PersistQueryClientProvider>
-      {/* Not with the screens, so that after logging in the sheet slides out with what is on it. */}
       <QueryClientProvider client={queryClient}><AccountSheets /></QueryClientProvider>
     </>
   );
 }
 
-/** The splash screen is gone, so it cannot wait for the saved data. */
 let hasStarted = false;
 
-/**
- * The first thing on the screen already has the saved data. Nothing at all is drawn before that, not even an empty view,
- * because the splash screen gives way to it. Later, after logging in or out, there is a page instead of a white screen.
- */
 function Restored({ children }: { children: ReactNode }) {
   const { page } = useColors();
   if (!useIsRestoring()) return children;
@@ -115,7 +102,6 @@ function RootLayout() {
   useNotifications();
   useLeaveField();
 
-  // Also when the app is open at midnight: what was bought leaves the List and the learned order of aisles may change.
   const today = useToday();
   useEffect(() => {
     if (hasStarted) return;
@@ -123,13 +109,11 @@ function RootLayout() {
     void readyFirstPhotos(queryClient, today).finally(() => SplashScreen.hide());
   }, [today]);
   useEffect(() => {
-    // So that the first field opens it at once. Later than the tabs.
     return inIdleTurn(KeyboardController.preload, 2 * FIRST_PAUSE);
   }, []);
 
   useEffect(() => {
     if (!token) return;
-    // The screens at the start and coming back in the morning have already sent the same requests.
     void queryClient.invalidateQueries({ queryKey: keys.all }, { cancelRefetch: false });
     fetchEverything(queryClient, today);
   }, [token, today]);

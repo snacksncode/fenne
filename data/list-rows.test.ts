@@ -13,7 +13,6 @@ const row = (id: string, product: ListItemDTO['product'], values: Partial<ListIt
   added_by: null, ask_pack: false, needed: 0, at_home: null, meals: [], ...values,
 });
 
-/** Every change has to give the same result when the data already contains it. */
 function twice<Variables>(apply: (rows: ListItemDTO[], variables: Variables) => ListItemDTO[], rows: ListItemDTO[], variables: Variables) {
   const once = apply(rows, variables);
   expect(apply(once, variables)).toEqual(once);

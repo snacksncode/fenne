@@ -13,12 +13,10 @@ type Props = {
   times: RecipeTime[];
   chosen: number;
   pages: TimePages;
-  /** Over the first card. */
   top: number;
   children: (time: RecipeTime, page: PageProps, isInView: boolean) => ReactNode;
 };
 
-/** The recipes of every time on a page of their own, side by side. Their names are in a `TimeBar` with the same `pages`, above the search field. */
 export function RecipePages({ layout, times, chosen, pages, top, children }: Props) {
   const { pager, onScroll, width, start } = pages;
   return (
@@ -56,7 +54,6 @@ function OnePage({ index, isInView, downs, layout, top, children }: OnePageProps
       return all;
     });
   });
-  // What somebody writes is first of all for the page they see. The others follow when the phone has nothing else to do.
   const draw = useWhenIdle(children, isInView);
   return isDrawn && draw({ layout, scrolled, onScroll, top });
 }

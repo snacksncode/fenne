@@ -33,7 +33,6 @@ function Screen() {
 const run = (task: () => unknown) =>
   act(async () => {
     task();
-    // The queries tell about changes a moment later.
     await new Promise((done) => setTimeout(done));
   });
 const put = (option: ProductOption, packs?: number) =>

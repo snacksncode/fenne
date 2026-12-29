@@ -8,7 +8,6 @@ import { SheetTitle } from '@/components/ui/sheet-title';
 import { MARGIN } from '@/constants/design';
 import { type Answer, askedAtom } from '@/lib/ask';
 
-/** The question of `ask`. Going back or a touch next to it changes nothing, like "Anuluj". */
 export function AskSheet() {
   const [asked, setAsked] = useAtom(askedAtom);
   const answer = useRef<() => void>(undefined);
@@ -24,7 +23,6 @@ export function AskSheet() {
       isOpen={!!asked}
       onClose={() => {
         close();
-        // Only now, because it can open another sheet or leave the screen.
         const act = answer.current;
         answer.current = undefined;
         act?.();

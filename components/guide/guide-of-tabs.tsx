@@ -8,14 +8,12 @@ import { useToday } from '@/hooks/use-today';
 import { go, goToTab } from '@/lib/navigation';
 import type { TabId } from '@/lib/tab-signals';
 
-/** Right above the tabs or the row above them, on all four. It goes away with the tabs under the keyboard. */
 export function GuideOfTabs({ tab }: { tab: TabId }) {
   const guide = useGuide();
   const today = useToday();
   const bottom = useAboveTabs(tab) + BAR_GAP;
   const { progress } = useReanimatedKeyboardAnimation();
   const away = useAnimatedStyle(() => ({ transform: [{ translateY: progress.get() * (bottom + GUIDE_HEIGHT + 20) }] }));
-  // There the recipe itself is on the screen.
   if (!guide || (guide.step === 'recipe' && tab === 'recipes')) return null;
   const { step, recipe } = guide;
   const next = () => {

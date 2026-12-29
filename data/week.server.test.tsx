@@ -36,7 +36,6 @@ jest.mock('expo-secure-store', () => {
   };
 });
 
-/** React Native's fetch does not work in Jest. */
 const nodeFetch = (url: string, { method, headers, body }: RequestInit) =>
   new Promise((resolve, reject) => {
     const request = jest.requireActual('http').request(url, { method, headers }, (response: any) => {
@@ -46,7 +45,6 @@ const nodeFetch = (url: string, { method, headers, body }: RequestInit) =>
         resolve({ status, ok: status < 300, json: async () => JSON.parse(text), headers: { get: (name: string) => response.headers[name] ?? null } });
       });
     });
-    // The only form here has text alone.
     if (body instanceof FormData) request.setHeader('Content-Type', 'application/x-www-form-urlencoded');
     request.on('error', reject).end(body instanceof FormData ? new URLSearchParams([...body] as [string, string][]).toString() : body);
   });
@@ -104,7 +102,6 @@ function Screen() {
 
 const open = () => act(() => { app = create(<QueryClientProvider client={queryClient}><Screen /></QueryClientProvider>); });
 const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
-/** Lets everything be sent and fetched. */
 async function settle() {
   await act(async () => {
     do await pause(40);
@@ -130,7 +127,6 @@ const rowOf = (name: string) => screen.list!.find(({ product, checked_at }) => p
 const atHome = (name: string) => screen.home!.find(({ product }) => product.id === productId(name))?.fresh;
 const keysOf = (value: object) => Object.keys(value).sort();
 
-// What the types promise. TypeScript checks that nothing is missing here, and the test that the server sends the same.
 type Keys<T> = Record<keyof T, true>;
 const LIST: Keys<Omit<list.ListItemDTO, 'joined_ids'>> = {
   id: true, product: true, label: true, from_menu: true, from_hand: true, unit: true, amount: true, packs: true, pack_size: true,
@@ -209,7 +205,6 @@ onServer('a week with the server', () => {
     await run(() => screen.updateMeal.mutateAsync({ meal: breakfast, changes: { category: 'lunch' } }));
     expect(screen.meals!.map(({ name }) => name)).toEqual(['Jajecznica', 'Naleśniki']);
 
-    // Rows of an open shopping keep their places, so it is opened with the whole plan.
     act(() => app.unmount());
     open();
     await settle();
@@ -222,7 +217,6 @@ onServer('a week with the server', () => {
     const line = (name: string) => screen.shopping.items!.find(({ product }) => product.id === productId(name))!;
     expect(line('jajka')).toMatchObject({ group: 'buy', atHome: 6, buy: { packs: 1, needed_amount: 1 } });
     await run(() => screen.decide.setHome(line('jajka'), 0));
-    // First by the phone and then by the server.
     expect(line('jajka').buy).toMatchObject({ packs: 1, needed_amount: 7 });
     await run(() => pause(400));
     expect(line('jajka').buy).toMatchObject({ packs: 1, needed_amount: 7 });
@@ -239,12 +233,10 @@ onServer('a week with the server', () => {
   });
 
   it('shows the same list before and after the server answers', async () => {
-    // Only the server knows these.
     const visible = () =>
       screen.list!
         .map(({ joined_ids, added_by, ask_pack, needed, at_home, meals: _, ...row }) => ({ ...row, checked_at: !!row.checked_at, added_at: null }))
         .sort((one, other) => (one.id < other.id ? -1 : 1));
-    /** Makes changes without a connection and compares what the phone showed with what the server counted. */
     async function offline(...changes: (() => unknown)[]) {
       onlineManager.setOnline(false);
       for (const change of changes) await run(change);
@@ -271,7 +263,6 @@ onServer('a week with the server', () => {
     await offline(() => screen.check(eggs.id), () => screen.stopAsking(rowOf('liście z działki').id));
     await offline(() => screen.check(rowOf('liście z działki').id), () => screen.check(rowOf('mleko').id));
 
-    // Somebody else adds the same product while this phone is offline.
     await run(() => createProduct('kawa'));
     onlineManager.setOnline(false);
     await run(() => screen.add(option('kawa')));
@@ -282,7 +273,6 @@ onServer('a week with the server', () => {
     const coffee = screen.list!.filter(({ product }) => product.id === productId('kawa'));
     expect(coffee).toMatchObject([{ id: `ola-${mine}`, joined_ids: [mine], checked_at: expect.any(String) }]);
 
-    // A tick buys the row as the server has it, with what the other person added in the meantime.
     const { product: yoghurt } = await run(() => createProduct('jogurt'));
     await run(() => screen.updateProduct.mutateAsync({ id: yoghurt.id, pack_size: 150 }));
     await run(() => screen.add(option('jogurt')));
@@ -292,7 +282,6 @@ onServer('a week with the server', () => {
     await run(() => onlineManager.setOnline(true));
     expect(atHome('jogurt')).toBe(450);
 
-    // A new product is known only by its name until the server creates it.
     onlineManager.setOnline(false);
     await run(() => screen.add({ id: null, name: 'Świeczki', aisle: 'inne', unit: 'szt.', pack_size: null }));
     const candles = screen.list!.at(-1)!;
@@ -326,7 +315,6 @@ onServer('a week with the server', () => {
     await api.post('/list_items', { id: hers, name: 'herbata' });
     await run(() => onlineManager.setOnline(true));
     expect(rowOf('herbata').id).toBe(hers);
-    // Another amount changes only this addition.
     const before = rowOf('herbata').amount!;
     const { undo } = await run(() => added.change({ packs: 3 }));
     expect(rowOf('herbata')).toMatchObject({ id: hers, amount: before + 2 });
@@ -362,7 +350,6 @@ onServer('a week with the server', () => {
   it('cooks a past meal and suggests recipes', async () => {
     await run(() => screen.setStock(productId('jajka'), { amount: 10, unit: 'szt.' }));
     const scrambled = screen.recipes!.find(({ name }) => name === 'Jajecznica')!;
-    // A day at home ends in the small hours, so soon after midnight yesterday's meal is not over yet.
     const past = await run(() => screen.createMeal.mutateAsync({ name: scrambled.name, date: inDays(-2), category: 'breakfast', recipe_id: scrambled.id }));
     const history = await api.get<home.MovementDTO[]>(`/products/${productId('jajka')}/movements`);
     expect(history.find(({ kind }) => kind === 'cook')).toMatchObject({ amount: 4, meal: { id: past.id }, request_id: null });
@@ -377,7 +364,6 @@ onServer('a week with the server', () => {
   it('imports a recipe and saves its draft', async () => {
     const imported = await run(() => screen.importRecipe.mutateAsync({ text: 'Placki\nSkładniki\n1 duża cukinia\n2 jajka\nsól\nPrzygotowanie\nUsmaż 5 min.' }));
     expectShape([imported], IMPORTED);
-    // A server without a key for the model.
     if (imported.problem === 'unavailable') return;
     expectShape(imported.ingredients, IMPORTED_LINE);
     const saved = await run(() => screen.createRecipe.mutateAsync(recipeInput(draftFromImport(imported))));

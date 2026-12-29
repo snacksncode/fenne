@@ -5,7 +5,6 @@ import { useGuideState } from '@/lib/guide';
 
 export type GuideStep = 'recipe' | 'plan' | 'shop' | 'done';
 
-/** What somebody new does next, and with which dish. Before the first recipe there is no dish. Null for everybody else. */
 export function useGuide(): { step: GuideStep; recipe?: RecipeDTO } | null {
   const state = useGuideState();
   const { data: recipes } = useRecipes();

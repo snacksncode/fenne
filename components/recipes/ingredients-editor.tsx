@@ -25,10 +25,8 @@ type Props = {
   onChange: (rows: IngredientRow[]) => void;
   onRename: (key: string, heading: string) => void;
   onOpen: (ingredient: EditedIngredient) => void;
-  /** Of the first ingredient that still has a few to choose from. */
   choice: Ref<ViewInstance>;
   onDecide: (key: string, option: ProductAmount) => void;
-  /** What is being written in the last row, and what it can be. The key on the keyboard takes the first one. */
   adding: string;
   suggestions: Suggestion[];
   onWrite: (text: string) => void;
@@ -60,7 +58,6 @@ export function IngredientsEditor({ scroll, rows, onChange, onRename, onOpen, ch
           );
         }}
       </MovableRows>
-      {/* It moves down with every new ingredient, so it has to be put back above the keyboard. */}
       <Pressable accessible={false} onPress={() => field.current?.focus()} onLayout={() => field.current?.isFocused() && scroll.current?.assureFocusedInputVisible()} style={s.add}>
         <Plus size={20} color={c.accentIcon} strokeWidth={2.2} />
         <TextInput
@@ -84,7 +81,6 @@ export function IngredientsEditor({ scroll, rows, onChange, onRename, onOpen, ch
           </Glass>
         )}
       </Pressable>
-      {/* They come with every letter, so they are simply there. */}
       {suggestions.map((one) => <FoundProduct key={`${one.option.id} ${one.option.name}`} {...one} query={adding} onPress={() => onChoose(one)} />)}
     </>
   );
@@ -94,7 +90,6 @@ const nameOf = (row: IngredientRow | DraftIngredient) => ('heading' in row ? row
 
 type PartHeadingProps = Omit<IngredientHeading, 'key'> & { isFirst: boolean; handle: ReactElement; onRename: (heading: string) => void; onRemove: () => void };
 
-/** Without a name it goes away, and its ingredients belong to the part above. */
 function PartHeading({ heading, isFirst, handle, onRename, onRemove }: PartHeadingProps) {
   const { t } = useTranslation('recipes');
   const c = useColors();
@@ -118,7 +113,6 @@ function PartHeading({ heading, isFirst, handle, onRename, onRemove }: PartHeadi
 const s = StyleSheet.create({
   part: { minHeight: 48, paddingLeft: MARGIN, paddingRight: 72, justifyContent: 'center' },
   next: { marginTop: 16 },
-  // Under the heading: its sign and its first letter are one under the other.
   add: { minHeight: 52, paddingHorizontal: MARGIN, paddingVertical: 4, flexDirection: 'row', alignItems: 'center', gap: 8 },
   field: { flex: 1, minHeight: 44, padding: 0 },
   token: { minHeight: 28, borderRadius: 14, paddingVertical: 2, paddingHorizontal: 10, justifyContent: 'center' },

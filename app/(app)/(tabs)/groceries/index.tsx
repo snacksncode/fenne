@@ -37,7 +37,6 @@ import { showMessage } from '@/lib/message';
 import { go, goToTab } from '@/lib/navigation';
 import { useTabAgain } from '@/lib/tab-signals';
 
-/** What to buy, in the order of the shop. */
 export default function ListScreen() {
   const { t } = useTranslation(['common', 'list', 'shopping']);
   const c = useColors();
@@ -71,9 +70,7 @@ export default function ListScreen() {
   const asksForEmail = useAsksForEmail();
   const isGuided = !!useGuide();
   const add = () => go.addItem('list');
-  /** What stands over the search, so that the last things to buy can be moved above it. */
   const [notices, setNotices] = useState(0);
-  /** The bought thing whose question was closed without an answer. */
   const [closed, setClosed] = useState<string>();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const closeMenu = () => setIsMenuOpen(false);
@@ -97,10 +94,8 @@ export default function ListScreen() {
     if (!first) return;
     const furthest = Math.max(heights.current.content - heights.current.visible, 0);
     const place = (cards.current[first.card] ?? 0) + (places.current[first.row.id] ?? 0) - pageTop - CARD_HEAD;
-    // The first thing of all is already seen from the top.
     scrollTo(first === items[0] ? 0 : Math.min(Math.max(place, 0), furthest));
   });
-  // Once they are drawn and the screen above is gone.
   const canShow = isFocused && isReady && !!first;
   useEffect(() => {
     if (!canShow) return;
@@ -147,7 +142,6 @@ export default function ListScreen() {
         {isEmpty && (
           <MovingView entering={appear} style={{ flexGrow: 1 }}>
             <Empty isNew Icon={ShoppingBasket} text={t('list:empty')}>
-              {/* Somebody new has something else to do first. */}
               {!(isGuided && isNothingPlanned) && <BigButton text={t('shopping:buy')} Icon={ListChecks} onPress={shop} />}
             </Empty>
           </MovingView>
@@ -163,7 +157,6 @@ export default function ListScreen() {
       </Notices>
       <Dock hasTabs isDimmed={isMenuOpen}>
         <FieldButton placeholder={t('list:add_example')} onPress={add} />
-        {/* On an empty List shopping has its own big button. */}
         <DockButton isRaised label={t(isMenuOpen ? 'close' : 'list:add')} Icon={isMenuOpen ? X : Plus} isMain={!isEmpty} onPress={isMenuOpen ? closeMenu : isEmpty ? add : () => setIsMenuOpen(true)} />
       </Dock>
       <PopMenu
@@ -172,7 +165,6 @@ export default function ListScreen() {
         onClose={closeMenu}
         options={[
           { name: t('shopping:buy'), Icon: ListChecks, onPress: shop },
-          // What is used most is the nearest to the thumb.
           { name: t('list:add'), Icon: PencilLine, onPress: add },
         ]}
       />

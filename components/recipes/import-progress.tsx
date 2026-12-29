@@ -10,17 +10,14 @@ import { useIngredientAmount } from '@/components/recipes/ingredient-amount';
 import type { useImporting } from '@/components/recipes/use-importing';
 import { Swap } from '@/components/ui/swap';
 import { CARD_RADIUS } from '@/constants/design';
-import { appear, spring } from '@/constants/motion';
+import { appear, breathe, spring } from '@/constants/motion';
 import { useColors } from '@/hooks/use-styles';
 import { nameOfPage } from '@/lib/page-reader';
 
 const ROW = 46;
-/** Whole rows, and half of the next one, so that it is clear that there is more. */
 const SHOWN = 4.5;
-/** Of the lines that stand where the first ingredients will be, in parts of the width. */
 const EMPTY = ['68%', '50%', '62%', '44%', '56%'] as const;
 
-/** A recipe that grows while it is being read: its photo, its name, and one ingredient after another. */
 export function ImportProgress({ importing }: { importing: ReturnType<typeof useImporting> }) {
   const { t } = useTranslation('recipes');
   const c = useColors();
@@ -33,7 +30,6 @@ export function ImportProgress({ importing }: { importing: ReturnType<typeof use
 
   const doing = isOpening ? 'import_opening' : progress.checking ? 'import_checking' : progress.text ? 'import_steps' : ingredients.length ? 'import_ingredients' : 'import_reading';
   const top = useSharedValue(0);
-  // The last one is always there to see.
   const hidden = Math.max(0, ingredients.length - Math.floor(SHOWN)) * ROW;
   useEffect(() => {
     top.set(withSpring(-hidden, spring));
@@ -73,12 +69,11 @@ export function ImportProgress({ importing }: { importing: ReturnType<typeof use
   );
 }
 
-/** In the place of words that are not there yet. It breathes, so that nobody thinks that everything has stopped. */
 function Waiting({ width, height }: { width: `${number}%`; height: number }) {
   const c = useColors();
   const seen = useSharedValue(1);
   useEffect(() => {
-    seen.set(withRepeat(withTiming(0.45, { duration: 900 }), -1, true));
+    seen.set(withRepeat(withTiming(0.45, breathe), -1, true));
     return () => cancelAnimation(seen);
   }, [seen]);
   const breathing = useAnimatedStyle(() => ({ opacity: seen.get() }));

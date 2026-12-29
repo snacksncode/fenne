@@ -7,10 +7,8 @@ const defaultBaseUrl = __DEV__ ? 'http://127.0.0.1:4000' : 'https://api.fennepla
 const TIMEOUT = 30_000;
 const UPLOAD_TIMEOUT = 120_000;
 
-/** EXPO_PUBLIC_API_URL replaces the default server in any build. Expo inlines it when Metro bundles the app. */
 export const getBaseUrl = () => (process.env.EXPO_PUBLIC_API_URL?.trim() || defaultBaseUrl).replace(/\/+$/, '');
 
-/** Names this run of the app, so that it can tell its own changes from those of the other phones. */
 export const PHONE_ID = nanoid();
 
 type Method = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
@@ -19,13 +17,10 @@ type Answer<T, M> = { status: number; data: T; meta: M; etag: string | null };
 type More = {
   body?: object;
   headers?: Record<string, string>;
-  /** Ends the request when nobody waits for its answer any more. */
   signal?: AbortSignal;
-  /** Of an answer that comes in parts, before the whole of it. */
   onProgress?: (progress: any) => void;
 };
 
-/** The server writes a line for every part, and the last one is the usual answer. */
 async function lastLine(response: Response, onProgress: NonNullable<More['onProgress']>) {
   const reader = response.body!.getReader();
   const decoder = new TextDecoder();
@@ -43,7 +38,6 @@ async function lastLine(response: Response, onProgress: NonNullable<More['onProg
   }
 }
 
-/** The whole answer, for the few places that need more than its data. After a 304, `data` is missing. */
 export async function request<T, M = undefined>(method: Method, path: string, { body, headers, signal, onProgress }: More = {}): Promise<Answer<T, M>> {
   await hydrateSession();
   const { token, revision } = getSession();
@@ -73,12 +67,9 @@ export async function request<T, M = undefined>(method: Method, path: string, { 
 
     if (getSession().revision !== revision) throw new SessionChangedError();
     if (status >= 400 && status < 500 && json?.status !== 'error') {
-      // Something before our server refuses a large photo, and the same one would be refused again.
       if (status === 413) throw new ApiError(status, { photo: ['too_large'] });
-      // The sign-in page of a hotel also answers with a 401 or a 403, and says nothing about us.
       throw new Error('Unreadable answer');
     }
-    // Only our server knows whether this version is too old.
     if (json?.status) setIsOutdated(status === 426);
     if (status === 401 && token) {
       await expireSession(token).catch(console.error);
@@ -86,7 +77,6 @@ export async function request<T, M = undefined>(method: Method, path: string, { 
     }
     if (status !== 304) {
       if (!response.ok) throw new ApiError(status, json?.errors ?? {}, response.headers.get('x-request-id') ?? undefined);
-      // Not an answer from our server, e.g. a hotel's sign-in page or a connection lost half way.
       if (json?.status !== 'success') throw new Error('Unreadable answer');
     }
     return { status, data: json?.data, meta: json?.meta, etag: response.headers.get('etag') };
@@ -113,6 +103,5 @@ const createApi = (headers?: Record<string, string>) => {
 export type Api = ReturnType<typeof createApi>;
 export const api = createApi();
 
-/** Its requests are refused when the person lives in another household by now. */
 export const apiFor = (householdId?: number) =>
   createApi(householdId ? { 'X-Household-Id': String(householdId) } : undefined);

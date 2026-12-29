@@ -5,17 +5,13 @@ import { type RecipeInput, useCreateRecipe, useUpdateRecipe } from '@/data/recip
 import { ApiError } from '@/lib/errors';
 import { changedFields, recipeInput, type RecipeDraft } from '@/lib/recipe-draft';
 
-/** Then it is not saved for sure. After a crash or a lost answer it may be. */
 const isRefused = (error: unknown) => error instanceof ApiError && error.status < 500;
 
-/** Saves what was written, without its photo. */
 export function useSaveRecipe() {
   const { mutateAsync: create } = useCreateRecipe();
   const { mutateAsync: update } = useUpdateRecipe();
-  /** Of a new recipe, since the first try to save it. `sent` is what may already be saved, because no answer came or the server crashed. */
   const request = useRef<{ id: string; sent?: RecipeInput; hasCrashed?: boolean }>(undefined);
 
-  /** What was changed without an answer. It may be saved, so the next try says also what these fields are now. */
   const unanswered = useRef<(keyof RecipeInput)[]>([]);
 
   const updateFrom = async (id: number, before: RecipeInput, input: RecipeInput) => {
@@ -34,11 +30,6 @@ export function useSaveRecipe() {
     return id;
   };
 
-  /**
-   * When an answer was lost, the next try sends exactly the same again, and only then what was changed since: the server
-   * returns the recipe it has without reading the rest. After a crash it sends what is there now, because the first
-   * version could crash the server every time.
-   */
   const add = async (draft: RecipeDraft) => {
     const input = recipeInput(draft);
     const { id: request_id, sent = input, hasCrashed } = request.current ?? { id: nanoid() };

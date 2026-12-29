@@ -20,7 +20,6 @@ const row: ListItemDTO = {
 };
 
 let screen: ReturnType<typeof useScreen>;
-/** Every list that was on the screen, as "2✓" for two bought packs. */
 let seen: string[];
 let app: ReactTestRenderer;
 
@@ -72,7 +71,6 @@ it("sends changes made offline to the other person's row of the same product", a
   await run(() => screen.check(id));
   expect(seen).toEqual(['', '1', '1✓']);
 
-  // Ola already had the milk on the list, so the server answers with that row, and both are bought.
   let shared = { ...row, packs: 2 };
   const slowly = <T,>(answer: () => T) => new Promise<T>((done) => setTimeout(() => done(answer()), 50));
   jest.mocked(api.get).mockImplementation(() => slowly(() => [shared]) as never);
@@ -85,7 +83,6 @@ it("sends changes made offline to the other person's row of the same product", a
 
   expect(calls('post')).toEqual([['/list_items', { id, product_id: 1, at: expect.any(String) }]]);
   expect(calls('put')).toEqual([[`/list_items/${id}/check`, { checked: true, at: expect.any(String) }]]);
-  // The tick never disappears on the way.
   expect(seen).toEqual(['', '1', '1✓', '2✓']);
   expect(screen.rows[0].id).toBe('shared');
   expect(screen.failed).toBeNull();
@@ -120,14 +117,12 @@ it("takes back only its own addition when the other person's row turns up", asyn
   await run(() => added.undo());
   expect(calls('delete')).toEqual([[`/list_items/${added.row.id}/addition`]]);
   expect(calls('patch')).toEqual([]);
-  // The other person's milk never disappears.
   expect(seen).toEqual(['', '1', '2', '1']);
 });
 
 it('shows what was added while the list was still loading for the first time', async () => {
   act(() => app.unmount());
   queryClient.clear();
-  // What the server had before the addition, on a slow connection.
   jest.mocked(api.get).mockImplementationOnce(() => new Promise((done) => setTimeout(() => done([] as never), 5000)));
   jest.mocked(api.get).mockResolvedValue([row]);
   jest.mocked(api.post).mockResolvedValue(row);
@@ -147,7 +142,6 @@ it('brings back a deleted row at once, and then as the server has it', async () 
   await run(() => screen.restore(deleted));
   expect(screen.rows).toEqual([deleted]);
 
-  // Before it was deleted, the other person planned another meal.
   const now = { ...row, from_menu: true, packs: 2, needed_amount: 1500 };
   jest.mocked(api.post).mockResolvedValue(now);
   jest.mocked(api.get).mockResolvedValue([now]);
@@ -204,7 +198,6 @@ it('tells the server about seeing the list only when something changes', async (
   jest.mocked(api.get).mockResolvedValue([{ ...row, checked_at: '2026-12-04T17:00:00.000Z' }]);
   await run(() => queryClient.invalidateQueries());
   expect(seenCalls()).toBe(2);
-  // Fetched while the phone is locked, so nobody has seen it yet.
   await run(() => focusManager.setFocused(false));
   jest.mocked(api.get).mockResolvedValue([row, { ...row, id: 'new' }]);
   await run(() => queryClient.invalidateQueries());

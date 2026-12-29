@@ -12,15 +12,12 @@ export type RecipeCardProps = {
   item: FoundRecipe;
   time: DishTime;
   query: string;
-  /** Touching a card does this instead of opening the recipe. */
   onPick?: (recipe: RecipeDTO) => void;
 };
 
-/** A recipe as in the Menu, only smaller. Its name is always whole. */
 export function RecipeCard({ item: { recipe, ingredients }, time, query, onPick }: RecipeCardProps) {
   const c = useColors();
   const name = recipe.name.trim();
-  // Found by an ingredient, it says which one.
   const foundBy = ingredients.join(', ');
   return (
     <DishPaper

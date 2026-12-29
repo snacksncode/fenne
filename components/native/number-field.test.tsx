@@ -28,7 +28,6 @@ it('leaves what is written alone, and changes it only for a new number from outs
   expect(update).not.toHaveBeenCalled();
   act(() => app.update(open('3')));
   expect(update.mock.calls).toEqual([[{ value: '3' }]]);
-  // The field tells about it too, but nobody has written it.
   act(() => native().onChangeText('3'));
   expect(onChangeText).toHaveBeenCalledTimes(1);
 });

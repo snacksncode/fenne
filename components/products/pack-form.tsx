@@ -21,7 +21,6 @@ const usual: Record<BaseUnit, number> = { g: 250, ml: 500, 'szt.': 10 };
 
 type Props = {
   size?: PackSize;
-  /** What it is counted in, when nobody has said the package. */
   unit: BaseUnit;
   error?: string | null;
   isSaving?: boolean;
@@ -29,7 +28,6 @@ type Props = {
   onRemove?: () => void;
   onCancel?: () => void;
 };
-/** How big one package is. The unit is a part of it, because the size means nothing alone. */
 export function PackForm({ size: first, unit, error, isSaving, onSave, onRemove, onCancel }: Props) {
   const { t } = useTranslation('products');
   const { parts } = useAmountWords();

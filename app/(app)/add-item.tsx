@@ -8,7 +8,6 @@ import { Question } from '@/components/ui/question';
 import { useList } from '@/data/list';
 import { findOpenRow } from '@/data/list-rows';
 
-/** Adds to the List or to what is at home. `text` is what was already written elsewhere. */
 export default function AddItem() {
   const { where, text = '' } = useLocalSearchParams<{ where?: string; text?: string }>();
   return where === 'home' ? <AddToHome start={text} /> : <AddToList start={text} />;

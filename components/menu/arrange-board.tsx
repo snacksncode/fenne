@@ -8,7 +8,7 @@ import { MovingView } from '@/components/native/moving-view';
 import { BETWEEN, layOut } from '@/components/menu/arrange';
 import { ArrangeRow, DATE, type Drag, follow, useRowHeight } from '@/components/menu/arrange-row';
 import { useArranging } from '@/components/menu/use-arranging';
-import { appear } from '@/constants/motion';
+import { appear, unroll } from '@/constants/motion';
 import { useMealChanges } from '@/hooks/use-meal-changes';
 import { useSaveAndLeave } from '@/hooks/use-save-and-leave';
 import { Text } from '@/components/native/text';
@@ -27,23 +27,17 @@ import { useCard, useColors } from '@/hooks/use-styles';
 import { useToday } from '@/hooks/use-today';
 import { go, leave } from '@/lib/navigation';
 
-/** Free under the last day, for the button. */
 const FOOTER = 120;
-/** How far from the edge of the list the days start to scroll. */
 const EDGE = 70;
-/** How many days are drawn at once. The rest comes right after. */
 const AT_ONCE = 10;
 
 type Props = {
   days: string[];
-  /** The one to open on. */
   date: string;
   start: MealDTO[];
-  /** The key of the dish that it was opened from. */
   marked?: number;
 };
 
-/** All the days under each other, with dishes that can be dragged between them. Nothing is saved until the end. */
 export function ArrangeBoard({ days, date, start, marked }: Props) {
   const { t } = useTranslation('meals');
   const c = useColors();
@@ -61,7 +55,6 @@ export function ArrangeBoard({ days, date, start, marked }: Props) {
   const isMarked = (dish: MealDTO) => dish.id === held?.id || dish.id === swapped || (last === undefined && mealKey(dish.id) === marked);
 
   const content = pageTop + end.y + end.height + FOOTER;
-  /** The day that it was opened from is at the top, and the ones before it are over it. */
   const [startAt] = useState(() => Math.max(0, Math.min(cards[opened]!.y, content - screen)));
 
   const list = useAnimatedRef<Animated.ScrollView>();
@@ -168,12 +161,10 @@ type DayProps = {
   date: string;
   card: ReturnType<typeof layOut>[number];
   row: number;
-  /** The held dish is over it. */
   isUnder: boolean;
   isMarked: (dish: MealDTO) => boolean;
 };
 
-/** Its date and its card, without the dishes: they lie above all the days, so that they can move from one to another. */
 function Day({ date, card: { y, height, dishes }, row, isUnder, isMarked }: DayProps) {
   const { t } = useTranslation();
   const c = useColors();
@@ -182,12 +173,11 @@ function Day({ date, card: { y, height, dishes }, row, isUnder, isMarked }: DayP
   const color = isUnder ? 'accent' : undefined;
   const name = date === useToday() ? t('today') : t('weekdays').split(' ')[getWeekday(date)];
   return (
-    <Animated.View style={[s.day, { height, transform: [{ translateY: y }], transitionProperty: ['transform', 'height'], transitionDuration: isStill ? 0 : 240, transitionTimingFunction: 'ease-out' }]}>
+    <Animated.View style={[s.day, { height, transform: [{ translateY: y }], transitionProperty: ['transform', 'height'], transitionDuration: isStill ? 0 : unroll.duration, transitionTimingFunction: 'ease-out' }]}>
       <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[s.date, { height: row }]}>
         <Text variant="date" color={color ?? 'onSurface'} maxFontSizeMultiplier={1.5}>{dayOfMonth(date)}</Text>
         <Text variant="footnote" color={color ?? 'onSurfaceMuted'} maxFontSizeMultiplier={1.5}>{name}</Text>
       </View>
-      {/* An empty day is only an outline, and without dashes: those are only for the place that waits for the held dish. */}
       <View style={[s.card, dishes.length ? filled : { borderColor: c.divider }]}>
         {dishes.map((dish, line) =>
           line === 0 || isMarked(dish) || isMarked(dishes[line - 1]!) ? null : <View key={dish.id} style={[s.line, { top: line * row - 1, backgroundColor: c.divider }]} />

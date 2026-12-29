@@ -22,6 +22,5 @@ it('draws a menu once, on the screen that it was opened on', () => {
   expect(show()).toBeNull();
   expect(show(undefined, false)).toBeNull();
   expect(show('tabs', false)).toBe('menu of tabs');
-  // Another screen opens while the menu is still going away.
   expect(show('tabs')).toBe('menu of tabs');
 });

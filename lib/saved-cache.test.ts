@@ -13,7 +13,6 @@ const list = ['shared', 'list'];
 const { buster, dehydrateOptions } = savedCacheOptions('scope');
 const cache = () => createSavedCache(() => true, (task) => task());
 
-/** One run of the app without a connection. */
 async function runOffline(seen: unknown) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const saved = await cache().restoreClient();

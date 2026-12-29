@@ -13,15 +13,12 @@ export type NotesFormat = OnChangeStateEvent;
 
 type EditorProps = {
   ref: RefObject<EnrichedTextInputInstance | null>;
-  /** Only what it starts with. It keeps the text by itself. */
   initialHtml: string;
   onChange: (html: string) => void;
-  /** The toolbar is only for writing. */
   onWriting: (isWriting: boolean) => void;
   onFormat: (format: NotesFormat) => void;
 };
 
-/** For writing how to make it. */
 export function NotesEditor({ ref, initialHtml, onChange, onWriting, onFormat }: EditorProps) {
   const { t } = useTranslation('recipes');
   const colors = useColors();

@@ -4,7 +4,6 @@ import { formatDateToISO, millisecondsUntilNextDay } from '@/date-tools';
 
 const todayAtom = atom(formatDateToISO(new Date()));
 
-// One clock and lifecycle subscription shared by all mounted date indicators.
 todayAtom.onMount = (setToday) => {
   let timer: ReturnType<typeof setTimeout> | undefined;
 

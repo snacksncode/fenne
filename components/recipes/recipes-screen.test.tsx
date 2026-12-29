@@ -56,7 +56,6 @@ const toast = recipe(2, 'Tost', { meal_types: ['breakfast'] });
 
 let client: QueryClient;
 let screen: ReactTestRenderer;
-/** Null while the server does not answer, and an error when it breaks down. */
 let answer: RecipeDTO[] | Error | null;
 
 const wait = (ms: number) => act(async () => { await jest.advanceTimersByTimeAsync(ms); });

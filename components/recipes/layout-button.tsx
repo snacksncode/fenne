@@ -9,7 +9,6 @@ const LAYOUTS: { value: RecipeLayout; Icon: LucideIcon }[] = [
   { value: 'list', Icon: Rows3 },
 ];
 
-/** Shows how the recipes are laid out now, and opens a menu with all the ways. */
 export function LayoutButton() {
   const { t } = useTranslation('recipes');
   const chosen = useRecipeLayout();

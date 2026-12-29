@@ -8,10 +8,8 @@ import { Text } from '@/components/native/text';
 import { createStyles } from '@/hooks/use-styles';
 import { forgetCrash, forgetServerData, rememberCrash } from '@/lib/session';
 
-/** After so long without a crash the next one is a first one again. */
 const RUNS_WELL_AFTER = 60_000;
 
-/** Catches a crash while drawing. The person stays signed in and changes that wait for a connection stay on disk. */
 export class ErrorBoundary extends Component<{ children: ReactNode }, { hasCrashed: boolean }> {
   state = { hasCrashed: false };
   crashes = 0;
@@ -23,7 +21,6 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { hasCrash
     console.error(error);
     clearTimeout(this.timer);
     this.crashes++;
-    // A crash at the start comes before the app hides it.
     SplashScreen.hide();
     void rememberCrash();
   }
@@ -33,7 +30,6 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { hasCrash
   }
 
   retry = async () => {
-    // The second crash in a row may come from the saved data, so the app fetches everything again.
     if (this.crashes > 1) await forgetServerData().catch(console.error);
     clearTimeout(this.timer);
     this.timer = setTimeout(() => {

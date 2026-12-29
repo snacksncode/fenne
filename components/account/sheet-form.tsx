@@ -14,31 +14,24 @@ import { closeSheets } from '@/lib/sheets';
 type FieldProps = Pick<ComponentProps<typeof Field>, 'autoComplete' | 'autoCapitalize' | 'secureTextEntry'> & {
   label: string;
   initial?: string;
-  /** The server's rule, checked before asking it. Says what is wrong. */
   check?: (value: string) => string | undefined;
 };
 
 type Props = {
   title: string;
-  /** "Zapisz" when it is left out. */
   action?: string;
-  /** By the names that the server uses. */
   fields: Record<string, FieldProps>;
-  /** Also closes the sheet. */
   save: (values: Record<string, string>) => Promise<unknown>;
 };
 
-/** A short form that saves. A refusal goes under the field it is about, and the cursor to the first such field. */
 export function SheetForm({ title, save, action, fields }: Props) {
   const { t } = useTranslation(['account', 'errors']);
   const names = Object.keys(fields);
   const inputs = useRef<Record<string, TextInputInstance | null>>({});
   const [values, setValues] = useState(() => Object.fromEntries(names.map((name) => [name, fields[name]!.initial ?? ''])));
   const [wrong, setWrong] = useState<Record<string, string | undefined>>({});
-  /** Not about one of the fields. */
   const [refusal, setRefusal] = useState<Pick<Refusal, 'text' | 'isUnreached'>>();
   const [isSending, setIsSending] = useState(false);
-  // A double touch comes before the button is drawn as busy.
   const isLocked = useRef(false);
   const isFilled = names.every((name) => !!values[name]!.trim());
   useReconnect(() => {
@@ -48,7 +41,6 @@ export function SheetForm({ title, save, action, fields }: Props) {
   const wrongIn = (name: string) => {
     const { check, secureTextEntry } = fields[name]!;
     const value = values[name]!;
-    // Spaces around a password are a part of it.
     return check?.(secureTextEntry ? value : value.trim());
   };
   const refuse = (about: Record<string, string | undefined>) => {
@@ -98,7 +90,6 @@ export function SheetForm({ title, save, action, fields }: Props) {
                   setWrong({ ...wrong, [name]: undefined });
                   setRefusal(undefined);
                 }}
-                // Not while writing. An empty field is only not filled in yet.
                 onBlur={() => {
                   if (values[name]!.trim()) setWrong({ ...wrong, [name]: wrongIn(name) });
                 }}
@@ -107,7 +98,6 @@ export function SheetForm({ title, save, action, fields }: Props) {
                   if (next) inputs.current[next]?.focus();
                   else void submit();
                 }}
-                // The title says it when there is only one.
                 placeholder={names.length > 1 ? label : undefined}
                 value={values[name]}
               />

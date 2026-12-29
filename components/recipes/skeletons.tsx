@@ -8,7 +8,6 @@ const Waiting = ({ children }: { children: ReactNode }) => (
   <View accessible accessibilityRole="progressbar" accessibilityLabel={useTranslation('common').t('loading')}>{children}</View>
 );
 
-/** The cards of recipes that are still being fetched, in their two columns. */
 export function CardsSkeleton() {
   const c = useColors();
   const { height } = useWindowDimensions();
@@ -29,7 +28,6 @@ export function CardsSkeleton() {
   );
 }
 
-/** An ingredient and its amount. */
 function Line({ width }: { width: number }) {
   const c = useColors();
   return (
@@ -40,7 +38,6 @@ function Line({ width }: { width: number }) {
   );
 }
 
-/** Ingredients that are still being fetched. */
 export const LinesSkeleton = () => (
   <Waiting><View style={{ paddingTop: 24 }}>{[52, 40, 60, 44, 56, 36].map((width) => <Line key={width} width={width} />)}</View></Waiting>
 );

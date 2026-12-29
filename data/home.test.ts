@@ -40,7 +40,6 @@ it('confirms without changing the amount, also twice and with an earlier day', (
 it('confirms something recorded as gone as "some"', () => {
   const have = { ...action, kind: 'have' } as const;
   expect(applyStockChange([{ ...item, fresh: 0 }], have)).toMatchObject([{ fresh: null, frozen: 0 }]);
-  // What is in the freezer is there, so nothing else has to be.
   expect(applyStockChange([{ ...item, fresh: 0, frozen: 300 }], have)).toMatchObject([{ fresh: 0, frozen: 300 }]);
 });
 
@@ -49,7 +48,6 @@ it('moves into the freezer and out of it once, also when the data already has it
   const once = applyStockChange([item], freeze);
   expect(once).toEqual([{ ...item, fresh: 300, frozen: 200 }]);
   expect(applyStockChange(once, freeze)).toEqual(once);
-  // Taken out, its time starts again.
   const thaw = { ...action, kind: 'move', frozen: false, left: { fresh: 500, frozen: 0 } } as const;
   expect(applyStockChange(once, thaw)).toEqual([{ ...item, since: '2026-12-04', expires_on: '2026-12-18' }]);
 });

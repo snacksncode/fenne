@@ -5,14 +5,11 @@ import { useSuggestedRecipes } from '@/data/meals';
 import type { MealCategory, RecipeDTO } from '@/data/recipes';
 import { nameKey } from '@/utils/name-key';
 
-/** A recipe without any time is good for all of them. */
 const isFor = ({ meal_types }: Pick<RecipeDTO, 'meal_types'>, category: MealCategory) => meal_types.length === 0 || meal_types.includes(category);
 const toItems = (recipes: RecipeDTO[]): FoundRecipe[] => recipes.map((recipe) => ({ recipe, ingredients: [] }));
 
-/** One row of them. */
 const MOST = 2;
 
-/** What to eat on a day at a time: what fits the written `name` or, without one, the suggestions and the rest. `isNew` when no recipe has that name. */
 export function useDishGroups(recipes: RecipeDTO[], { date, category, name }: { date: string; category: MealCategory; name: string }): { groups: DishGroup[]; isNew: boolean } {
   const search = useRecipeSearch(recipes);
   const suggested = useSuggestedRecipes(date, category);
@@ -21,7 +18,6 @@ export function useDishGroups(recipes: RecipeDTO[], { date, category, name }: { 
     const isNew = !found.some(({ recipe }) => nameKey(recipe.name) === nameKey(name));
     return { groups: [{ id: 'found', items: found }], isNew };
   }
-  // The suggestions and the rest for the time change together, so that nothing moves under a finger.
   if (!suggested) return { groups: [], isNew: false };
   const time = suggested.category;
   const first = suggested.recipes.slice(0, MOST).flatMap(({ id }) => recipes.find((one) => one.id === id) ?? []);

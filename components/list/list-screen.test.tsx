@@ -81,7 +81,6 @@ it('never shows an empty List before it is fetched', () => {
   act(() => app.unmount());
   open([]);
   expect(all('BigButton')).toMatchObject([{ text: 'shopping:buy' }]);
-  // One orange button on a screen.
   expect(all('DockButton')).toMatchObject([{ isMain: false }]);
 });
 

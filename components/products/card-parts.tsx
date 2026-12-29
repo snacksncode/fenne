@@ -21,7 +21,6 @@ import { useToday } from '@/hooks/use-today';
 import { type Amount, stepped } from '@/lib/amount';
 import { haptics } from '@/lib/haptics';
 
-/** Instead of a number that nobody knows. */
 export function WriteAmount({ onPress }: { onPress: () => void }) {
   const { t } = useTranslation('products');
   const c = useColors();
@@ -34,19 +33,15 @@ export function WriteAmount({ onPress }: { onPress: () => void }) {
 }
 
 type PartProps = {
-  /** All that there is. */
   amount: Amount;
-  /** Everything is chosen at first, and not one less. */
   startsFull?: boolean;
   kind: GroupKind;
   title: string;
   action: string;
-  /** For a screen reader: of what. */
   name: string;
   onCancel: () => void;
   onConfirm: (part: Amount) => void;
 };
-/** Two of three cans: how many are bought or go to the freezer now. */
 export function PartAmount({ amount, startsFull, kind, title, action, name, onCancel, onConfirm }: PartProps) {
   const { t } = useTranslation('products');
   const { write } = useAmountWords();
@@ -92,9 +87,7 @@ function Dish({ meal: { name, date, category, recipe_id }, isFirst, onPress }: {
   );
 }
 
-/** More than this and the actions would go under the edge of the screen. */
 const FEW = 4;
-/** A group of rows with only the first few, until all are asked for. */
 export function Few<Item>({ title, items, children }: { title: string; items: Item[]; children: (item: Item, isFirst: boolean) => ReactNode }) {
   const { t } = useTranslation('products');
   const c = useColors();
@@ -115,7 +108,6 @@ export function Few<Item>({ title, items, children }: { title: string; items: It
   );
 }
 
-/** The planned dishes that need it, the nearest first. */
 export function Dishes({ meals, onOpen }: { meals: MealDTO[]; onOpen: (recipeId: number) => void }) {
   const { t } = useTranslation('products');
   return (
@@ -125,17 +117,14 @@ export function Dishes({ meals, onOpen }: { meals: MealDTO[]; onOpen: (recipeId:
   );
 }
 
-/** The amount with its label. */
 export const AmountPlace = ({ children }: { children: ReactNode }) => <View style={s.amount}>{children}</View>;
 
 const s = StyleSheet.create({
   fill: { flex: 1 },
   shrink: { flexShrink: 1 },
-  // Its sign ends where the other arrows do.
   down: { marginRight: -4 },
   close: { marginBottom: 0 },
   amount: { gap: 4 },
-  // As high as the large number, so that the card does not jump.
   write: { minHeight: 62, alignSelf: 'flex-start', maxWidth: '100%', justifyContent: 'center' },
   writePill: { minHeight: 52, borderRadius: 26, borderCurve: 'continuous', flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 18, paddingVertical: 10 },
   column: { gap: 8 },

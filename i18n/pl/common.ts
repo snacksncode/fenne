@@ -24,17 +24,14 @@ export default {
   settings: 'Ustawienia',
   back: 'Wróć',
   close: 'Zamknij',
-  /** Read aloud on Android, for the line at the top of a sheet. */
   sheet_grabber: 'Uchwyt okienka',
   sheet_open: 'Otwarte',
-  /** What somebody new does next, one after another. */
   guide: {
     recipe: 'Dodaj pierwszy przepis',
     plan: 'Wybierz dzień w Menu',
     shop: 'Zrób listę zakupów',
     done: 'Lista gotowa',
   },
-  /** Before closing what has changes in it. */
   leaving: { save: 'Zapisać zmiany?', discard: 'Odrzucić zmiany?', yes: 'Zapisz', no: 'Odrzuć', stay: 'Edytuj dalej' },
   undo: 'Cofnij',
   hour: 'Godzina',

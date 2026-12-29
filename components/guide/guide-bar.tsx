@@ -7,12 +7,13 @@ import { StyleSheet, View, type ViewStyle } from 'react-native';
 import Animated, { type AnimatedStyle, useAnimatedProps, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { Circle, Svg } from 'react-native-svg';
 import { Glass } from '@/components/native/glass';
+import { FloatingView } from '@/components/native/moving-view';
 import { Text } from '@/components/native/text';
 import { Touch } from '@/components/native/touch';
 import { isDockDimmedAtom } from '@/components/ui/bars';
 import { DishPhoto, type Pictured } from '@/components/ui/dish-photo';
 import { FLOAT } from '@/constants/design';
-import { appear, out, rise, sink, vanish } from '@/constants/motion';
+import { appear, fillRing, rise, sink, unroll, vanish } from '@/constants/motion';
 import { firstPhoto } from '@/lib/first-recipe';
 import type { GuideStep } from '@/hooks/use-guide';
 import { useColors } from '@/hooks/use-styles';
@@ -23,7 +24,6 @@ export const GUIDE_HEIGHT = 68;
 const RING = 52;
 const LINE = 4;
 const RADIUS = (RING - LINE) / 2;
-/** A bit more than the way around, or a tiny gap stays where it ends. */
 const AROUND = 2 * Math.PI * RADIUS + 2;
 const PHOTO = RING - 2 * LINE - 4;
 
@@ -32,16 +32,12 @@ const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
 type Props = {
   step: GuideStep;
-  /** The dish that goes through the app. Before it is saved, the one to begin with. */
   recipe?: Pictured;
-  /** From the bottom of the screen. */
   bottom: number;
-  /** Takes it away with the tabs. */
   away?: AnimatedStyle<ViewStyle>;
   onPress: () => void;
 };
 
-/** One dish leads somebody new through the app: its photo, how far it is and what to do next. Touching it goes there. */
 export function GuideBar({ step, recipe, bottom, away, onPress }: Props) {
   const { t } = useTranslation();
   const isDimmed = useAtomValue(isDockDimmedAtom);
@@ -54,19 +50,19 @@ export function GuideBar({ step, recipe, bottom, away, onPress }: Props) {
         {recipe ? <DishPhoto recipe={recipe} signSize={24} style={s.photo} /> : <Image source={firstPhoto} contentFit="cover" style={s.photo} />}
         <Ring part={parts[step]} />
         {isDone && (
-          <Animated.View entering={appear} style={[s.photo, s.check, { backgroundColor: c.done }]}>
+          <FloatingView entering={appear} style={[s.photo, s.check, { backgroundColor: c.done }]}>
             <Check size={24} color={c.onDone} strokeWidth={3} />
-          </Animated.View>
+          </FloatingView>
         )}
       </View>
-      <Animated.View key={step} entering={appear} style={{ flex: 1 }}>
+      <FloatingView key={step} entering={appear} style={{ flex: 1 }}>
         <Text variant="headline" numberOfLines={2} maxFontSizeMultiplier={1.3} accessibilityLiveRegion="polite">{t(`guide.${step}`)}</Text>
-      </Animated.View>
+      </FloatingView>
     </>
   );
   return (
-    <Animated.View pointerEvents="box-none" style={[s.place, { bottom, transitionProperty: 'bottom', transitionDuration: isStill ? 0 : 240, transitionTimingFunction: 'ease-out' }]}>
-      <Animated.View entering={rise} exiting={sink} style={away}>
+    <Animated.View pointerEvents="box-none" style={[s.place, { bottom, transitionProperty: 'bottom', transitionDuration: isStill ? 0 : unroll.duration, transitionTimingFunction: 'ease-out' }]}>
+      <FloatingView entering={rise} exiting={sink} style={away}>
         <Glass isAlive style={s.bar}>
           {isDone ? (
             <View style={[s.inside, { flex: 1, paddingRight: 20 }]}>{words}</View>
@@ -82,19 +78,18 @@ export function GuideBar({ step, recipe, bottom, away, onPress }: Props) {
             </>
           )}
         </Glass>
-        {isDimmed && <Animated.View pointerEvents="none" entering={appear} exiting={vanish} style={[StyleSheet.absoluteFill, { borderRadius: GUIDE_HEIGHT / 2, backgroundColor: c.scrim }]} />}
-      </Animated.View>
+        {isDimmed && <FloatingView pointerEvents="none" entering={appear} exiting={vanish} style={[StyleSheet.absoluteFill, { borderRadius: GUIDE_HEIGHT / 2, backgroundColor: c.scrim }]} />}
+      </FloatingView>
     </Animated.View>
   );
 }
 
-/** Goes on from where it was last seen, and turns green when it is whole. */
 function Ring({ part }: { part: number }) {
   const c = useColors();
   const shown = useSharedValue(seenPart());
   useEffect(() => {
     seePart(part);
-    shown.set(withTiming(part, { duration: 400, easing: out }));
+    shown.set(withTiming(part, fillRing));
   }, [part, shown]);
   const line = useAnimatedProps(() => ({ strokeDashoffset: AROUND * (1 - shown.get()), strokeOpacity: shown.get() > 0.01 ? 1 : 0 }));
   const circle = { cx: RING / 2, cy: RING / 2, r: RADIUS, strokeWidth: LINE, fill: 'none' };
@@ -111,7 +106,6 @@ const s = StyleSheet.create({
   bar: { minHeight: GUIDE_HEIGHT, borderRadius: GUIDE_HEIGHT / 2, flexDirection: 'row', alignItems: 'center' },
   inside: { minHeight: GUIDE_HEIGHT, flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 8 },
   ring: { width: RING, height: RING, alignItems: 'center', justifyContent: 'center' },
-  // From the top, not from three o'clock.
   line: { position: 'absolute', top: 0, left: 0, transform: [{ rotate: '-90deg' }] },
   photo: { width: PHOTO, height: PHOTO, borderRadius: PHOTO / 2 },
   check: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },

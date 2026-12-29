@@ -6,7 +6,6 @@ import { useAislePalettes, useColors } from '@/hooks/use-styles';
 import { dishColor, dishOutline, tintOf } from '@/lib/dish-color';
 import { colorAisleOf, type Sign } from '@/lib/dish-signs';
 
-/** One sign in all its places, white on nothing, to be repeated on all sides. The pictures are shared by all the cards, while drawings would be made anew for each of them. Made by `docs/v2/szkice/przepisy-zdjecia/kit/kafelki.sh`. */
 const patterns: Record<Sign, number> = {
   drumstick: require('@/assets/images/signs/pattern/drumstick.png'),
   bacon: require('@/assets/images/signs/pattern/bacon.png'),
@@ -94,17 +93,14 @@ const pictures: Record<Sign, number> = {
   chili: require('@/assets/images/signs/one/chili.png'),
 };
 
-/** From one sign to the next in a row, and how many rows of them there are before the same one again. */
 const STEP = 40;
 const TURNS = [0, 1, 2];
 
-/** Of a sign and of the tile under it. */
 export function useSignColors() {
   const aisles = useAislePalettes();
   return (sign: Sign) => aisles[colorAisleOf(sign)]!;
 }
 
-/** What a dish without a photo lies on, and the line around it. */
 export function useSignPaper() {
   const c = useColors();
   const colorsOf = useSignColors();
@@ -115,13 +111,11 @@ export function useSignPaper() {
   };
 }
 
-/** Of one picture of a pattern. */
 const TOP = -14;
 const START = -TURNS.length * STEP - 20;
 const TILE = { width: 9 * STEP, height: 210 };
 
-/** Behind the words of a card, in place of a photo: the ingredients that say what the dish is, each in its own color. The same few pictures lie side by side, because one that repeats itself is drawn anew for every card and stops the scroll. */
-export function SignPattern({ signs, isWide }: { signs: Sign[]; /** Wider than a card in two columns. It would find it out by itself, but only after it has been drawn. */ isWide?: boolean }) {
+export function SignPattern({ signs, isWide }: { signs: Sign[]; isWide?: boolean }) {
   const colorsOf = useSignColors();
   const [inRow, setInRow] = useState(isWide ? 2 : 1);
   const [rows, setRows] = useState(1);
@@ -142,15 +136,12 @@ export function SignPattern({ signs, isWide }: { signs: Sign[]; /** Wider than a
   );
 }
 
-/** From the memory it is drawn in the same frame as its card. From the disk, where `expo-image` keeps it by default, always later. */
 const Tile = ({ sign, color, style }: { sign: Sign; color: string; style?: ImageStyle }) => (
   <Image accessible={false} source={patterns[sign]} tintColor={color} contentFit="fill" cachePolicy="memory-disk" allowDownscaling={false} style={[s.one, style]} />
 );
 
-/** Unseen, only so that they are in the memory. It keeps each size apart, so these are as large as the ones on the cards. */
 export const ReadySigns = ({ signs }: { signs: Sign[] }) => signs.map((sign) => <Tile key={sign} sign={sign} color="white" />);
 
-/** The most telling ingredient alone, in place of a small photo. */
 export function SignPicture({ sign, size }: { sign: Sign; size: number }) {
   return <Image accessible={false} source={pictures[sign]} tintColor={useSignColors()(sign).onTile} cachePolicy="memory-disk" style={{ width: size, height: size }} />;
 }

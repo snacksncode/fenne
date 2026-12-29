@@ -8,14 +8,11 @@ import { Text } from '@/components/native/text';
 import type { MealCategory } from '@/data/recipes';
 import { useMealColors } from '@/hooks/use-styles';
 
-/** The height of a pill, less than a finger needs. */
 export const PILL = 32;
-/** What is added above and under it, so that it can be touched. */
 export const AROUND = { top: 6, bottom: 6 };
 
-type Props = { time: MealCategory; /** When it is a button. */ touch?: Omit<PressableProps, 'style' | 'children' | 'onPressIn' | 'onPressOut'>; /** What touching it does. */ sign?: ReactNode };
+type Props = { time: MealCategory; touch?: Omit<PressableProps, 'style' | 'children' | 'onPressIn' | 'onPressOut'>; sign?: ReactNode };
 
-/** A time of the day, the same on every page, also where it is changed. */
 export function TimeChip({ time, touch, sign }: Props) {
   const { t } = useTranslation('meals');
   const { onTile, selected, onSelected, selectedOutline } = useMealColors()[time];

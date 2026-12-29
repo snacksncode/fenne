@@ -11,11 +11,8 @@ import { SurfaceContext, useColors } from '@/hooks/use-styles';
 import { useTimerEnds } from '@/hooks/use-timer-ends';
 import { useMessageLifetime } from '@/lib/message';
 
-/** Above everything as a new sheet, thrown down to close, in the colors of the other sheets. */
 const sheets = ['add-meal', 'add-item', 'product/[id]/merge'];
-/** Over the whole screen. */
 const covers = ['new-recipe', 'edit-recipe/[id]', 'cook/[id]'];
-/** Over the whole screen too, but it looks like the one under it, so it only takes its place. */
 const changes = ['arrange'];
 
 export default function AppLayout() {
@@ -32,7 +29,6 @@ export default function AppLayout() {
         screenOptions={{
           headerShown: false,
           contentStyle: { backgroundColor: page },
-          // iOS would put a blur of its own under the clock.
           scrollEdgeEffects: { top: 'hidden', bottom: 'hidden', left: 'hidden', right: 'hidden' },
         }}
         screenLayout={({ route, children }) => {
@@ -49,7 +45,6 @@ export default function AppLayout() {
         />
         {covers.map((name) => <Stack.Screen key={name} name={name} options={{ presentation: 'fullScreenModal' }} />)}
         {changes.map((name) => <Stack.Screen key={name} name={name} options={{ presentation: 'fullScreenModal', animation: 'fade' }} />)}
-        {/* iOS grows it out of its card in the box. Android has no such thing, so there it comes up like a card taken out. */}
         {Platform.OS === 'android' && <Stack.Screen name="recipe/[id]" options={{ animation: 'fade_from_bottom' }} />}
       </Stack>
       <ReadyPictures />

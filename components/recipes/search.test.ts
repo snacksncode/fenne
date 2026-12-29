@@ -47,7 +47,6 @@ it('says by which ingredient a recipe was found', () => {
   ]);
   const foundBy = (query: string) => search(query).map(({ ingredients }) => ingredients);
   expect(foundBy('mak')).toEqual([['mąka tortowa']]);
-  // Always a name with the typed letters.
   expect(foundBy('pszen')).toEqual([['Mąka pszenna']]);
   expect(foundBy('cuk mak')).toEqual([['Cukier', 'mąka tortowa']]);
   expect(foundBy('brow mak')).toEqual([['mąka tortowa']]);
@@ -67,7 +66,6 @@ it('knows the Polish and the English name of an ingredient', () => {
     ingredients: [[1, 'Butter'], [2, 'Chicken'], [3, 'Chili']].map(([id, name]) => ({ label: null, product: { id, name } })),
   } as unknown as RecipeDTO;
   const foundBy = (query: string) => createRecipeSearch([dish], { products, catalog })(query).map(({ ingredients }) => ingredients);
-  // The name that fits what was typed.
   expect(foundBy('masło')).toEqual([['Masło']]);
   expect(foundBy('kurczak')).toEqual([['Pierś z kurczaka']]);
   expect(foundBy('butter')).toEqual([['Butter']]);

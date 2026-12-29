@@ -22,9 +22,7 @@ type Props = {
   where: Where;
   added?: Added;
   isFrozen: boolean;
-  /** Nobody has bought such a thing yet and the catalogue does not know it. */
   isNew: boolean;
-  /** Just added, for a moment. */
   isDone: boolean;
   onAmount: (amount: Amount) => void;
   onPlace: (isFrozen: boolean) => void;
@@ -32,7 +30,6 @@ type Props = {
   onAdd: () => void;
 };
 
-/** What is being written now, with its amount and the main button. */
 export function AddingCard({ option, amount, where, added, isFrozen, isNew, isDone, onAmount, onPlace, onAisle, onAdd }: Props) {
   const { t } = useTranslation('list');
   const c = useColors();
@@ -41,7 +38,6 @@ export function AddingCard({ option, amount, where, added, isFrozen, isNew, isDo
   const canAdd = !isDone && amount.count > 0;
   const color = canAdd ? c.onPrimary : isDone ? c.onSurface : c.onPrimaryOff;
   const name = option.name.trim();
-  // Packages of an unknown size are not counted at home: there is some of it.
   const most = where === 'home' && amount.unit === PACK && !amount.pack ? 1 : mostOf(amount);
   return (
     <View style={[s.card, card]}>
@@ -58,7 +54,6 @@ export function AddingCard({ option, amount, where, added, isFrozen, isNew, isDo
       <View style={s.actions}>
         <View style={{ flexGrow: 1 }}><AmountStepper key={name} isDraft label={`${name}, ${t('adding.amount')}`} amount={amount} most={most} onChange={onAmount} /></View>
         <GlassTouch disabled={!canAdd} accessibilityState={{ disabled: !canAdd }} onPress={onAdd} tint={canAdd ? c.primary : undefined} isStrong={canAdd} style={s.add}>
-          {/* A plus here would stand next to the one of the amount. */}
           {isDone && <Check size={20} color={color} strokeWidth={2.4} />}
           <Text variant="headline" numberOfLines={1} maxFontSizeMultiplier={1.4} style={{ color }}>{t(isDone ? 'adding.done' : added ? 'save' : 'adding.add')}</Text>
         </GlassTouch>

@@ -1,10 +1,8 @@
 import { useAmounts, useAmountWords } from '@/components/products/amounts';
 import { tidy } from '@/lib/amount';
 
-/** The only measure without a number. */
 export const TO_TASTE = 'do smaku';
 
-/** The amount of an ingredient on its pill, e.g. "2 łyżki". Nobody measures spices, so without an amount they are "do smaku". */
 export function useIngredientAmount() {
   const { format } = useAmounts();
   const { write } = useAmountWords();

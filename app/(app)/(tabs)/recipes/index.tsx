@@ -30,11 +30,9 @@ import { useRecipeLayout } from '@/lib/recipe-layout';
 import { useTabAgain } from '@/lib/tab-signals';
 import { sortByName } from '@/utils/in-language';
 
-/** The cookbook of the household. */
 export default function RecipesScreen() {
   const { t } = useTranslation(['recipes', 'common']);
   const recipes = useRecipes();
-  // Somebody new surely has none, so nothing that looks like them flashes before the first one.
   const isNew = useGuideState() === 'on';
   if (!recipes.data) {
     return (
@@ -70,7 +68,6 @@ function Cookbook({ recipes }: { recipes: RecipeDTO[] }) {
   const tabs = useTabsBottom() + TAB_BAR_HEIGHT;
 
   const search = useRecipeSearch(recipes);
-  // The field never waits for the cards.
   const word = useDeferredValue(query.trim());
   const found = word ? search(word) : [];
   const byName = sortByName(recipes, i18n.language, ({ name }) => name);
@@ -80,7 +77,6 @@ function Cookbook({ recipes }: { recipes: RecipeDTO[] }) {
     return groupsByTime(byName);
   };
   const write = (next: string) => {
-    // A search begins in all of them, so that nobody adds again what is only in another time.
     if (!query.trim() && next.trim()) setChosen(0);
     setQuery(next);
   };
@@ -108,7 +104,6 @@ function Cookbook({ recipes }: { recipes: RecipeDTO[] }) {
             query={word}
             bottom={dock}
             covered={drop}
-            // Every page always has one: when it comes or goes, everything in the scroll is made anew and all the pictures flash.
             refreshControl={isInView ? refreshControl : cloneElement(refreshControl, { refreshing: false })}
             empty={
               <Empty fieldBottom={tabs} Icon={word ? SearchX : Icon} text={word ? t('no_match', { name: word }) : t('empty')}>

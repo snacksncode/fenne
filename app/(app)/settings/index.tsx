@@ -25,7 +25,6 @@ import { go } from '@/lib/navigation';
 const LOOKS = [{ value: 'auto', Icon: Smartphone }, { value: 'light', Icon: Sun }, { value: 'dark', Icon: Moon }] as const;
 const LANGUAGES: { value: Language; name: string }[] = [{ value: 'pl', name: 'Polski' }, { value: 'en', name: 'English' }];
 
-/** Helps when somebody reports a problem. The update has no number, only an id. */
 const update = Updates.updateId?.slice(0, 7);
 const version = [Constants.expoConfig?.version, update && `(${update})`].filter(Boolean).join(' ');
 
@@ -42,7 +41,6 @@ export default function SettingsScreen() {
   const updateMe = useUpdateMe();
   const attempt = useAttempt();
   const me: Partial<MeDTO> = { ...query.data, ...(updateMe.isPending && updateMe.variables) };
-  // The app already speaks it, also when the account could not be loaded.
   const language = me.language ?? (i18n.language as Language);
   const isAllowed = !!useNotificationPermission().data?.granted;
   const allow = useAllowNotifications();
@@ -79,7 +77,6 @@ export default function SettingsScreen() {
         </Dropdown>
       </Card>
       <Card>
-        {/* Only the phone's settings can take the permission back. */}
         <SwitchRow name={t('notifications')} Icon={Bell} iconColor={c.reminderIcon} isOn={isAllowed} onChange={(isOn) => void (isOn ? allow() : Linking.openSettings())} />
         {isAllowed && (
           <MovingView entering={appear} exiting={vanish}>

@@ -10,12 +10,10 @@ import type { ProductAmount } from '@/data/recipes';
 import { useColors } from '@/hooks/use-styles';
 import { haptics } from '@/lib/haptics';
 
-/** The circle is seen full before the rows close to the chosen one. */
 const SEEN = 220;
 
 type Props = { ref?: Ref<ViewInstance>; options: ProductAmount[]; onChoose: (option: ProductAmount) => void };
 
-/** The recipe says "butter or oil", and somebody has to say which one it will be. */
 export function IngredientChoice({ ref, options, onChoose }: Props) {
   const c = useColors();
   const write = useIngredientAmount();
@@ -58,7 +56,6 @@ export function IngredientChoice({ ref, options, onChoose }: Props) {
 }
 
 const s = StyleSheet.create({
-  // A bit wider than the other rows, so that the names stay close to the same line.
   card: { marginHorizontal: MARGIN - 6, marginVertical: 10, borderWidth: 1.5, borderRadius: 22, borderCurve: 'continuous', overflow: 'hidden' },
   option: { minHeight: 52, paddingVertical: 8, paddingLeft: 14, paddingRight: 12, flexDirection: 'row', alignItems: 'center', gap: 12 },
   circle: { width: 24, height: 24, borderRadius: 12 },

@@ -151,11 +151,9 @@ it('has no headings of parts that a recipe does not have', async () => {
   answer = [{ ...pancakes, ingredients: [flour] as never, notes: ' ' }];
   await refresh();
   expect(headings()).toEqual(['ingredients']);
-  // There is nothing to cook from.
   expect(buttons()).toEqual(['change']);
   answer = [{ ...pancakes, ingredients: [], notes: '<h2>Ciasto</h2><p>Usmaż.</p>' }];
   await refresh();
-  // How to make it is only on the page to cook from.
   expect(headings()).toEqual([]);
   expect(buttons()).toEqual(['change', 'cook_start']);
 });
@@ -188,7 +186,6 @@ it('goes back to the saved photo when the new one was not kept', async () => {
   await wait(500);
   expect([photo(), local()]).toEqual([3, undefined]);
 
-  // Given up, and then somebody else adds another one.
   await change('file:given-up.jpg');
   act(() => mockShell.setEditing(undefined));
   await act(async () => all('RecipeEditor')[0].onEnd());
@@ -204,7 +201,6 @@ it('goes back to the saved photo when the new one was not kept', async () => {
   await refresh();
   await act(async () => all('RecipeEditor')[0].onEnd());
   await wait(500);
-  // Already on the phone, so it does not have to come again.
   expect(local()).toBe('file:new.jpg');
 });
 
@@ -223,14 +219,12 @@ it('looks like a recipe without a photo when the photo cannot be loaded', async 
   act(() => all('RecipePhoto')[0].onLost());
   expect(photo()).toBeUndefined();
   expect(all('DishPhoto')).toHaveLength(1);
-  // A new one is shown.
   answer = [{ ...pancakes, photo_id: 8 }];
   await refresh();
   expect(photo()).toBe(8);
 });
 
 it('says that a recipe is gone only when the server does not have it', async () => {
-  // The recipes from before are here, but the fresh ones on their way may have it.
   client.setQueryData(['api', 'recipes'], []);
   void client.prefetchQuery({ queryKey: ['api', 'recipes'], queryFn: () => new Promise(() => {}), staleTime: 0 });
   await open(600);

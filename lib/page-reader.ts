@@ -1,23 +1,12 @@
-/**
- * A page with a recipe. `html` is everything that it shows, without what nobody can see: scripts, styles, addresses. The
- * elements and their classes stay, because they say what a line is: "ingredient-group", "tip", "comments".
- * `recipe` is what it describes for search engines, when it does, as lines.
- */
 export type RecipePage = { title: string; recipe: string; html: string };
-/**
- * A page as it was at one moment, with the address of its main photo. The other pictures have only their places in the
- * HTML, as `<img 2 1200x800 "pokrojona papryka">`: the second of `pictures`, its size and what the author calls it.
- */
 export type PageSnapshot = RecipePage & { photo: string | null; pictures: string[] };
 
-/** The longest pages have half of it, most of it comments. */
 const MAX_HTML = 200_000;
 const MAX_RECIPE = 16_000;
 const MAX_TITLE = 300;
 
 const isAddress = (value: unknown) => typeof value === 'string' && /^https?:\/\//i.test(value);
 
-/** A message from `readPage`. The page could also write one itself, so nothing in it is taken for granted. */
 export function snapshotOf(message: string): PageSnapshot | null {
   try {
     const { title, recipe, html, photo, pictures } = JSON.parse(message);
@@ -27,7 +16,6 @@ export function snapshotOf(message: string): PageSnapshot | null {
       recipe: recipe.slice(0, MAX_RECIPE),
       html: html.slice(0, MAX_HTML),
       photo: isAddress(photo) ? photo : null,
-      // Each keeps its number.
       pictures: Array.isArray(pictures) ? pictures.map((one) => (isAddress(one) ? one : '')) : [],
     };
   } catch {
@@ -36,16 +24,12 @@ export function snapshotOf(message: string): PageSnapshot | null {
 }
 
 const wordsOf = (html: string) => html.replace(/<[^>]*>/g, '');
-/** Whether a page says something that could change the answer: it let somebody in, another one was opened, or the rest has come. */
 export const isNews = (now: RecipePage, before: RecipePage) =>
   now.title !== before.title || now.recipe !== before.recipe || Math.abs(wordsOf(now.html).length - wordsOf(before.html).length) > wordsOf(before.html).length * 0.2;
 
-/** "example.com" */
 export const siteOf = (url: string) => url.replace(/^https?:\/\/(www\.)?/i, '').replace(/[/?#].*$/, '');
-/** Its title without the name of the site, which stands after a line: "Leczo - Ania Gotuje". */
 export const nameOfPage = ({ title, recipe }: RecipePage) => (recipe.match(/^Name: (.+)$/m)?.[1] ?? title.split(/\s+[|–—•-]\s+/)[0]!).trim();
 
-/** What sites and apps add to a shared link. It can point to the person who shared it. */
 const TRACKING = /^(?:utm_\w+|fbclid|gclid|igshid|igsh|mc_eid|mc_cid|srsltid)(?:=|$)/i;
 export function withoutTracking(url: string) {
   const [, address = url, query, hash = ''] = url.match(/^([^?#]*)\?([^#]*)(#.*)?$/) ?? [];
@@ -54,7 +38,6 @@ export function withoutTracking(url: string) {
   return `${address}${kept && `?${kept}`}${hash}`;
 }
 
-/** Runs before a page does. Its questions and new windows would come up over the app. */
 export const quietPage = `
   window.alert = window.print = function () {};
   window.confirm = function () { return false; };
@@ -62,25 +45,15 @@ export const quietPage = `
   true;
 `;
 
-/**
- * Runs in every page that opens. It sends what can be seen there each time it has stopped changing, also after somebody
- * has answered a question of the page. It does not look for a recipe: it knows no language and no site.
- */
 export const readPage = String.raw`(function () {
   var SKIPPED = /^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE|IFRAME|OBJECT|SVG|CANVAS|VIDEO|AUDIO|SELECT|TEXTAREA)$/i;
-  /** What says something about the words inside. */
   var KEPT = ['class', 'id', 'itemprop', 'role', 'aria-label', 'data-testid'];
   var LONGEST_NAME = 100;
-  /** The rows of a list are one line, whatever is in them. An item with more words is a step with paragraphs. */
   var ROW = 200;
-  /** What is smaller is a face or a sign. */
   var PICTURE = { width: 160, height: 100 };
-  /** A picture can stand small next to the words of its step. */
   var SHOWN = { width: 80, height: 60 };
-  /** How much larger than the rest of the page the letters of a name over a text are, and how long it can be. */
   var NAME = { size: 1.15, weight: 600, length: 90 };
 
-  /** A button does something, unless it opens and closes what stands under it: then it is a heading. */
   function isLeftOut(element) {
     return SKIPPED.test(element.tagName) || (element.tagName === 'BUTTON' && !element.hasAttribute('aria-expanded'));
   }
@@ -92,20 +65,14 @@ export const readPage = String.raw`(function () {
     }).join('');
     return !said && /^(div|span|font|center)$/.test(name) ? null : { open: '<' + name + said + '>', close: '</' + name + '>' };
   }
-  /** What is shown inside an element. A component has its own content, with places for what the page has put into it. */
   function inside(element) {
     if (element.shadowRoot) return element.shadowRoot.childNodes;
     var given = element.tagName === 'SLOT' ? element.assignedNodes({ flatten: true }) : [];
     return given.length ? given : element.childNodes;
   }
 
-  /** Pictures of an unknown size that are being opened, by their addresses. */
   var opening = {};
 
-  /**
-   * A name such as "Krok 1: Obierz ziemniaki" is on many pages only a bold or a larger line, and no heading in the code.
-   * It stands alone over something that looks different. A few such lines in a row are a list.
-   */
   function markNames(lines) {
     var letters = {};
     var common = { size: 0, weight: 0 };
@@ -121,7 +88,6 @@ export const readPage = String.raw`(function () {
       if (isStrong && !line.isMarked && lines[at + 1] && !isSame(lines[at + 1], line) && !isSame(lines[at - 1], line) && line.text.length <= NAME.length && !/[.!?…,;]$/.test(line.text)) line.around = [{ open: '<h4>', close: '</h4>' }];
     });
   }
-  /** One line for each line of the page, inside its elements. Those that have nothing to show are left out. */
   function write(parts) {
     var open = [];
     var html = '';
@@ -142,24 +108,15 @@ export const readPage = String.raw`(function () {
     return html.trim();
   }
 
-  /**
-   * Everything that is shown, line by line, in the elements that it stands in, and the places of pictures. What is a line
-   * of its own is known from the screen and not from a tag, and nothing is left out by a guess.
-   */
   function read(photo) {
-    /** Beginnings and ends of elements, lines and pictures. */
     var parts = [];
     var pictures = [];
-    /** Those of the line that is being read. They come after it. */
     var places = [];
     var names = photo ? [nameOf(photo)] : [];
     var hasWords = false;
     var line = '';
-    /** Whether the line is a heading or a row of a list. */
     var isMarked = false;
-    /** The smallest and the lightest letters of the line. */
     var look = null;
-    /** The elements that the whole line is in. */
     var around = null;
 
     function add(text, style, tags) {
@@ -169,7 +126,6 @@ export const readPage = String.raw`(function () {
         var weight = parseFloat(style.fontWeight) || 400;
         look = look ? { size: Math.min(size, look.size), weight: Math.min(weight, look.weight) } : { size: size, weight: weight };
       }
-      // "2" and "cups" next to each other in the code are apart on the screen, and so are "Servings" and "4".
       if ((/\d$/.test(line) && /^\p{L}/u.test(text)) || (/\p{L}$/u.test(line) && /^\d/.test(text))) line += ' ';
       line += text;
     }
@@ -203,7 +159,6 @@ export const readPage = String.raw`(function () {
         if (tag === 'IMG') { place(child); continue; }
         if (tag === 'INPUT') { if (/^(number|text)$/.test(child.type) && /^\d/.test(child.value)) add(' ' + child.value + ' ', null, tags); continue; }
         if (tag === 'BR') { if (isInRow) add(' '); else end(); continue; }
-        // One and a half: 1<sup>1</sup>/<sub>2</sub>
         if (tag === 'SUP' && /\d$/.test(line)) add(' ');
         var shown = tagOf(child);
         var isHeading = /^H[1-6]$/.test(tag);
@@ -231,14 +186,11 @@ export const readPage = String.raw`(function () {
     return { html: write(parts), pictures: pictures, hasWords: hasWords };
   }
 
-  /** "zupa-krem" of "/2024/zupa-krem-1024x683.jpg?w=640", so that one picture in two sizes is one. */
   function nameOf(url) {
-    // An address in an address: "/image?url=%2Fzupa-krem.jpg&w=640"
     var files = url.replace(/%2F/gi, '/').match(/.*?[^/?&=]+\.(?:jpe?g|png|webp|avif|gif)/gi);
     if (!files) return url;
     var path = files.join('').replace(/(?:[-_]\d+x\d+|-scaled|@\dx)*\.\w+$/, '');
     var name = path.replace(/.*[/?&=]/, '');
-    // Many different ones are called "image" or "1".
     return name.length < 8 ? path : name;
   }
   function addressOf(value) {
@@ -247,7 +199,6 @@ export const readPage = String.raw`(function () {
       return /^https?:/.test(url) && !/\.svg(\?|$)/.test(url) ? url : '';
     } catch (error) { return ''; }
   }
-  /** "small.jpg 400w, large.jpg 1600w": the smallest one that is sharp on a phone. */
   function chosenFrom(set) {
     var all = set.split(/,\s+/).map(function (one) {
       var parts = one.trim().split(/\s+/);
@@ -256,7 +207,6 @@ export const readPage = String.raw`(function () {
     var chosen = all.filter(function (one) { return one.width >= 1000; })[0] || all[all.length - 1];
     return chosen ? chosen.url : '';
   }
-  /** A picture that waits to be scrolled to has its address in an attribute, and every site calls it something else. */
   function waitingIn(image) {
     var sources = image.parentElement && image.parentElement.tagName === 'PICTURE' ? [].slice.call(image.parentElement.querySelectorAll('source')) : [];
     var single = '';
@@ -271,11 +221,9 @@ export const readPage = String.raw`(function () {
     }
     return single || addressOf(image.getAttribute('src'));
   }
-  /** Of a picture that has not come yet, because nobody has scrolled to it: as it is written there or in its address, or as it turns out to be. */
   function sizeOf(image, url) {
     var written = [image.getAttribute('width'), image.getAttribute('height')].map(function (side) { return parseInt(side, 10); });
     if (written[0] > 0 && written[1] > 0) return written;
-    // "/frytki-v-1080x1385.jpg"
     var named = url.match(/(\d{2,4})x(\d{2,4})(?!.*\d{2,4}x\d{2,4})/);
     if (named) return [Number(named[1]), Number(named[2])];
     if (!opening[url]) {
@@ -284,7 +232,6 @@ export const readPage = String.raw`(function () {
     }
     return [opening[url].naturalWidth, opening[url].naturalHeight];
   }
-  /** Where a page opens its pictures only when somebody scrolls to them, it often has them once more for browsers without scripts. */
   function spareOnes(element) {
     return [].slice.call(new DOMParser().parseFromString(element.innerHTML, 'text/html').images);
   }
@@ -292,10 +239,8 @@ export const readPage = String.raw`(function () {
     var box = image.getBoundingClientRect();
     var isLoaded = image.naturalWidth > 1;
     var isThere = image.naturalWidth >= PICTURE.width;
-    // What has not come yet can have no size at all, or the size of the words in its place.
     var isWaiting = !isLoaded && box.height < SHOWN.height;
     if (!isWaiting && (box.width < SHOWN.width || (isThere && box.height < SHOWN.height))) return null;
-    // It leads to another page: a different recipe or an advert.
     var link = (holder || image).closest('a[href]');
     if (link && !/\.(jpe?g|png|webp|avif|gif)([?#]|$)/i.test(link.href) && link.href.split('#')[0] !== location.href.split('#')[0]) return null;
     var url = (isThere && addressOf(image.currentSrc)) || waitingIn(image);
@@ -316,7 +261,6 @@ export const readPage = String.raw`(function () {
     if (value && typeof value === 'object') {
       var words = value.itemListElement || value.item || value.text;
       if (!words) return linesOf(value.name);
-      // Many sites call a step by its own beginning.
       var names = plain(value.name || '').filter(function (name) { return typeof words !== 'string' || words.indexOf(name.replace(/[.…]+$/, '')) < 0; });
       return names.map(function (name) { return '# ' + name; }).concat(linesOf(words));
     }
@@ -328,7 +272,6 @@ export const readPage = String.raw`(function () {
     var isRecipe = [].concat(value['@type']).some(function (type) { return /(^|[/:])Recipe$/.test(String(type)); });
     return (isRecipe ? [value] : []).concat(recipesIn(Object.keys(value).map(function (key) { return value[key]; })));
   }
-  /** What the page describes for search engines. */
   function described() {
     var found = [];
     document.querySelectorAll('script[type*="ld+json" i]').forEach(function (script) {
@@ -340,7 +283,6 @@ export const readPage = String.raw`(function () {
     if (!recipe) return '';
     var facts = [['Name', 'name'], ['Yield', 'recipeYield'], ['Category', 'recipeCategory'], ['Time', 'totalTime']].map(function (fact) {
       var said = linesOf(recipe[fact[1]]).map(function (line) { return line.replace(/^[-#] /, ''); });
-      // "4" and "4 servings" say the same.
       said = said.filter(function (one) { return !said.some(function (other) { return other !== one && (' ' + other + ' ').indexOf(' ' + one + ' ') >= 0; }); });
       return said.length ? fact[0] + ': ' + said.join(', ') : '';
     }).filter(Boolean);
@@ -360,7 +302,6 @@ export const readPage = String.raw`(function () {
   var before = '';
   var sent = '';
   var opened = Date.now();
-  /** The page describes a recipe, but nobody can see it there yet. */
   function isComing(recipe, text) {
     var lines = recipe ? linesOf(recipe.recipeIngredient || recipe.ingredients) : [];
     var there = lines.filter(function (line) {
@@ -371,16 +312,13 @@ export const readPage = String.raw`(function () {
   }
   function look() {
     var time = Date.now() - opened;
-    // Ads can keep a page that is long there from being complete.
     if (!document.body || (document.readyState !== 'complete' && time < (document.readyState === 'loading' ? 8000 : 2500))) return;
     var recipe = described();
     var main = recipe || property('og:image') ? photo(recipe) : null;
     var page = read(main);
     if ((!page.hasWords && !recipe) || (!sent && time < 8000 && isComing(recipe, page.html))) return;
     var said = { title: property('og:title') || document.title, recipe: linesFrom(recipe), html: page.html };
-    // Pictures that are just loading and other classes change nothing in what it says.
     var now = JSON.stringify([said.title, said.recipe, said.html.replace(/<[^>]*>\n?/g, '')]);
-    // Something on it may change all the time, such as a clock.
     if ((now === before || (!sent && time > 6000)) && now !== sent) {
       sent = now;
       said.photo = main;

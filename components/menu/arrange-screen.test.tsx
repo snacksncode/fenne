@@ -33,11 +33,9 @@ jest.mock('@/hooks/use-today', () => ({ useToday: () => '2026-12-04' }));
 jest.mock('@/lib/haptics', () => ({ haptics: { select: () => {}, tap: () => {} } }));
 jest.mock('@/lib/navigation', () => ({ go: { back: () => {} } }));
 
-/** The least height of a row, and the space between two days. */
 const DAY = 66 + 18;
 
 it('leaves the dish on the day under the finger, also when it is let go before the screen is drawn again', async () => {
-  // Rows are higher in large text.
   Dimensions.set({ window: { width: 390, height: 844, scale: 3, fontScale: 1 } });
   let app!: ReactTestRenderer;
   act(() => { app = create(<ArrangeScreen />); });

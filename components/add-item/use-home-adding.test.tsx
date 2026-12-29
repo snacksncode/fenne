@@ -95,7 +95,6 @@ it('replaces the amount that was just added, and the name alone changes nothing'
   await act(async () => expect(put(eggs)).toBe(true));
   expect(mockAdd).toHaveBeenCalledTimes(1);
   await act(async () => void put(eggs, { count: 6, unit: 'szt.' }));
-  // The server takes the first one back only together with writing the second.
   expect(mockUndo).not.toHaveBeenCalled();
   expect(mockAdd).toHaveBeenLastCalledWith({ product_id: 2, amount: 6, unit: 'szt.', replaces: 5 });
   expect(home.adding.added).toMatchObject([{ amount: { count: 6 }, wasThere: true }]);
@@ -140,7 +139,6 @@ it('remembers that something was not at home before, also when it is added again
   mockAdd.mockResolvedValue({ id: 5 });
   await act(async () => void put(eggs));
   await act(async () => home.adding.takeBack(eggs));
-  // What is at home has not been fetched again yet.
   mockItems = [{ product: { id: 2 } }];
   act(() => app.update(<Screen />));
   await act(async () => void put(eggs));

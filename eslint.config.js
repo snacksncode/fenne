@@ -1,8 +1,10 @@
 // https://docs.expo.dev/guides/using-eslint/
 const { defineConfig } = require('eslint/config');
 const expoConfig = require('eslint-config-expo/flat');
+const fenne = require('./lint/rules');
 
-/** What each folder of components may use besides itself, `native` and `ui`. Never both ways between two of them. */
+const tests = ['**/*.test.{ts,tsx}', 'test/**', 'jest.*'];
+
 const domains = {
   account: [],
   'add-item': ['list', 'products'],
@@ -27,8 +29,21 @@ const shared = 'What several folders need goes to components/ui, hooks or lib.';
 module.exports = defineConfig([
   expoConfig,
   {
-    ignores: ['dist/*'],
+    ignores: ['dist/*', '.expo/*', 'expo-env.d.ts'],
   },
+  {
+    plugins: { fenne },
+    linterOptions: { reportUnusedDisableDirectives: 'error' },
+    rules: { 'fenne/comment-needs-link': 'error', 'react-hooks/todo': 'error' },
+  },
+  {
+    files: ['**/*.{ts,tsx}'],
+    ignores: tests,
+    rules: { 'fenne/one-door': 'error', 'fenne/moving-view': 'error', 'fenne/motion-in-constants': 'error', 'fenne/colors-in-constants': 'error' },
+  },
+  { files: ['constants/motion.ts'], rules: { 'fenne/motion-in-constants': 'off' } },
+  { files: ['constants/colors.ts'], rules: { 'fenne/colors-in-constants': 'off' } },
+  { files: ['components/native/moving-view.tsx'], rules: { 'fenne/moving-view': 'off' } },
   only(['{lib,hooks,data,utils,constants}/**'], ['-'], 'Logic does not know the components.'),
   only(['components/native/**'], ['native'], shared),
   only(['components/ui/**'], ['native', 'ui'], shared),

@@ -19,13 +19,10 @@ import type { Amount } from '@/lib/amount';
 
 type Props = {
   option: ProductOption;
-  /** Nobody has bought it yet, so the row offers to add the very name. */
   isNew: boolean;
   query: string;
-  /** Another name, when that is why it was found. */
   foundBy?: string;
   amount: Amount;
-  /** Where it already is. */
   facts: Fact[];
   added?: Added;
   hasLine: boolean;
@@ -33,7 +30,6 @@ type Props = {
   onPlus: () => void;
 };
 
-/** One line with one amount: what was just added, or how much of it there already is, first on the List. The plus adds the usual amount at once, the rest of the row opens it in the card, where the amount can be changed. */
 export function OptionRow({ option, isNew, query, foundBy, amount, facts, added, hasLine, onPick, onPlus }: Props) {
   const { t } = useTranslation(['list', 'common']);
   const c = useColors();
@@ -43,7 +39,6 @@ export function OptionRow({ option, isNew, query, foundBy, amount, facts, added,
   const name = option.name.trim();
   const title = isNew ? t('common:add_named', { name }) : name;
   return (
-    // The rows lie on the page itself, so under the finger they are lifted to a card.
     <View style={[s.row, isPressed && { backgroundColor: c.card }]}>
       <Pressable
         accessibilityRole="button"
@@ -64,7 +59,6 @@ export function OptionRow({ option, isNew, query, foundBy, amount, facts, added,
       </Pressable>
       <Touch accessibilityLabel={added ? t('adding.undo_named', { name }) : `${t('adding.add_named', { name })}, ${write(amount)}`} onPress={onPlus} containerStyle={s.plus}>
         <Glass isAlive tint={c.control} edge={c.cardOutline} style={s.sign}>
-          {/* No `Swap`, because a sign that fades out would keep the glass of a row that has already gone. */}
           <Still>
             <MovingView key={added ? 'done' : 'add'} entering={appear}>{added ? <Mark size={18} color={added.isFrozen ? c.frozenIcon : c.goodIcon} strokeWidth={2.8} /> : <Plus size={18} color={c.onSurface} strokeWidth={2.4} />}</MovingView>
           </Still>
@@ -80,9 +74,7 @@ const s = StyleSheet.create({
   pick: { flex: 1, alignSelf: 'stretch', justifyContent: 'center', paddingLeft: MARGIN, paddingVertical: 8 },
   said: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   names: { flex: 1 },
-  // Before it there is a bit that does nothing, for a finger that slips.
   plus: { minHeight: 52, justifyContent: 'center', marginLeft: 8, paddingLeft: 4, paddingRight: MARGIN },
   sign: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
-  /** From where the names begin. */
   line: { position: 'absolute', left: MARGIN + AISLE + 12, right: MARGIN, bottom: 0, height: 1 },
 });

@@ -29,7 +29,6 @@ it('sums what the dishes need in their own measure, or in the one of the product
 
 it('changes what is at home in the unit of the product', () => {
   expect(homeToChange({ atHome: 1500, needed: 200, product: product('ml') })).toEqual({ count: 1.5, unit: 'l' });
-  // "Some" is as much as the meals need.
   expect(homeToChange({ atHome: null, needed: 200, product: product('g') })).toEqual({ count: 200, unit: 'g' });
   expect(homeToChange({ atHome: null, needed: 0, product: product('g') })).toEqual({ count: 1, unit: 'op.' });
   expect(homeToChange({ atHome: 0, needed: 0, product: product('g') })).toEqual({ count: 0, unit: 'op.' });
@@ -49,7 +48,6 @@ it('buys by the package when its size is known', () => {
   expect(buyToChange(flour)).toEqual({ count: 500, unit: 'g' });
   expect(buyFrom(flour, { count: 550, unit: 'g' }, 1)).toEqual({ packs: 2 });
   expect(buyFrom(flour, { count: 450, unit: 'g' }, -1)).toEqual({ packs: 0 });
-  // Written by hand it stays as it is.
   expect(buyFrom(flour, { count: 300, unit: 'g' })).toEqual({ amount: 300 });
   const two = { ...flour, buy: { ...flour.buy, packs: 2 } };
   expect(buyToChange(two)).toEqual({ count: 2, unit: 'op.', pack: { count: 500, unit: 'g' } });

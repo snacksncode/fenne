@@ -11,18 +11,14 @@ import { dayOfMonth, firstDayOf, formatDay, fromDayNumber, monthOfDay, toDayNumb
 import { useColors, useMealColors } from '@/hooks/use-styles';
 import { useToday } from '@/hooks/use-today';
 
-// Days, weeks and months are the numbers from `date-tools`.
-
 const TILE = 42;
 const TILE_TOP = 2;
-/** The dates have little space, so they grow less than the other texts. A long press shows them large. */
 const MOST = 1.35;
 export const WEEK_ROW = 60;
 export const MOST_WEEKS = 6;
 const WEEK = [0, 1, 2, 3, 4, 5, 6];
 const MOST_DOTS = 5;
 
-/** The number in the first circle stands on the margin of the screen. */
 const cellsIn = (width: number) => {
   'worklet';
   const side = ((2 * MARGIN - width / 14) * 7) / 6;
@@ -32,17 +28,14 @@ const useCells = () => {
   const { width } = useWindowDimensions();
   return { width, ...cellsIn(width) };
 };
-/** Where the column of a day begins. */
 const columnOf = (day: number, width: number) => {
   'worklet';
   const { side, cell } = cellsIn(width);
   return side + (day - weekOfDay(day) * 7) * cell;
 };
 
-/** From one day to another, both on the strip. `part` is how much of the way is behind. */
 export type Way = { from: number; to: number; part: number };
 
-/** A day so far away that the weeks between are not drawn slides in like the next one. */
 const placeOfWeek = (week: number, { from, to, part }: Way) => {
   'worklet';
   const [first, last] = [weekOfDay(from), weekOfDay(to)];
@@ -52,7 +45,6 @@ const placeOfWeek = (week: number, { from, to, part }: Way) => {
   return place - step * part;
 };
 
-/** The chosen day is a full circle. Today has a soft orange circle when another day is chosen. */
 function DayNumber({ day, isChosen }: { day: number; isChosen: boolean }) {
   const c = useColors();
   const isToday = toDayNumber(useToday()) === day;
@@ -93,7 +85,6 @@ function DayButton({ day, meals, isChosen, onPick, children }: DayProps & { chil
       {({ pressed }) => (
         <>
           {children}
-          {/* It lies on the number, so the number has to show through. */}
           {pressed && !isChosen && <View style={[s.tile, s.pressed, { backgroundColor: c.pressedOver }]} />}
         </>
       )}
@@ -101,12 +92,10 @@ function DayButton({ day, meals, isChosen, onPick, children }: DayProps & { chil
   );
 }
 
-/** Its number is in the strip itself, under this. */
 const StripDay = memo(function StripDay(props: DayProps) {
   return <DayButton {...props}><View style={{ paddingTop: TILE + 4 }}><Dots meals={props.meals} /></View></DayButton>;
 });
 
-/** `outside` is the style of a day of another month. */
 const MonthDay = memo(function MonthDay({ outside, ...props }: DayProps & { outside?: AnimatedStyle<ViewStyle> }) {
   const { selected } = useColors();
   return (
@@ -131,7 +120,6 @@ export function Weekdays() {
   );
 }
 
-/** Seven columns that slide with the strip. */
 function Week({ week, way, isAway, children }: { week: number; way: SharedValue<Way>; isAway: boolean; children: (day: number) => ReactNode }) {
   const { width, side } = useCells();
   const place = useAnimatedStyle(() => ({ transform: [{ translateX: placeOfWeek(week, way.get()) * width }] }));
@@ -156,7 +144,6 @@ const Numbers = memo(function Numbers({ week, way, isChosen }: { week: number; w
 
 type Props = { byDay: ByDay; chosen: number; onPick: (day: number) => void };
 
-/** The full circle is a window onto the same numbers in the opposite color, so they change color exactly at its edge. */
 export function Strip({ weeks, byDay, chosen, way, onPick }: Props & { weeks: number[]; way: SharedValue<Way> }) {
   const c = useColors();
   const { width, cell } = useCells();
@@ -187,7 +174,6 @@ const markAt = ({ from, to, part }: Way, width: number) => {
   return start + (columnOf(to, width) - start) * part;
 };
 
-/** A week of a month. All of them come out from under the chosen one as the month opens, so nothing is ever cut at an edge, and the chosen one only moves to its place. */
 function MonthWeek({ week, row, day, open, children }: { week: number; row: number; day: SharedValue<number>; open: SharedValue<number>; children: ReactNode }) {
   const { side } = useCells();
   const place = useAnimatedStyle(() => ({
@@ -197,9 +183,8 @@ function MonthWeek({ week, row, day, open, children }: { week: number; row: numb
   return <Animated.View style={[s.week, { width: '100%', paddingHorizontal: side }, place]}>{children}</Animated.View>;
 }
 
-type MonthProps = Props & { month: number; isShown: boolean; /** The month in view. */ page: SharedValue<number>; open: SharedValue<number>; /** The chosen one, also before React knows it. */ day: SharedValue<number> };
+type MonthProps = Props & { month: number; isShown: boolean; page: SharedValue<number>; open: SharedValue<number>; day: SharedValue<number> };
 
-/** The chosen week stands exactly where the strip does while it is closed, so that one can replace the other. */
 export function Month({ month, isShown, byDay, chosen, page, open, day: chosenDay, onPick }: MonthProps) {
   const { width } = useCells();
   const place = useAnimatedStyle(() => ({ transform: [{ translateX: (month - page.get()) * width }] }));

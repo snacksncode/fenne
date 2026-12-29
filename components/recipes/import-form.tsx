@@ -19,7 +19,6 @@ import { caret } from '@/lib/caret';
 import { MAX_IMPORT } from '@/lib/import-source';
 import { nameOfPage, siteOf } from '@/lib/page-reader';
 
-/** What a recipe can come from: first of all a link, and also photos and a text, alone or together. */
 export function ImportForm({ importing }: { importing: ReturnType<typeof useImporting> }) {
   const { t } = useTranslation('recipes');
   const c = useColors();
@@ -69,7 +68,6 @@ export function ImportForm({ importing }: { importing: ReturnType<typeof useImpo
   );
 }
 
-/** More letters than a finger writes at once, so it was pasted and nothing more will come. */
 const PASTED = 8;
 
 function LinkField({ onAdd, onPaste }: { onAdd: (text: string) => void; onPaste: () => void }) {
@@ -111,7 +109,6 @@ function LinkField({ onAdd, onPaste }: { onAdd: (text: string) => void; onPaste:
   );
 }
 
-/** The page that a link leads to. Its name and photo come as soon as it has opened. */
 function PageCard({ page, onRemove }: { page: Page; onRemove: () => void }) {
   const { t } = useTranslation('recipes');
   const c = useColors();

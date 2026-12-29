@@ -3,7 +3,6 @@ import { QueryClient, QueryObserver } from '@tanstack/react-query';
 import { fetchAgain, invalidate, keys, refresh, refreshFirst, stopFetching } from './keys';
 
 const client = new QueryClient({ defaultOptions: { queries: { gcTime: Infinity, staleTime: Infinity, retry: false } } });
-/** Requests that wait for an answer, the oldest first. */
 let requests: ((data: string) => void)[] = [];
 const answer = async (data: string) => {
   requests.shift()!(data);

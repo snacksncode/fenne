@@ -9,31 +9,21 @@ const MOST_OPTIONS = 20;
 const MOST_ANSWERS = 100;
 
 type Catalogued = CatalogDTO['produkty'][number];
-/** Where a name comes from: the one that is shown, given by the household, or from the catalogue. */
 type Kind = 'shown' | 'given' | 'main' | 'foreign' | 'hidden';
 type Name = {
   kind: Kind;
   text: string;
   key: string;
   words: string[];
-  /** Made when they are needed for the first time. */
   stems?: string[];
 };
-type Entry = { option: ProductOption; picks: number; boughtAt: string | null; names: Name[]; catalogued: Name[]; /** With which the words of its names begin. */ letters: Set<string> };
-/** `name` is the one it was found by. */
+type Entry = { option: ProductOption; picks: number; boughtAt: string | null; names: Name[]; catalogued: Name[]; letters: Set<string> };
 type Found = { entry: Entry; place: number; name: Name };
 
-/**
- * Finds products of the household and of the catalogue on the phone, by any of their names, the best first. The product
- * of the very name that was written comes first, also in another form, then what the household has already chosen, from the most often. Among the rest a name
- * that begins with what was written comes before one that has it further on, and what the household has before what it
- * does not. A product called "Milk" is just as well "Mleko" from the catalogue.
- */
 export function createProductSearch({ products, catalog, language, isOwnOnly }: {
   products: ProductDTO[];
   catalog: CatalogDTO | undefined;
   language: string;
-  /** Without products that the household does not have. */
   isOwnOnly?: boolean;
 }) {
   const made = entriesIn(language);
@@ -51,14 +41,9 @@ export function createProductSearch({ products, catalog, language, isOwnOnly }: 
       else byLetter.set(letter, [entry]);
     }
   }
-  /** The first letter is never forgiven, so everything else can be left out at once. */
   const mayBe = ([word]: string[]) => (word ? (byLetter.get(word[0]) ?? []) : entries);
   const recent = sortBy(entries.filter(({ boughtAt }) => boughtAt), [({ boughtAt }) => boughtAt!, 'desc']);
 
-  /**
-   * `typed` is what the written name stands for: a known product or, when `isNew`, one that saving will create. `meant`
-   * also knows it in another form, so "miodu" is honey. `foundBy` has the other name of what does not show why it is here.
-   */
   function searchFor(query: string): ProductSearch {
     const key = nameKey(query);
     if (!key) {
@@ -76,10 +61,8 @@ export function createProductSearch({ products, catalog, language, isOwnOnly }: 
       found = nearest([...found, ...stemmed.flatMap((words) => find(words, startsWith))]);
     }
     if (!found.length) found = find(tokens, startsAlmostWith);
-    // "Masło" is butter also where peanut butter is bought more often, and "jajek" are eggs.
     const known = plainest(mayBe(tokens), ({ key: name }) => name === key);
     const best = known ?? plainest(mayBe(tokens), (name) => isForm(name, forms));
-    // "her" is herbata. A herring only when no name that can be seen fits.
     if (found.some((one) => isSeen(one) && !isHidden(one, key))) found = found.filter(({ place }) => place < IN_CATALOGUE);
     const first = best && placeOf(best, { key, forms, tokens, fits: startsWith });
     const others = sortBy(
@@ -101,7 +84,6 @@ export function createProductSearch({ products, catalog, language, isOwnOnly }: 
   }
 
   const answers = new Map<string, ProductSearch>();
-  /** One written name is looked for several times: with its amount, without it and again by the next part of the screen. */
   function search(query: string) {
     const known = answers.get(query);
     if (known) return known;
@@ -139,7 +121,6 @@ function toEntry(option: ProductOption, given: string[], others: Name[], picks =
   return { option, picks, boughtAt, names: uniqueBy(names, ({ key }) => key), catalogued: others, letters };
 }
 
-/** Kept for as long as the data they were made of, so that a change of one product does not read all the names again. */
 function createEntries(language: string) {
   const names = new WeakMap<Catalogued, Name[]>();
   const own = new WeakMap<ProductDTO, { from: Catalogued | undefined; entry: Entry }>();
@@ -175,11 +156,9 @@ type Query = { key: string; forms: Forms; tokens: string[]; fits: Fits };
 const [SAME, IN_FULL, CHOSEN, AT_START, AT_FOREIGN_START, AT_START_OF_NEW, FURTHER, IN_OTHER_NAME, IN_CATALOGUE] = [0, 1, 2, 3, 4, 5, 6, 7, 8];
 
 const isSeen = ({ place }: Found) => place <= FURTHER;
-/** Written in full, it is also a name of this product that nobody can see. */
 const isHidden = ({ entry, name }: Found, key: string) =>
   !['main', 'foreign'].includes(name.kind) && entry.names.slice(1).some((other) => other.key === key);
 
-/** Where what was written is found. All its words have to be in one name, in any order. */
 function placeOf(entry: Entry, { key, forms, tokens, fits }: Query): Found | null {
   const isOwn = entry.option.id !== null;
   const isChosen = isOwn && entry.picks > 0;
@@ -192,9 +171,7 @@ function placeOf(entry: Entry, { key, forms, tokens, fits }: Query): Found | nul
     const isStart = isFull || fits(words[0], tokens[0]);
     let place = kind === 'given' ? IN_OTHER_NAME : IN_CATALOGUE;
     if (isOwn && kind === 'shown' && name.key === key) place = SAME;
-    // Written in full, it is that very product, whatever the household calls it.
     else if (isOwn && isFull) place = IN_FULL;
-    // "pepper" is rather the black pepper that is always bought than a pepperoni.
     else if (isChosen && (kind === 'shown' || kind === 'main')) place = CHOSEN;
     else if (kind === 'shown') place = !isStart ? FURTHER : isOwn ? AT_START : AT_START_OF_NEW;
     else if (isFull) place = IN_OTHER_NAME;
@@ -204,15 +181,10 @@ function placeOf(entry: Entry, { key, forms, tokens, fits }: Query): Found | nul
   }
   if (!found.length) return null;
   const [best] = sortBy(found, ({ place }) => place);
-  // A name that can be seen explains itself, and the main one of the catalogue says more than one of its other names.
   const { name } = found.find(({ name: { kind } }) => kind === 'shown') ?? found.find(({ name: { kind } }) => kind === 'main') ?? best;
   return { ...best, name };
 }
 
-/**
- * The most ordinary product among those with a name that fits. For the catalogue egg yolks and eggs can both be "jajka",
- * so it is the one that is also shown under a name from the catalogue, then the one with the shortest name.
- */
 function plainest(entries: Entry[], fits: (name: Name) => boolean): Entry | undefined {
   const fitting = entries.flatMap((entry) => {
     const fit = entry.names.filter(fits);
@@ -220,7 +192,6 @@ function plainest(entries: Entry[], fits: (name: Name) => boolean): Entry | unde
   });
   const [best] = sortBy(
     fitting,
-    // What only the catalogue calls so is as good as another name of what the household has.
     ({ isOwn, by }) => (isOwn ? by : Math.max(by, CLOSENESS.main)),
     ({ entry }) => ordinariness(entry),
     ({ isOwn }) => (isOwn ? 0 : 1),
@@ -233,7 +204,6 @@ function plainest(entries: Entry[], fits: (name: Name) => boolean): Entry | unde
 
 const CLOSENESS: Record<Kind, number> = { shown: 0, given: 1, main: 2, foreign: 2, hidden: 3 };
 
-/** 0 for "Eggs", which the catalogue calls the same, 1 for one of its other names and 2 for "Cute pasta". */
 function ordinariness({ names: [shown], catalogued }: Entry) {
   const forms = toForms(shown.text);
   const same = catalogued.filter((name) => name.key === shown.key || isForm(name, forms));
@@ -243,12 +213,10 @@ function ordinariness({ names: [shown], catalogued }: Entry) {
 
 const nearest = (found: Found[]) => uniqueBy(sortBy(found, ({ place }) => place), ({ entry }) => entry);
 
-/** What was written without its endings, in Polish and in English, and how its words begin. */
 type Forms = { stems: string[]; begins: string[] };
 const toStems = (name: string) => [stemPolish, stemEnglish].map((stem) => stemKey(name, stem));
 const toForms = (name: string): Forms => ({ stems: toStems(name), begins: wordsOf(nameKey(name)).map((word) => word.slice(0, 2)) });
 
-/** The same name with other endings. Most names are told apart by their first letters, which is much quicker. */
 function isForm(name: Name, { begins, stems }: Forms) {
   if (begins.length !== name.words.length || !begins.every((begin) => name.words.some((word) => word.startsWith(begin)))) return false;
   name.stems ??= toStems(name.text);
@@ -257,7 +225,6 @@ function isForm(name: Name, { begins, stems }: Forms) {
 
 const startsWith = (word: string, token: string) => word.startsWith(token);
 
-/** With one letter wrong, missing, added or swapped with the next one. The first letter has to be right. */
 export function startsAlmostWith(word: string, token: string) {
   if (word.startsWith(token)) return true;
   if (token.length < 4 || word[0] !== token[0]) return false;

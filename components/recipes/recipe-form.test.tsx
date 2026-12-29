@@ -21,7 +21,6 @@ const mockRemove = jest.fn();
 const mockRouter = { back: jest.fn(), dismissTo: jest.fn(), dismiss: jest.fn() };
 let mockPrevious = 'recipe/[id]';
 
-// Everything from a hook stays the same between renders, as in the app, or the test about typing would prove nothing.
 jest.mock('react-i18next', () => {
   const translation = { t: (key: string) => key };
   return { useTranslation: () => translation };
@@ -117,7 +116,6 @@ const addPhoto = async () => {
   await act(async () => app!.root.findAllByType('BottomSheet' as never).at(-1)!.props.onClose());
 };
 
-// The one for tests does not have it.
 Object.assign(TextInput.prototype, { setSelection: () => {} });
 
 beforeEach(() => {
@@ -246,7 +244,6 @@ it('changes one paragraph and leaves the rest of the notes as it was', async () 
 
 it('leaves the ingredients and the text alone while something else is being written', async () => {
   await open({ ...recipe, notes: 'Podsmaż paprykę.\nDuś.' });
-  // Props that are the same object belong to a component that was not drawn again.
   const drawn = () => [find('IngredientsEditor'), app!.root.findByType(TextEditor).props];
   const [ingredients, steps] = drawn();
   await write('Leczo babci');
@@ -289,7 +286,6 @@ it('makes a heading and a tip out of a paragraph', async () => {
   expect(words()).toEqual(['# Ciasto', 'Zagnieć.', 'Pyszne']);
   await act(async () => parts()[2]!.onFocus());
   await tool('tip');
-  // As the phone does once the field stands under its paragraph.
   await act(async () => field('tip').onFocus!({} as never));
   await act(async () => field('tip').onBlur!({} as never));
   await save();
@@ -392,7 +388,6 @@ it('has the old editor for notes that plain paragraphs cannot show', async () =>
   await open({ ...recipe, notes: '<p>Duś <b>powoli</b>.</p>' });
   expect(find('NotesEditor').initialHtml).toBe('<p>Duś <b>powoli</b>.</p>');
   expect(parts()).toHaveLength(0);
-  // It reports its own way of writing the same text before anybody touches it.
   await act(async () => find('NotesEditor').onChange('<html><p>Duś <b>powoli</b>.</p></html>'));
   await save();
   expect(mockUpdate).not.toHaveBeenCalled();
@@ -480,7 +475,6 @@ it('stays until the recipe is saved, but nobody has to wait for its photo', asyn
   await act(async () => find('CloseButton').onPress());
   expect(mockRouter.back).not.toHaveBeenCalled();
   await act(async () => answer({ id: 7 }));
-  // Two quick touches go back once, also when the first was in the test before.
   jest.spyOn(Date, 'now').mockReturnValue(Date.now() + 1000);
   await act(async () => find('CloseButton').onPress());
   expect(mockRouter.back).toHaveBeenCalledTimes(1);

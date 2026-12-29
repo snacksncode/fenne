@@ -11,7 +11,6 @@ const untilOpen = () =>
     });
   });
 
-/** For what takes a while. iOS cuts the connections of an app that nobody looks at, so then it asks once more when somebody is back. */
 export async function againWhenBack<T>(ask: () => Promise<T>): Promise<T> {
   let wasAway = false;
   const watching = AppState.addEventListener('change', (state) => {

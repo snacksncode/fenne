@@ -1,5 +1,4 @@
 export default {
-  /** The recipe in constants/first-recipe.ts, for somebody who has none. */
   first: {
     title: 'Zacznij od naszej carbonary',
     add: 'Dodaj carbonarę',
@@ -30,7 +29,6 @@ export default {
   one_not_loaded: 'Nie udało się wczytać przepisu',
   filter_all: 'Wszystkie',
   suggested: 'Propozycje',
-  /** Of recipes. */
   many: { breakfast: 'Śniadania', lunch: 'Obiady', dinner: 'Kolacje', snack: 'Przekąski', baking: 'Wypieki' },
   other: 'Inne',
   add: 'Dodaj przepis',

@@ -84,7 +84,6 @@ test.each([
   agree(name);
   await settle();
   expect(send).toHaveBeenCalledTimes(1);
-  // Still there, busy.
   expect(row(name)).toMatchObject({ isBusy: true });
   act(() => screen.unmount());
   fail(new ApiError(500, {}));

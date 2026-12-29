@@ -10,13 +10,8 @@ import type { EditedPart } from '@/lib/recipe-writing';
 
 type Content = Pick<EditedRecipe, 'name' | 'ingredients'> & { written: EditedPart[] };
 
-/** A picture as `page-reader.ts` writes it, so that it comes back in the same place. */
 const lineOf = ({ kind, text, size }: EditedPart) => (kind === 'picture' ? `<img ${text} ${size?.width}x${size?.height}>` : text.trim());
 
-/**
- * Makes a readable text out of whatever was typed or pasted there, also of a whole recipe. A name and ingredients that are
- * already in the form stay.
- */
 export function useArrangeText({ name, ingredients, written }: Content, onChange: (changes: Partial<Content>) => void) {
   const { t } = useTranslation(['recipes', 'errors']);
   const { mutateAsync: importRecipe } = useImportRecipe();
@@ -37,7 +32,6 @@ export function useArrangeText({ name, ingredients, written }: Content, onChange
     onChange({
       name: name.trim() ? name : (recipe.name ?? ''),
       ingredients: ingredients.length ? ingredients : toRows(recipe.ingredients),
-      // The model does not see pictures, so none of them is lost because of it.
       written: [...withKeys(found), ...written.filter(({ kind, text }) => kind === 'picture' && !found.some((one) => one.kind === kind && one.text === text))],
     });
     showMessage({ text: t('arranged'), undo: () => onChange({ name, ingredients, written }) });

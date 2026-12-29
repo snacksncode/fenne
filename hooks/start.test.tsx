@@ -15,7 +15,6 @@ const mockFetchList = jest.fn();
 const mockFetchEverything = jest.fn();
 const mockToday = atom('2026-12-04');
 
-// Read already while the modules load.
 jest.mock('expo-secure-store', () => {
   const secure = new Map([['ee3ad6fddfadb72', 'token'], ['session-cache-scope', 'scope']]);
   return {
@@ -24,7 +23,6 @@ jest.mock('expo-secure-store', () => {
     deleteItemAsync: async (key: string) => void secure.delete(key),
   };
 });
-// Asked for already while the modules load, when the variable has no value yet.
 jest.mock('expo-network', () => ({
   addNetworkStateListener: () => ({ remove: () => {} }),
   getNetworkStateAsync: async () => ({ isConnected: mockIsOnline !== false }),
@@ -36,7 +34,6 @@ jest.mock('@rails/actioncable', () => ({
     disconnect: () => {},
   }),
 }));
-// `Stack.Protected` decides between the app and signing in, so it is as in the router: only what passes is there.
 jest.mock('expo-router', () => {
   function Stack({ children }: { children: React.ReactNode }) {
     return children;
@@ -76,7 +73,6 @@ jest.mock('@/hooks/use-today', () => ({ useToday: () => jest.requireActual('jota
 jest.mock('@/hooks/use-styles', () => ({ useColors: () => ({}) }));
 jest.mock('@/i18n', () => ({ useLanguage: () => {} }));
 
-/** One query that is always old and one that only the server or a start makes old, as the real screens have. */
 function MockApp() {
   const list = useQuery({ queryKey: keys.list, queryFn: mockFetchList, retry: false });
   const me = useQuery({ queryKey: keys.me, queryFn: mockFetchMe, staleTime: Infinity, retry: false });
@@ -90,13 +86,11 @@ let screen: ReactTestRenderer;
 const wait = (ms = 20) => act(() => new Promise<void>((resolve) => setTimeout(resolve, ms)));
 const start = async () => {
   act(() => { screen = create(<Layout />); });
-  // Until the saved data is read and the requests are over, however busy the computer is.
   for (let tries = 0; tries < 100 && !(screen.root.findAllByType('App' as never)[0]?.props.list && !queryClient.isFetching()); tries++) await wait();
   await wait();
 };
 const app = () => screen.root.findByType('App' as never).props;
 
-// A timer for every forgotten query would keep Jest alive.
 beforeAll(() => queryClient.setDefaultOptions({ queries: { ...queryClient.getDefaultOptions().queries, gcTime: Infinity } }));
 beforeEach(async () => {
   mockIsOnline = true;
@@ -134,7 +128,6 @@ test('a start fetches everything once, also when the live connection opens', asy
   mockFetchEverything.mockClear();
   await start();
   expect(app()).toEqual({ list: 'new list', me: 'new me' });
-  // The other screens get their data too, before anybody opens them.
   expect(mockFetchEverything).toHaveBeenCalledTimes(1);
   act(() => mockConnected());
   await wait();
@@ -194,7 +187,6 @@ test('a new day fetches everything once, in an app that stays open and in one th
   expect(mockFetchList).toHaveBeenCalledTimes(2);
   expect(mockFetchMe).toHaveBeenCalledTimes(2);
 
-  // In the morning both happen at once, long before the server answers.
   const answer = (value: string) => () => new Promise((resolve) => setTimeout(resolve, 10, value));
   mockFetchList.mockImplementation(answer('new list'));
   mockFetchMe.mockImplementation(answer('new me'));

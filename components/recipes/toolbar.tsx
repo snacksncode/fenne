@@ -7,7 +7,6 @@ import { Glass } from '@/components/native/glass';
 import { useColors } from '@/hooks/use-styles';
 import { haptics } from '@/lib/haptics';
 
-/** Stands on the keyboard while something longer is being written, like in Notes. */
 export const Toolbar = ({ children }: { children: ReactNode }) => (
   <KeyboardStickyView pointerEvents="box-none" style={s.sticky}>
     <Glass isAlive style={s.toolbar}>{children}</Glass>
@@ -35,7 +34,6 @@ export function Tool({ name, Icon, isOn, isOff, onPress }: ToolProps) {
   );
 }
 
-/** Keeps the last tool at the right end. */
 export const ToolSpace = () => <View style={s.space} />;
 
 const s = StyleSheet.create({

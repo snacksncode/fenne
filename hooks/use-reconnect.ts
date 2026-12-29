@@ -1,7 +1,6 @@
 import { onlineManager, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useEffectEvent } from 'react';
 
-/** Runs `callback` when the connection is back: the phone says so or the server has just answered. */
 export function useReconnect(callback: () => void) {
   const client = useQueryClient();
   const reconnect = useEffectEvent(callback);

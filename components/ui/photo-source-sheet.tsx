@@ -10,13 +10,10 @@ export type PhotoSource = 'camera' | 'gallery';
 type Props = {
   isOpen: boolean;
   onClose: () => void;
-  /** Once the sheet is gone. */
   onChoose: (from: PhotoSource) => void;
-  /** Only when there is a photo to delete. */
   onDelete?: () => void;
 };
 
-/** Where a photo comes from. The phone shows its camera and its gallery only when no sheet is just closing, so the choice waits for that. */
 export function PhotoSourceSheet({ isOpen, onClose, onChoose, onDelete }: Props) {
   const { t } = useTranslation('recipes');
   const chosen = useRef<PhotoSource>(undefined);

@@ -14,7 +14,6 @@ import { MARGIN } from '@/constants/design';
 import { firstDayOf, formatMonth, fromDayNumber, weekOfDay, weeksOfMonth } from '@/date-tools';
 import { useColors } from '@/hooks/use-styles';
 
-/** The name of the month, and under it the week of the chosen day, which opens into the whole month. */
 export function CalendarHeader({ pager, today, byDay }: { pager: DayPager; today: string; byDay: ByDay }) {
   const { t, i18n } = useTranslation(['meals', 'common']);
   const c = useColors();
@@ -35,7 +34,6 @@ export function CalendarHeader({ pager, today, byDay }: { pager: DayPager; today
   const stripWeeks = [...new Set([week - 1, week, week + 1, weekOfDay(shown.before)])];
 
   const name = capitalize(formatMonth(fromDayNumber(isOpen ? firstDayOf(month) : shown.day), i18n.language, today));
-  /** For a screen reader, which cannot swipe the calendar. */
   const ways = [
     { name: 'before', label: isOpen ? t('common:previous_month') : t('previous_week') },
     { name: 'next', label: isOpen ? t('common:next_month') : t('next_week') },

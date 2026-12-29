@@ -8,9 +8,8 @@ import { MARGIN } from '@/constants/design';
 import type { ProductOption } from '@/data/products';
 import { useColors } from '@/hooks/use-styles';
 
-type Props = { option: ProductOption; query: string; /** Another name, when that is why it was found. */ foundBy?: string; /** Nobody has bought it yet, so it offers to add the very name. */ isNew?: boolean; onPress: () => void };
+type Props = { option: ProductOption; query: string; foundBy?: string; isNew?: boolean; onPress: () => void };
 
-/** One of the products that the written name can stand for. */
 export function FoundProduct({ option, query, foundBy, isNew, onPress }: Props) {
   const { t } = useTranslation('common');
   const c = useColors();

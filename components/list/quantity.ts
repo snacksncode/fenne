@@ -4,10 +4,8 @@ import type { ProductOption } from '@/data/products';
 import { type Listed, shelfAmount } from '@/lib/row-amount';
 
 const SHOP_UNITS: ListUnit[] = ['g', 'kg', 'ml', 'l'];
-/** What is taken from the shelf one by one. Spoons and cloves say nothing about how much to buy. */
 const COUNTED = ['szt.', 'pęczek', 'główka', 'kostka', 'puszka', 'torebka', 'woreczek', 'laska', 'kulka'];
 
-/** "Mleko 2 l" or "jajka 6" as a quantity of the list. Something weighed is counted in packs. */
 export function writtenQuantity(product: ProductOption, { quantity, unit }: { quantity: number | null; unit: string | null }): Quantity | undefined {
   if (quantity === null) return;
   if (unit === 'dag') return { amount: quantity * 10, unit: 'g' };
@@ -18,14 +16,12 @@ export function writtenQuantity(product: ProductOption, { quantity, unit }: { qu
   return product.unit === 'szt.' ? { amount: count, unit: 'szt.' } : { packs: count };
 }
 
-/** Packs that stand on the shelves in shops: cream and yoghurt, milk, juice and water, then flour and sugar. */
 export const PACK_SIZES: Record<ProductOption['unit'], number[]> = {
   g: [200, 250, 400, 500, 1000],
   ml: [200, 500, 1000, 1500],
   'szt.': [6, 10],
 };
 
-/** On the pill of a row: "2 × 500 g", "10 szt.", "240 g", "1 pęczek". */
 export function rowQuantity(row: Listed, { write }: Pick<ReturnType<typeof useAmountWords>, 'write'>) {
   const amount = shelfAmount(row);
   return amount ? write(amount) : Object.entries(row.loose).map(([unit, count]) => write({ count, unit })).join(', ');

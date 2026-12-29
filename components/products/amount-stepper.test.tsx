@@ -35,7 +35,6 @@ it('counts from the number that is being written, and shows what it has saved', 
   press('minus');
   press('minus');
   expect([field().value, saved()]).toEqual(['500', 500]);
-  // The keyboard is still there, so the next digits count too.
   act(() => field().onChangeText('5001'));
   expect([field().value, saved()]).toEqual(['5001', 5001]);
 });

@@ -1,8 +1,5 @@
 import { nameKey } from '@/utils/name-key';
 
-/** Words for the measures of the catalog, in Polish and English, also declined and shortened. */
-
-/** Nobody writes them without a number. */
 const WEIGHTS = {
   g: 'g gr gram gramy grama gramów grams gramme grammes',
   dag: 'dag dkg deka',
@@ -15,7 +12,6 @@ const SPOONS = {
   łyżeczka: 'łyżeczka łyżeczki łyżeczek łyżeczkę tsp tsps teaspoon teaspoons',
   szklanka: 'szklanka szklanki szklanek szklankę szkl cup cups',
 };
-/** Parts of a plant or an animal. In English they also stand after the name: "2 garlic cloves". */
 const PARTS = {
   główka: 'główka główki główek head heads',
   ząbek: 'ząbek ząbki ząbka ząbków clove cloves',
@@ -36,7 +32,6 @@ const PORTIONS = {
   arkusz: 'arkusz arkusze arkusza arkuszy',
   szczypta: 'szczypta szczypty szczypt szczyptę pinch pinches dash',
 };
-/** The last one is a pack, which is one piece of a product. */
 const CONTAINERS = {
   kulka: 'kulka kulki kulek ball balls',
   kostka: 'kostka kostki kostek kostkę block blocks',
@@ -46,7 +41,6 @@ const CONTAINERS = {
   opakowanie: 'opakowanie opakowania opakowań paczka paczki paczek paczkę słoik słoika słoiki słoików butelka butelki butelek karton kartonu kartony kartonik package packages packet packets pack packs pkg jar jars bottle bottles carton cartons tub tubs',
 };
 const PIECES = {
-  // The app itself calls it a piece, and `kawałek` a chunk.
   'szt.': 'szt sztuka sztuki sztuk pc pcs piece pieces',
 };
 const IMPERIAL = {
@@ -57,16 +51,13 @@ const IMPERIAL = {
 
 const read = (measures: Record<string, string>) =>
   Object.entries(measures).flatMap(([id, words]) => words.split(' ').map((word): [string, string] => [nameKey(word), id]));
-/** From the ones that are typed most often, for a word that is not finished yet. */
 const WORDS = [WEIGHTS, SPOONS, PARTS, PORTIONS, CONTAINERS, PIECES, IMPERIAL].flatMap(read);
 const IDS = new Map(WORDS);
 
 const toKey = (word: string) => nameKey(word).replace(/\.$/, '');
 
-/** The id of the measure that a word means, e.g. "łyżki" or "tbsp". */
 export const measureOf = (word: string) => IDS.get(toKey(word)) ?? null;
 
-/** "2 ły" is still being written. */
 export const measureBeginning = (word: string) => WORDS.find(([one]) => toKey(word) && one.startsWith(toKey(word)))?.[1] ?? null;
 
 export const isPart = (measure: string) => measure in PARTS;

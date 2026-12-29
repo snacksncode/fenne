@@ -43,7 +43,6 @@ it('first only tries again, and forgets the data from the server when the crash 
   expect(SplashScreen.hide).toHaveBeenCalledTimes(1);
   await retry();
   expect(forgetServerData).not.toHaveBeenCalled();
-  // The app is drawn only after the data is gone.
   jest.mocked(forgetServerData).mockImplementation(async () => { isBroken = false; });
   await retry();
   expect(forgetServerData).toHaveBeenCalledTimes(1);

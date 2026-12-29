@@ -9,11 +9,9 @@ type Props = {
   source: ImageSource & { uri: string };
   size?: PictureSize;
   onLost?: () => void;
-  /** What lies on it. */
   children?: ReactNode;
 };
 
-/** A picture between the paragraphs of a recipe, as wide as they are. Its place is known before it loads, so nothing moves. One that cannot be loaded leaves no place. */
 export function TextPicture({ source, size = { width: 3, height: 2 }, onLost, children }: Props) {
   const c = useColors();
   const [lost, lose] = useLost<string>();
@@ -36,6 +34,5 @@ export function TextPicture({ source, size = { width: 3, height: 2 }, onLost, ch
   );
 }
 
-/** A higher one would take the whole screen, so its ends are cut off. */
 const TALLEST = 0.9;
 const s = StyleSheet.create({ picture: { width: '100%', borderRadius: 20, borderCurve: 'continuous' } });

@@ -4,7 +4,6 @@ import { inField, type } from '@/constants/design';
 import { useColors } from '@/hooks/use-styles';
 import { caret } from '@/lib/caret';
 
-/** One line to write in, in a sheet about the account. */
 export function Field({ style, ...props }: ComponentProps<typeof TextInput>) {
   const c = useColors();
   return (

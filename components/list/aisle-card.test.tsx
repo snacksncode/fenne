@@ -64,7 +64,6 @@ it('draws only the ticked row again', () => {
 
   mockDrawn.length = 0;
   mockRows = mockRows.map((one) => (one.id === 'r3' ? { ...one, checked_at: '2026-12-04T10:00:00Z' } : one));
-  // A new element, as the query would make the screen draw itself.
   act(() => app.update(<ListScreen />));
   expect(mockDrawn).toEqual(['r3']);
 

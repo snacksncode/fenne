@@ -5,13 +5,11 @@ import { ActionRow, Heading } from '@/components/recipes/form-parts';
 import { TextEditor } from '@/components/recipes/text-editor';
 
 type Props = ComponentProps<typeof TextEditor> & {
-  /** Only a text that has something to put in order. */
   canArrange: boolean;
   isArranging: boolean;
   onArrange: () => void;
 };
 
-/** How to make it, all in one text, and making it out of anything. Apart from the form, or a letter in the name would draw all the text again. */
 export function TextSection({ scroll, parts, writing, recipeId, pictures, canArrange, isArranging, onArrange }: Props) {
   const { t } = useTranslation('recipes');
   return (

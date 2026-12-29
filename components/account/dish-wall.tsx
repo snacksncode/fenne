@@ -3,7 +3,6 @@ import { Apple, Beef, CakeSlice, Carrot, Coffee, Fish, Milk, Soup, type LucideIc
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useAisleColors, useColors } from '@/hooks/use-styles';
 
-/** CC0, from stocksnap.io. */
 const dishes = {
   bolognese: require('@/assets/images/dishes/bolognese.jpg'),
   burger: require('@/assets/images/dishes/burger.jpg'),
@@ -21,10 +20,8 @@ const GAP = 10;
 const TILT = 8;
 const SLOPE = Math.tan((TILT * Math.PI) / 180);
 
-/** A photo, or the symbol of an aisle in its colors. */
 type Cell = keyof typeof dishes | [LucideIcon, string];
 
-/** From the bottom. The lowest row is only photos, the last ones reach beyond the screen. */
 const columns: Cell[][] = [
   ['pancakes', 'curry', [Milk, 'nabial-i-jajka'], [Fish, 'ryby'], 'salad'],
   ['bolognese', [Apple, 'warzywa-i-owoce'], 'pumpkin-soup', 'toast', [Soup, 'suche-i-puszki']],
@@ -42,7 +39,6 @@ function AisleCell({ Icon, aisle, side }: { Icon: LucideIcon; aisle: string; sid
 }
 
 function Column({ cells, side, index }: { cells: Cell[]; side: number; index: number }) {
-  // The tilt lifts the columns on the right, this puts the lower edges of all of them back on one level.
   const level = (index - (columns.length - 1) / 2) * (side + GAP) * SLOPE;
   return (
     <View style={[s.column, { width: side, transform: [{ translateY: level }] }]}>
@@ -57,7 +53,6 @@ function Column({ cells, side, index }: { cells: Cell[]; side: number; index: nu
   );
 }
 
-/** Dishes from the top of the screen down to one level line of whole tiles. Takes all the free height. */
 export function DishWall() {
   const { width } = useWindowDimensions();
   const side = Math.round(width * 0.33);
@@ -71,7 +66,6 @@ export function DishWall() {
   );
 }
 
-/** The fox and the name in one line. The dark outline of the fox goes a little beyond the letters, its face is as tall as they are. */
 export function FenneName() {
   const c = useColors();
   return (
@@ -89,6 +83,5 @@ const s = StyleSheet.create({
   cell: { width: '100%', borderRadius: 30, borderCurve: 'continuous', overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   mark: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   fox: { width: 62, height: 54, marginLeft: -3, transform: [{ translateY: 1 }] },
-  // The only place with letters this large.
   name: { fontFamily: 'Satoshi-Black', fontSize: 64, lineHeight: 80, letterSpacing: -2 },
 });

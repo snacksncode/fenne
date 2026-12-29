@@ -24,7 +24,6 @@ const atHome = (id: number, name: string, amount: number | null, more: Partial<C
 const buy = (id: number, name: string, more: Partial<BuyItemDTO> = {}): BuyItemDTO => ({
   ...item(id, name), unit: 'g', packs: 2, amount: null, pack_size: 200, needed_amount: 400, loose: {}, ...more,
 });
-// 150 g of butter in the fridge and as much in the freezer, no flour, and more than enough rice.
 const butter = buy(1, 'Masło', { packs: 1, needed_amount: 100 });
 const preview: ShoppingPreviewDTO = {
   last_planned_date: '2026-12-10',
@@ -65,7 +64,6 @@ const open = async () => {
 const asked = () => jest.mocked(api.post).mock.calls.map(([, body]) => body as { until: string | null; answers: object[] });
 const line = (id: number) => screen.shopping.items!.find(({ product }) => product.id === id)!;
 const answer = (id: number, given: object) => ({ product_id: id, frozen: false, at: expect.any(String), ...given });
-/** A few touches in a row are counted together. */
 const recount = () => act(async () => { await jest.advanceTimersByTimeAsync(400); });
 const saved = () => jest.mocked(api.put).mock.calls[0]![1] as { answers: object[]; items: object[] };
 
@@ -113,7 +111,6 @@ it('keeps in its place something that turns out to be at home, and lets it be mi
   await recount();
   expect(screen.shopping.items!.map(({ product }) => product.id)).toEqual([1, 2, 3]);
   expect(line(2)).toMatchObject({ group: 'buy', atHome: 400, isChosen: false });
-  // After coming back it is there too, among what is at home.
   await open();
   expect(line(2)).toMatchObject({ group: 'have', atHome: 400, isChosen: false });
   await run(() => screen.change.setHome(line(2), 0));
@@ -199,7 +196,6 @@ it('saves the answers and what is still chosen, with the changed quantities', as
   await run(() => screen.change.setBuy(line(2), { packs: 5 }));
   expect([line(1), line(2)]).toMatchObject([{ isChosen: false, isNeeded: true }, { isChosen: true, buy: { packs: 5, pack_size: 200, amount: null } }]);
   await run(() => screen.change.setHome(line(3), 100));
-  // It does not wait for the server to count it, but the server has to say what is missing.
   jest.mocked(api.post).mockResolvedValue({ ...preview, buy: [...preview.buy, buy(3, 'Ryż')] });
   await run(() => screen.save.mutate());
   expect(jest.mocked(api.put).mock.calls[0]![0]).toMatch(/^\/shopping\/runs\/.+/);
@@ -235,7 +231,6 @@ it('finishes exactly what was sent before anything can be changed', async () => 
   expect(screen.message).toBe('finish_first');
   expect(screen.shopping).toMatchObject({ isUnfinished: true, hasAnswers: false });
 
-  // The server had saved it after all, so there is nothing more to buy.
   jest.mocked(api.post).mockResolvedValue({ ...preview, buy: [] });
   await open();
   await run(() => screen.save.mutate());

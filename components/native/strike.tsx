@@ -7,13 +7,11 @@ import { createStyles } from '@/hooks/use-styles';
 type TextLine = { x: number; y: number; width: number; height: number };
 
 type Props = {
-  /** From 0 to 1, the same as in `Check`. */
   progress: SharedValue<number>;
   numberOfLines?: number;
   children: ReactNode;
 };
 
-/** A name that a line crosses out from the left, one line of text after another. */
 export function Strike({ progress, numberOfLines, children }: Props) {
   const [lines, setLines] = useState<TextLine[]>([]);
   return (

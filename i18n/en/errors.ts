@@ -1,4 +1,3 @@
-/** The server's codes. `fields` has the ones that need other words in a certain field. */
 export default {
   offline: 'No connection. Check your internet and try again.',
   no_internet: 'You are offline. Check your connection.',

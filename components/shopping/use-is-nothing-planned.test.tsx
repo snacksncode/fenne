@@ -33,7 +33,6 @@ beforeEach(() => {
 
 it('is sure only without meals and with everything known', () => {
   expect(isNothingPlanned()).toBe(true);
-  // Also one on a later day, because the days are changed in the shopping.
   mockMeals = [{ date: '2027-01-20' }];
   expect(isNothingPlanned()).toBe(false);
   mockMeals = undefined;

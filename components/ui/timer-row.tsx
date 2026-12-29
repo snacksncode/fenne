@@ -12,20 +12,16 @@ import { formatCountdown } from '@/date-tools';
 import { useColors } from '@/hooks/use-styles';
 import { haptics } from '@/lib/haptics';
 
-/** Of the glass that they lie on. */
 export const RADIUS = 28;
-/** In a row of one height everything has to fit also in large text. */
 export const LARGEST = 1.35;
 
 export type Counted = { timer: CookingTimer; seconds: number };
 
 type Look = Counted & {
-  /** Of everything in the row, the darker one of what is under it. */
   color: string;
 };
 const isPaused = ({ timer, seconds }: Counted) => timer.endsAt === null && seconds > 0;
 
-/** How long yet. It is dimmed when it stands still. */
 export function TimerTime({ timer, seconds, color, isSmall }: Look & { isSmall?: boolean }) {
   const time = useTimeOf(seconds);
   const dim = isPaused({ timer, seconds }) ? 0.7 : isSmall ? 0.85 : 1;
@@ -44,13 +40,10 @@ const useTimeOf = (seconds: number) => {
 type Props = Look & {
   height: number;
   name: string;
-  /** Leads to the paragraph where it was started. */
   onOpen: () => void;
-  /** At the end of the row. */
   children: ReactNode;
 };
 
-/** One timer: what it is for and how long. The glass is under it. */
 export function TimerRow({ timer, seconds, color, height, name, onOpen, children }: Props) {
   const time = useTimeOf(seconds);
   return (
@@ -82,7 +75,6 @@ export function TimerControls({ timer, seconds, color, onPause, onResume, onClos
             if (isStill) onResume();
             else onPause();
           }}
-          // A paused one lies on plain glass, so its button is plain too.
           tint={isStill ? c.floatingSelected : c.pillPressed}
           edge={isStill ? c.cardOutline : c.pillOutline}
           style={s.round}
@@ -115,7 +107,6 @@ const s = StyleSheet.create({
   row: { paddingLeft: 18, paddingRight: 5, flexDirection: 'row', alignItems: 'center', gap: 10 },
   words: { flex: 1, minHeight: 44, justifyContent: 'center' },
   time: { fontVariant: ['tabular-nums'] },
-  // With a name over it, it has to fit in the height of the main button.
   big: { marginTop: -1, fontSize: 20, lineHeight: 24 },
   controls: { flexDirection: 'row', gap: 2, marginLeft: -6 },
   round: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },

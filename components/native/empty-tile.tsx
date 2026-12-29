@@ -8,7 +8,6 @@ type Props = {
   size?: number;
 };
 
-/** The symbol of what has failed, on a quiet tile like the ones of the aisles. */
 export function EmptyTile({ symbol, size = TILE }: Props) {
   const colors = useColors();
   return (
@@ -18,7 +17,6 @@ export function EmptyTile({ symbol, size = TILE }: Props) {
   );
 }
 
-/** The same tile when everything is done: green, with a tick in the corner. */
 export function DoneTile({ symbol }: { symbol: IconName }) {
   const styles = useStyles();
   const colors = useColors();
@@ -39,7 +37,6 @@ function Tile({ size, color, children }: { size: number; color: string; children
 }
 
 const TILE = 76;
-/** Of the tile. */
 const SYMBOL = 0.53;
 const BADGE = 34;
 const useStyles = createStyles((colors) => ({
@@ -52,7 +49,6 @@ const useStyles = createStyles((colors) => ({
     borderRadius: BADGE / 2,
     alignItems: 'center',
     justifyContent: 'center',
-    // Cut out of the tile.
     borderWidth: 4,
     borderColor: colors.page,
     backgroundColor: colors.done,

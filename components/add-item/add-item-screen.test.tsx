@@ -89,7 +89,6 @@ it('shows the best one in the card and the others above it', () => {
   expect(option.name).toBe('Mleko');
   expect(wanted).toMatchObject({ isWritten: true, isFrozen: false });
   expect(wanted.amountFor(option)).toMatchObject({ count: 2, unit: 'op.' });
-  // Said for a moment, while the field already waits for the next thing.
   expect(field().value).toBe('');
   expect(card()).toMatchObject({ option: { name: 'Mleko' }, isDone: true });
   act(() => { jest.advanceTimersByTime(800); });

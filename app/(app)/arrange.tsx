@@ -15,7 +15,6 @@ import { useColors } from '@/hooks/use-styles';
 import { useToday } from '@/hooks/use-today';
 import { go } from '@/lib/navigation';
 
-/** Moves dishes to other days. `marked` is the one that it was opened from. */
 export default function ArrangeScreen() {
   const c = useColors();
   const { t } = useTranslation('meals');
@@ -32,7 +31,6 @@ export default function ArrangeScreen() {
 
   const planned = days.map(mealsOf);
   const failure = days.map(failureOf).find((one) => one);
-  // Nothing moves here when somebody else changes the Menu.
   const [start, setStart] = useState<MealDTO[]>();
   if (!start && planned.every((meals) => meals)) setStart(planned.flatMap((meals) => meals!));
 

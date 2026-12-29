@@ -5,9 +5,7 @@ import { isNews, nameOfPage, quietPage, readPage, siteOf, snapshotOf, withoutTra
 const message = (page: object) => JSON.stringify({ title: '', recipe: '', html: '', photo: null, ...page });
 
 describe('in a page', () => {
-  /** `look` is what the page does all the time. It speaks when nothing has changed since the last time. */
   async function open(body: string, head = '') {
-    // Without the style everything here is a block, and nothing has a size.
     const { window } = new JSDOM(`<head>${head}<style>a, b, span, sub, sup { display: inline }</style></head><body>${body}</body>`, { url: 'https://blog.pl/leczo', runScripts: 'outside-only' });
     await new Promise((done) => window.addEventListener('load', done));
     const sent: string[] = [];
@@ -25,7 +23,6 @@ describe('in a page', () => {
     return { window, sent, look, ...(sent.length ? snapshotOf(sent.at(-1)!)! : { title: '', recipe: '', html: '', photo: null, pictures: [] }) };
   }
 
-  /** What a page says, without its elements. */
   const linesOf = (html: string) => html.replace(/<(?!img)[^>]*>/g, '').split('\n');
 
   it('takes everything that is shown, line by line', async () => {

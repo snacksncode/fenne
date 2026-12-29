@@ -34,7 +34,6 @@ it('moves nothing on a screen before it is seen and has measured itself', async 
   expect([moves('milk'), moves('eggs')]).toEqual([[false, false, false], [false, false, false]]);
   await act(async () => jest.advanceTimersByTime(200));
   await act(async () => screen.update(<Screen isShown drawn={['milk', 'eggs', 'bread']} />));
-  // What came before that never comes in, but from now on it can go.
   expect([moves('eggs'), moves('bread')]).toEqual([[false, true, true], [true, true, true]]);
   jest.useRealTimers();
 });

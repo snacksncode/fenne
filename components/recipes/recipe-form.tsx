@@ -37,28 +37,20 @@ import type { EditedPart } from '@/lib/recipe-writing';
 const NOTHING: EditedPart[] = [];
 
 type Props = {
-  /** The one to change. Without it, a new one. */
   recipe?: RecipeDTO;
-  /** What a new recipe starts with. */
   name?: string;
-  /** A new recipe that is already written. */
   start?: RecipeDraft;
-  /** What an import has read. Closing the form asks about it as about anything written by hand. */
   imported?: RecipeDraft;
-  /** Puts the new recipe in the Menu that asked for it. Tells whether it was saved there. */
   onPlan?: (dish: PlannedDish) => Promise<boolean>;
 };
 
-/** A screen of its own for writing: a new recipe, or one that has just been cooked and had nothing in it. */
 export const RecipeForm = (props: Props) => (
   <RecipeShell isCover isEditing recipe={props.recipe ?? { id: 0, photo_id: null }} onClose={go.back}>
     <RecipeEditor {...props} />
   </RecipeShell>
 );
 
-/** Everything about a recipe that can be written, inside a `RecipeShell`. Closing it asks what to do with the changes. With `onEnd` it took the place of the recipe on the same page, and gives it back there. */
 export function RecipeEditor({ recipe, name: firstName = '', start, imported, onPlan, onEnd }: Props & { onEnd?: () => void }) {
-  // For reading what is written as an ingredient and for its units.
   usePrefetchQuery(productsQuery);
   usePrefetchQuery(catalogQuery);
   const [original] = useState<RecipeDraft>(() => (recipe ? draftOf(recipe) : (start ?? { ...BLANK, name: firstName })));
@@ -78,7 +70,6 @@ export function RecipeEditor({ recipe, name: firstName = '', start, imported, on
   const [isWritingNotes, setIsWritingNotes] = useState(false);
   const [format, setFormat] = useState<NotesFormat | null>(null);
 
-  /** Where the recipe still gives a few to choose from. */
   const left = ingredients.filter(isUndecided).length;
   const choice = useRef<ViewInstance>(null);
   const showChoice = () => {
@@ -87,7 +78,6 @@ export function RecipeEditor({ recipe, name: firstName = '', start, imported, on
   };
 
   const text = left ? t('left_to_choose', { left }) : t(isSendingLong ? 'photo_sending' : 'save');
-  // On the page of the recipe it also ends the changes when there were none.
   const isOff = isArranging || (!left && (!name.trim() || (!!recipe && !isChanged && !onEnd)));
   const isBusy = !!saving;
   const isLocked = isBusy || isArranging;
@@ -98,7 +88,6 @@ export function RecipeEditor({ recipe, name: firstName = '', start, imported, on
     else void save();
   });
   const pressClose = useEffectEvent(() => close());
-  // Before anything is drawn, so that the button never shows something else first.
   const savedPhoto = recipe?.photo_id ?? null;
   const hasSuggestions = edited.suggestions.length > 0;
   useLayoutEffect(
@@ -107,14 +96,12 @@ export function RecipeEditor({ recipe, name: firstName = '', start, imported, on
   );
 
   const pickPhoto = usePickPhoto();
-  /** The open one, by its key. */
   const [opening, setOpening] = useState<string>();
   const choosePhoto = async (from: PhotoSource) => {
     const uri = await pickPhoto(from);
     if (uri) change({ photo: uri });
   };
   const deletePhoto = () => {
-    // Deleting the photo of a recipe that has none changes nothing.
     change({ photo: recipe?.photo_id != null ? null : undefined });
     photoQuestion.close();
     showMessage({ text: t('photo_deleted'), undo: () => change({ photo }) });
@@ -154,7 +141,6 @@ export function RecipeEditor({ recipe, name: firstName = '', start, imported, on
               <NotesEditor
                 ref={notes}
                 initialHtml={imported?.notes ?? original.notes ?? ''}
-                // It also reports the text it was given, written its own way.
                 onChange={(html) => isWritingNotes && change({ notes: html })}
                 onWriting={setIsWritingNotes}
                 onFormat={setFormat}
@@ -186,7 +172,6 @@ export function RecipeEditor({ recipe, name: firstName = '', start, imported, on
 }
 
 type EditedSheetProps = {
-  /** Without one the sheet is closed. */
   ingredient?: EditedIngredient;
   onChange: (key: string, next: Partial<EditedIngredient>) => void;
   onRemove: (key: string) => void;
@@ -195,7 +180,6 @@ type EditedSheetProps = {
 
 function EditedSheet({ ingredient, onChange, onRemove, onClose }: EditedSheetProps) {
   const close = () => {
-    // Somebody has looked at it.
     if (ingredient?.uncertain) onChange(ingredient.key, { uncertain: false });
     onClose();
   };

@@ -10,7 +10,6 @@ type FrameProps = TrueSheetProps & { ref?: Ref<TrueSheet>; scroll?: ScrollViewPr
 
 const ABOVE_KEYBOARD = 20;
 
-/** The system's sheet, as high as its content, which scrolls when it is higher than the screen. It follows the finger and can be thrown down. */
 export function SheetFrame({ scroll, children, ...props }: FrameProps) {
   const { t } = useTranslation();
   const c = useColors('sheet');
@@ -21,13 +20,11 @@ export function SheetFrame({ scroll, children, ...props }: FrameProps) {
       <TrueSheet
         detents={['auto']}
         scrollableRef={content}
-        // The space at the bottom is ours, and above the keyboard there is less of it.
         insetAdjustment="never"
         scrollableOptions={{ contentInsetAdjustment: 'never', keyboardOffset: ABOVE_KEYBOARD - space }}
         cornerRadius={SHEET_RADIUS}
         elevation={0}
         {...(Platform.OS === 'android' && { dimColor: c.scrim, dimOpacity: 1 })}
-        // Exactly this color. The system mixes `backgroundColor` with what is behind the sheet.
         backgroundStyle={{ backgroundColor: c.page }}
         accessibilityOptions={{ grabberLabel: t('sheet_grabber'), expandedValue: t('sheet_open') }}
         {...props}
@@ -47,18 +44,15 @@ export function SheetFrame({ scroll, children, ...props }: FrameProps) {
   );
 }
 
-/** What was in the sheet last stays on its way down, when what it is about may already be gone. */
 const Kept = memo(function Kept({ children }: { isOpen: boolean; children: ReactNode }) {
   return children;
 }, (_, next) => !next.isOpen);
 
-type Props = { isOpen: boolean; onClose: () => void; /** Stays while the rest scrolls. */ header?: ReactElement; children: ReactNode };
+type Props = { isOpen: boolean; onClose: () => void; header?: ReactElement; children: ReactNode };
 
-/** Every sheet that is kept next to what opens it. The children stay until it is gone. */
 export function BottomSheet({ isOpen, onClose, header, children }: Props) {
   const sheet = useRef<TrueSheet>(null);
   const [isShown, setIsShown] = useState(false);
-  /** From the first moment until it is gone from the screen. A closed sheet has nothing in it, or it would follow every change of the data. */
   const [isThere, setIsThere] = useState(isOpen);
   const [hasHeader, setHasHeader] = useState(!!header);
   if (isOpen && !isThere) setIsThere(true);

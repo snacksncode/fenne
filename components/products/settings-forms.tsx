@@ -80,7 +80,6 @@ export function PackSettings({ product, save, onDone }: FormProps) {
   );
 }
 
-/** A number of days that the choices do not offer. */
 export function DaysForm({ product, save, onDone }: FormProps) {
   const { t } = useTranslation('products');
   const { run, error, isSaving } = useSave(onDone);
@@ -94,7 +93,6 @@ export function DaysForm({ product, save, onDone }: FormProps) {
   );
 }
 
-/** Always the same number of g or ml. */
 const FIXED = ['g', 'ml', 'dag', 'kg', 'oz', 'lb', 'l', 'fl oz'];
 const COMMON = ['łyżka', 'łyżeczka', 'garść', 'szklanka', 'pęczek'];
 const usualGrams: Record<string, number> = { łyżka: 15, łyżeczka: 5, garść: 30, szklanka: 250, pęczek: 50 };
@@ -102,7 +100,6 @@ const usualGrams: Record<string, number> = { łyżka: 15, łyżeczka: 5, garść
 const isSame = (one: ConversionDTO, other: ConversionDTO) => [one.miara, one.baza].sort().join() === [other.miara, other.baza].sort().join();
 
 type ConversionsProps = { product: ProductDTO; save: (changes: ProductChanges) => Promise<unknown> };
-/** How much one kitchen measure is. At zero our correction is gone, and what the catalogue says comes back. */
 export function Conversions({ product, save }: ConversionsProps) {
   const { t } = useTranslation('products');
   const c = useColors();
@@ -127,7 +124,6 @@ export function Conversions({ product, save }: ConversionsProps) {
   const free = (catalog.data?.miary ?? [])
     .filter(({ id, nie_liczy_sie }) => !nie_liczy_sie && !FIXED.includes(id) && id !== unit && !conversions.some(({ miara, baza }) => miara === id && baza === unit));
   const offered = isAll ? free : free.filter(({ id }) => COMMON.includes(id));
-  // The size of a thing that the catalogue knows comes with the catalogue.
   const isMissing = !catalog.data && product.catalog_id !== null;
   return (
     <View style={s.form}>

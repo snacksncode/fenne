@@ -38,12 +38,10 @@ it.each(['mleko 3,2%', 'cola 2 zero', '2', 'mąka typ', 'szczypta', 'g mąki', '
   expect(read(text)).toEqual([text, null, null]);
 });
 
-// The examples of `backend/test/lib/fenne/ingredient_parser_test.rb`.
 it.each([
   ['1,5 kg mąki', 1.5], ['1.5 kg mąki', 1.5], ['½ kg mąki', 0.5], ['1 ½ kg mąki', 1.5], ['1 i 1/2 kg mąki', 1.5], ['1 i pół kg mąki', 1.5],
   ['półtora kg mąki', 1.5], ['half a cup of flour', 0.5], ['⅓ cup flour', 0.333], ['dwie szklanki mąki', 2], ['two cups flour', 2],
   ['2-3 cebule', 3], ['2 – 3 cebule', 3], ['2 do 3 cebule', 3], ['2 lub 3 cebule', 3], ['2 to 3 onions', 3], ['2 or 3 onions', 3],
-  // Not in the server's tests.
   ['półtorej łyżki cukru', 1.5], ['ćwierć szklanki mleka', 0.25], ['a quarter of onion', 0.25], ['pięć jajek', 5], ['dziesięć jajek', 10],
 ])('counts %s', (text, quantity) => {
   expect(readIngredient(text).quantity).toBe(quantity);

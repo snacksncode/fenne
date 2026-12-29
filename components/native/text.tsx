@@ -3,7 +3,6 @@ import type { Colors } from '@/constants/colors';
 import { type } from '@/constants/design';
 import { useColors } from '@/hooks/use-styles';
 
-/** How each of them grows with the size of text chosen in the phone. */
 const ramps = {
   title: 'title1',
   amount: 'largeTitle',
@@ -19,7 +18,6 @@ const ramps = {
   footnote: 'footnote',
 } as const;
 
-/** Twice as large at most, and titles less, so that in the largest text everything still differs as it should. */
 export const MOST = {
   title: 1.4,
   amount: 1.4,
@@ -51,7 +49,6 @@ export function Text({ variant = 'body', color = 'onSurface', style, children, .
   );
 }
 
-/** Satoshi draws "–" almost as wide as its "—", so in "23–28" it comes from the font of the phone. */
 const withDashes = (text: string) =>
   text.split(/(–)/).map((part, index) =>
     part === '–' ? (

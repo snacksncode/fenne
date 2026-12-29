@@ -7,17 +7,14 @@ import { rememberLast } from '@/utils/remember-last';
 
 export type FoundRecipe = {
   recipe: RecipeDTO;
-  /** What it was found by, when the name is not enough. */
   ingredients: string[];
 };
 
 const toWords = (text: string) => wordsOf(nameKey(text));
 const startsAWord = (words: string[], token: string) => words.some((word) => word.startsWith(token));
 
-/** Spelled as it sounds, so that "lazania" is close to "lasagne". */
 const toSound = (word: string) => word.replace(/z/g, 's').replace(/gn/g, 'n');
 
-/** How many letters are wrong, missing or added in a beginning of the word. Infinite when it is another word. */
 function typos(written: string, name: string) {
   const [token, word] = [toSound(written), toSound(name)];
   const most = written.length < 4 ? 0 : written.length < 7 ? 1 : 2;
@@ -34,23 +31,16 @@ function typos(written: string, name: string) {
   return fewest > most ? Infinity : fewest;
 }
 
-/** The first one or two letters fit almost every recipe, and drawing all of them would keep the next letters waiting. */
 const FEW_LETTERS = 2;
 const MOST_FOR_FEW = 20;
 
 type Ingredient = { name: string; words: string[] };
 
-/** Nothing when the phone does not have them yet. */
 type Known = { products?: ProductDTO[]; catalog?: CatalogDTO };
 
-/**
- * Finds recipes by the beginnings of words in their names and ingredients. An ingredient also has the main names of its
- * product in the catalogue, so "masło" finds a household's "Butter". Only when nothing fits, it forgives typos in names.
- */
 export function createRecipeSearch(recipes: RecipeDTO[], { products, catalog }: Known = {}) {
   const catalogued = new Map(catalog?.produkty.map((entry) => [entry.id, [entry.pl, entry.en]]));
   const otherNames = new Map(products?.map(({ id, catalog_id }) => [id, catalogued.get(catalog_id ?? '') ?? []]));
-  /** Most recipes have the same few ingredients. */
   const read = new Map<string, Ingredient>();
   const toIngredient = (name: string) => {
     const ingredient = read.get(name) ?? { name, words: toWords(name) };
@@ -89,13 +79,11 @@ export function createRecipeSearch(recipes: RecipeDTO[], { products, catalog }: 
   };
 }
 
-/** Making the index takes much longer than searching in it, and adding a meal looks through the same recipes. */
 const lastSearch = rememberLast((recipes: RecipeDTO[], products?: ProductDTO[], catalog?: CatalogDTO) => createRecipeSearch(recipes, { products, catalog }));
 
 export function useRecipeSearch(recipes: RecipeDTO[]) {
   const { data: products } = useProducts();
   const { data: catalog } = useCatalog();
-  // Made while nothing else happens, so that the first letter does not wait for it.
   useEffect(() => {
     const waiting = requestIdleCallback(() => lastSearch(recipes, products, catalog));
     return () => cancelIdleCallback(waiting);

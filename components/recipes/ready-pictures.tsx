@@ -8,10 +8,8 @@ import { inIdleTurn, FIRST_PAUSE } from '@/hooks/use-idle-turn';
 import { signsOf } from '@/lib/dish-signs';
 import { makeReady, MOST_READY } from '@/lib/ready-photos';
 
-/** The pictures of all the recipes, before any list shows them, so that a card is never there without its picture. */
 export function ReadyPictures() {
   const { data: recipes } = useRecipes();
-  // iOS empties the memory of an app that is not seen.
   const [visit, setVisit] = useState(0);
   useEffect(() => {
     const listener = AppState.addEventListener('change', (state) => state === 'active' && setVisit((now) => now + 1));

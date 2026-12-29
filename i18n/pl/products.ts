@@ -20,7 +20,6 @@ export default {
   not_split: 'Nie rozdzielono produktów.',
   not_undone: 'Nie cofnięto zmiany.',
 
-  /** The one card of a product. */
   card: {
     to_buy: 'Do kupienia',
     bought: 'Kupione',
@@ -94,7 +93,6 @@ export default {
 
   piece_bit: 'mniej niż pół sztuki',
 
-  // The ids of measures from the catalogue. `other` is for fractions: "1.5 łyżki".
   measures: {
     sztuka_half: 'pół sztuki', sztuka_and_half: 'półtorej sztuki', pęczek_half: 'pół pęczka', pęczek_and_half: 'półtora pęczka',
     sztuka_one: '{{number}} sztuka', sztuka_few: '{{number}} sztuki', sztuka_many: '{{number}} sztuk', sztuka_other: '{{number}} sztuki',

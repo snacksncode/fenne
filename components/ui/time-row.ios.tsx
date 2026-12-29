@@ -8,17 +8,10 @@ import { type } from '@/constants/design';
 import { useColors } from '@/hooks/use-styles';
 import { partsOf, timeOf } from '@/lib/clock';
 
-/** Of the wheels of the system. */
 const HEIGHT = 216;
-/** Nobody needs a reminder at 19:03. */
 const STEP = 5;
-/** Half of the menu. */
 const WHEEL = 130;
 
-/**
- * A time of the day, chosen on the wheels of the system, in the same glass as every menu. Not its picker for dates: that one
- * writes AM and PM on a phone set so, while both of our languages write 24 hours, and it cannot have our font.
- */
 export function TimeRow({ time, onChange, ...row }: TimeRowProps) {
   const { t } = useTranslation();
   if (!time || row.isBusy || row.detail) return <Row {...row} value={time} />;

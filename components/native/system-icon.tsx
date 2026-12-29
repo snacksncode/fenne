@@ -11,11 +11,9 @@ type Props = {
   size: number;
   color: keyof Colors;
   strokeWidth?: number;
-  /** In a circle, which does not grow with the text. */
   isFixed?: boolean;
 };
 
-/** Only a picture, as large as the text around it. */
 export function SystemIcon({ of, size, color, strokeWidth = 2, isFixed }: Props) {
   const colors = useColors();
   const { fontScale } = useWindowDimensions();

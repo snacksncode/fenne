@@ -7,7 +7,6 @@ import { EmailSteps } from './email-steps';
 
 const mockAsk = jest.fn();
 
-// The real words, because they are what this is about.
 jest.mock('react-i18next', () => {
   const texts = jest.requireActual('@/i18n/pl').default;
   const find = (path: string): string | undefined =>
@@ -40,7 +39,6 @@ let screen: ReactTestRenderer;
 const all = (type: string) => screen.root.findAllByType(type as never).map(({ props }) => props);
 const field = () => screen.root.findByType(TextInput).props;
 const button = () => all('BigButton')[0]!;
-/** The one with these words on it, or with a spinner when there are none. */
 const link = (words?: string) =>
   screen.root.findAllByType('Touch' as never).find((touch) => {
     const text = touch.findAllByType('Text' as never)[0]?.props.children;
@@ -48,9 +46,7 @@ const link = (words?: string) =>
   })?.props;
 const says = (words: string) => all('Text').some(({ children }) => children === words);
 const settle = (ms = 1) => act(async () => { for (let i = 0; i < 20; i++) await Promise.resolve(); await jest.advanceTimersByTimeAsync(ms); });
-/** Also until the next step is there. */
 const TURN = 350;
-/** The last digit is sent after a moment. */
 const LOOK = 450;
 const write = async (text: string) => { act(() => field().onChangeText(text)); await settle(LOOK); };
 const press = async () => { act(() => button().onPress()); await settle(TURN); };

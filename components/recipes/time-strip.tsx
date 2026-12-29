@@ -5,10 +5,8 @@ import type { RecipeTime } from '@/components/recipes/filters';
 import { MARGIN, TIMES_HEIGHT } from '@/constants/design';
 import { haptics } from '@/lib/haptics';
 
+type Props = { times: RecipeTime[]; at: SharedValue<number>; chosen: number; onChoose: (page: number) => void };
 
-type Props = { times: RecipeTime[]; /** The one in view. Between two of them it is a part. */ at: SharedValue<number>; chosen: number; onChoose: (page: number) => void };
-
-/** The names scroll by themselves, so that the one in view is always in the middle, as far as it goes. */
 function useNames({ at, times }: Pick<Props, 'at' | 'times'>) {
   const names = useAnimatedRef<Animated.ScrollView>();
   const zeros = times.map(() => 0);
@@ -29,7 +27,6 @@ function useNames({ at, times }: Pick<Props, 'at' | 'times'>) {
     }
   );
   const onPlace = (index: number) => ({ nativeEvent: { layout: { x, width } } }: LayoutChangeEvent) => {
-    // All of them are measured at once, and each has to see what the others have written.
     xs.modify((all) => {
       'worklet';
       all[index] = x;
@@ -43,9 +40,7 @@ function useNames({ at, times }: Pick<Props, 'at' | 'times'>) {
   };
   return { names, range, place, onPlace, onSeen: ({ nativeEvent: { layout } }: LayoutChangeEvent) => seen.set(layout.width) };
 }
-/** Before the first name and after the last one. */
 const SIDE = MARGIN;
-/** Between the names and the buttons over them. */
 const OVER = 6;
 
 const touched = ({ chosen, onChoose }: Props, page: number) => () => {
@@ -54,7 +49,6 @@ const touched = ({ chosen, onChoose }: Props, page: number) => () => {
   onChoose(page);
 };
 
-/** The names of the times, for the bar at the top. What lies under the one in view goes to the next one together with the page. */
 export function TimeBar(props: Props) {
   const { times, at, chosen } = props;
   const { names, range, place, onPlace, onSeen } = useNames(props);

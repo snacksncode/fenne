@@ -25,7 +25,6 @@ import { showMessage } from '@/lib/message';
 
 const MOST = 20;
 
-/** Chooses the product that becomes one with this one. */
 export default function MergeScreen() {
   const { t } = useTranslation('products');
   const c = useColors();
@@ -34,10 +33,8 @@ export default function MergeScreen() {
   const products = useProducts();
   const { combine, combining } = useCombine(id);
   const [query, setQuery] = useState('');
-  /** The field never waits for the rows. */
   const typed = useDeferredValue(query.trim());
   const findOwn = useOwnProducts();
-  // Without a word there is nothing to begin from in a long list by name.
   const others = typed ? findOwn(typed).filter(({ product }) => product.id !== id).slice(0, MOST) : [];
 
   const field = useRef<TextInputInstance>(null);
@@ -47,7 +44,6 @@ export default function MergeScreen() {
   return (
     <SheetScreen title={t('merge')} space={space} field={<GlassField ref={field} placeholder={t('search')} value={query} onChange={setQuery} isFocused />}>
       {others.length > 0 ? (
-        // The best one is right above the field.
         <FoundRows isRising items={others} keyOf={({ product }) => String(product.id)} query={typed} underHeader={space.underHeader} underFloating={space.underFloating}>
           {({ product, foundBy }, index) => (
             <Pressable
@@ -87,7 +83,6 @@ function useCombine(id: number) {
   const attempt = useAttempt();
   const merge = useMergeProducts();
   const split = useSplitProduct();
-  // A quick second touch comes before the rows are turned off.
   const isRunning = useRef(false);
   const combine = async (other: ProductDTO) => {
     if (isRunning.current) return;
@@ -95,10 +90,8 @@ function useCombine(id: number) {
     await attempt(async () => {
       const kept = await merge.mutateAsync({ id, otherId: other.id });
       const isSame = kept.id === id;
-      // The name of the one that is not here any more once the products are read again.
       const gone = isSame ? other.name : (product?.name ?? '');
       forgetProduct(isSame ? other.id : id, kept.id);
-      // The person may have closed this screen in the meantime.
       const isHere = navigation.isFocused();
       if (isHere && isSame) leave();
       else if (isHere) goToKept(id, kept.id, 'settings', 1);
@@ -117,6 +110,5 @@ const s = StyleSheet.create({
   fill: { flex: 1 },
   nothing: { flex: 1, paddingHorizontal: MARGIN },
   row: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: MARGIN, paddingVertical: 5 },
-  /** From where the names begin. */
   line: { position: 'absolute', left: MARGIN + AISLE + 12, right: MARGIN, bottom: 0, height: 1 },
 });

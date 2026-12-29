@@ -3,23 +3,14 @@ import type { ListItemDTO, Quantity } from '@/data/list';
 import type { ProductOption } from '@/data/products';
 import { nameKey } from '@/utils/name-key';
 
-/**
- * What the list looks like before the server answers. The arithmetic is that of the server's ShoppingMath, except for
- * conversions between measures, which only the server knows. Its answer always replaces what was counted here.
- */
-
-/** What somebody wrote or the name in the person's language. Older names can have spaces around them. */
 export const nameOf = ({ label, product }: Pick<ListItemDTO, 'label' | 'product'>) => (label ?? product.name).trim();
 
-/** A row also answers to the ids of those that became a part of it. */
 export const findRow = (rows: ListItemDTO[], id: string) =>
   rows.find((row) => row.id === id || row.joined_ids?.includes(id));
 
-/** A product has at most one row that is still to buy. */
 export const findOpenRow = (rows: ListItemDTO[], product: ProductOption) =>
   rows.find((row) => !row.checked_at && isSameProduct(row.product, product));
 
-/** Meals still ahead, the nearest first and each only once. */
 export const mealsAhead = ({ meals }: Pick<ListItemDTO, 'meals'>, today: string) =>
   meals.filter(
     ({ name, date }, index) => date >= today && meals.findIndex((meal) => meal.name === name && meal.date === date) === index
@@ -53,19 +44,15 @@ export const deleteRow = (rows: ListItemDTO[], { id }: { id: string }) => {
   return rows.filter((row) => row !== deleted);
 };
 
-/** Rows without those bought until `at`. */
 export const clearBought = (rows: ListItemDTO[], { at }: { at: string }) =>
   rows.filter(({ checked_at }) => !checked_at || new Date(checked_at) > new Date(at));
 
 export type RestoreRow = { id: string; row: ListItemDTO };
 
-/** Brings back a row that was deleted here. */
 export const restoreRow = (rows: ListItemDTO[], { id, row }: RestoreRow) => (findRow(rows, id) ? rows : open(rows, row));
 
-/** `previous` is what the row had before the addition, when it was already on this phone. */
 export type TakeBack = { id: string; previous?: Quantity };
 
-/** Only the server knows what is left of a row that turned out to be somebody else's, so it stays as it is until then. */
 export function takeBack(rows: ListItemDTO[], { id, previous }: TakeBack) {
   const row = findRow(rows, id);
   if (!row || row.checked_at) return rows;
@@ -93,7 +80,6 @@ export function setPack(rows: ListItemDTO[], { id, ...answer }: SetPack) {
   });
 }
 
-/** Puts the server's row in the place of what the phone had. `id` is the one that was sent. */
 export function withAnswer(rows: ListItemDTO[], id: string, answer: ListItemDTO) {
   const sent = findRow(rows, id);
   const replaced = rows.filter((row) => row === sent || row.id === answer.id);
@@ -117,7 +103,6 @@ function insert(rows: ListItemDTO[], row: ListItemDTO) {
   return later < 0 ? [...rows, row] : [...rows.slice(0, later), row, ...rows.slice(later)];
 }
 
-/** Puts a new or unticked row on the list, or adds it to the open row of the same product. */
 function open(rows: ListItemDTO[], row: ListItemDTO) {
   const others = rows.filter(({ id }) => id !== row.id);
   const shared = findOpenRow(others, row.product);
@@ -140,13 +125,11 @@ function withQuantity(row: ListItemDTO, quantity: Quantity): ListItemDTO {
   return { ...row, unit, amount: null, packs, pack_size: pack_size ? pack_size * factor : null, needed_amount };
 }
 
-/** In the product's unit. Empty when it is unknown or only the server can convert it. */
 const inProductUnit = ({ unit, product }: Pick<ListItemDTO, 'unit' | 'product'>, value: number | null) => (unit === product.unit ? value : null);
 
 const packOf = (row: Pick<ListItemDTO, 'unit' | 'product' | 'pack_size'>) =>
   row.pack_size ? inProductUnit(row, row.pack_size) : row.product.pack_size;
 
-/** Full packs of a row that was written from the Menu before anybody knew their size. Another size counts them anew. */
 export function packsNeeded(row: Pick<ListItemDTO, 'unit' | 'product' | 'pack_size' | 'needed_amount'>) {
   const pack = packOf(row);
   const needed = inProductUnit(row, row.needed_amount);
@@ -161,7 +144,6 @@ export function listedAmount(row: ListItemDTO) {
   return row.from_menu ? inProductUnit(row, row.needed_amount) : pack;
 }
 
-// Amounts on the server have three decimal places.
 const round = (amount: number) => Math.round(amount * 1000) / 1000;
 
 function join(row: ListItemDTO, added: ListItemDTO): ListItemDTO {
@@ -188,5 +170,4 @@ function join(row: ListItemDTO, added: ListItemDTO): ListItemDTO {
   };
 }
 
-// Pieces without a pack are counted one by one.
 const isPiece = ({ product, amount, from_menu }: ListItemDTO) => product.unit === 'szt.' && amount === null && !from_menu;

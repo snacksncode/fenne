@@ -53,10 +53,8 @@ const SLIDE_TIME = 500;
 const SHELF_DAYS = [7, 14, 30, 60, 0];
 const UNITS: BaseUnit[] = ['g', 'ml', 'szt.'];
 
-/** What a sheet is for. Its title has the same name. */
 type Kind = 'name' | 'aisle' | 'pack' | 'conversions' | 'shelf_other';
 
-/** What is true about the product everywhere, unlike the amount to buy on the list. It looks like the rest of its card. */
 export function ProductSettings({ product }: { product: ProductDTO }) {
   const { t } = useTranslation('products');
   const c = useColors();
@@ -78,7 +76,6 @@ export function ProductSettings({ product }: { product: ProductDTO }) {
   const aisleName = aisles.find((one) => one.id === aisle)?.name;
   const usedIn = recipes.filter(({ ingredients }) => ingredients.some((one) => one.product.id === id));
 
-  /** For a choice that closes its sheet at once. What could not be saved is said on the screen. */
   const change = (label: string, changes: ProductChanges) => {
     close();
     if (Object.entries(changes).every(([key, value]) => shown[key as keyof ProductChanges] === value)) return;
@@ -88,7 +85,6 @@ export function ProductSettings({ product }: { product: ProductDTO }) {
   const { otherNames, separate, separating } = useOtherNames(product);
   const { removeProduct, isRemoving } = useRemoveProduct(product);
 
-  /** An amount that opens its sheet, or `ask` for one. */
   const value = (kind: Kind, label: string, amount: string | undefined, { ask, isFirst = true, Icon }: { ask?: string; isFirst?: boolean; Icon?: LucideIcon }) => (
     <LineRow key={label} label={`${label}, ${amount ?? ask}`} isFirst={isFirst} isStacked onPress={() => open(kind)}>
       <Label Icon={Icon} color={c.packIcon}>{label}</Label>
@@ -150,13 +146,11 @@ export function ProductSettings({ product }: { product: ProductDTO }) {
 
       <View>
         <GroupTitle kind="unit">{t('unit')}</GroupTitle>
-        {/* The chips have the margin of a sheet. */}
         <View style={s.wide}>
           <Chips
             options={UNITS}
             chosen={unit}
             nameOf={(one) => (one === 'szt.' ? t('pieces') : one)}
-            // 200 g are not 200 pieces, so the server forgets the size too.
             onChoose={(one) => one !== unit && change(t('unit'), { unit: one, pack_size: null })}
           />
         </View>
@@ -224,7 +218,6 @@ export function ProductSettings({ product }: { product: ProductDTO }) {
   );
 }
 
-/** What a row is about, with its sign. */
 const Label = ({ Icon, color, children }: { Icon?: LucideIcon; color: string; children: string }) => (
   <View style={s.words}>
     {Icon && <Icon size={20} color={color} strokeWidth={2.2} />}
@@ -243,7 +236,6 @@ function InRecipe({ recipe, isFirst }: { recipe: RecipeDTO; isFirst: boolean }) 
   );
 }
 
-/** The names that came from merging. Each can be a product of its own again. */
 function useOtherNames({ id, name, names }: ProductDTO) {
   const { t } = useTranslation('products');
   const attempt = useAttempt();
@@ -272,10 +264,8 @@ function useRemoveProduct({ id, name }: ProductDTO) {
     attempt(async () => {
       await remove.mutateAsync(id);
       forgetProduct(id);
-      // Unless the person has already gone back.
       if (navigation.isFocused()) leave();
       const message = { text: t('deleted', { name: name.trim() }), undo: () => restore.mutateAsync(id) };
-      // The message belongs to the screen that slides in, whichever it is.
       setTimeout(() => showMessage(message), SLIDE_TIME);
     }, t('not_deleted'));
   return { removeProduct, isRemoving: remove.isPending };
@@ -286,10 +276,8 @@ const s = StyleSheet.create({
   shrink: { flexShrink: 1 },
   content: { gap: TITLED_SPACE },
   top: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  /** In the middle of the last line of the name. */
   pencil: { marginBottom: 9 },
   names: { marginTop: -8, marginBottom: -20 },
-  // Two targets, one under the other. The words stay close to each other.
   name: { minHeight: 44, flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
   aisle: { minHeight: 44, flexDirection: 'row', alignItems: 'flex-start', paddingTop: 4, gap: 4 },
   wide: { marginHorizontal: -MARGIN },
@@ -298,7 +286,6 @@ const s = StyleSheet.create({
   pill: { flexShrink: 0, maxWidth: '60%' },
   other: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 },
   split: { minHeight: 36, borderRadius: 18, justifyContent: 'center', paddingHorizontal: 14, paddingVertical: 6 },
-  // Its sign ends where the pills do, not its box.
   arrow: { marginRight: -6 },
   options: { gap: 16 },
 });

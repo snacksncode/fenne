@@ -57,7 +57,6 @@ const open = async () => {
   act(() => { app = create(<QueryClientProvider client={client}><Screen /></QueryClientProvider>); });
   await wait();
 };
-/** An answer of the server that comes when the test wants it. */
 const later = () => {
   let answer!: { resolve: (value?: unknown) => void; reject: (error: Error) => void };
   const promise = new Promise((resolve, reject) => { answer = { resolve, reject }; });
@@ -189,7 +188,6 @@ it('changes a meal that is still being added as soon as it has its real id', asy
   added.resolve({ ...pizza, id: 9 });
   await wait();
   expect(api.patch).toHaveBeenCalledWith('/meals/9', { date: '2026-12-23' });
-  // Not left in the old place and not there twice.
   expect([screen.tuesday, screen.wednesday]).toEqual([['Curry'], ['Zupa', 'Pizza u mamy']]);
 });
 

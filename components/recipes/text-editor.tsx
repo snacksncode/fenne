@@ -23,17 +23,13 @@ type Props = {
   scroll: AnimatedRef<KeyboardAwareScrollViewRef>;
   parts: EditedPart[];
   writing: TextWriting;
-  /** Without it nothing is saved yet. */
   recipeId?: number;
-  /** Those that still come from the page of the recipe. */
   pictures?: string[];
 };
 
-/** The text of a recipe, like in a notebook: every paragraph can be moved, together with the tips under it. */
 export function TextEditor({ scroll, parts, writing, recipeId = 0, pictures }: Props) {
   const { t } = useTranslation('recipes');
   const c = useColors();
-  // What a paragraph is dragged by stands next to its first line, also in large text.
   const firstLine = { height: 2 * PADDING + 22 * Math.min(useWindowDimensions().fontScale, MOST.body) };
   const groups = inGroups(parts);
   const nameOf = ({ parts: [first] }: PartGroup) => (first!.kind === 'picture' ? t('picture') : first!.text || t(first!.kind === 'heading' ? 'part' : 'paragraph'));
@@ -44,7 +40,6 @@ export function TextEditor({ scroll, parts, writing, recipeId = 0, pictures }: P
         scroll={scroll}
         rows={groups}
         nameOf={nameOf}
-        // Writing goes on at once, so a paragraph only appears and disappears.
         itemEntering={appear}
         itemExiting={null}
         onGrab={Keyboard.dismiss}
@@ -56,7 +51,6 @@ export function TextEditor({ scroll, parts, writing, recipeId = 0, pictures }: P
             const uri = newPicture({ pictures }, first!.text);
             return (
               <View style={[s.picture, { backgroundColor: c.page }]}>
-                {/* A page can refuse to give one, and then there is nothing to save. */}
                 <TextPicture source={uri ? { uri } : recipePicture(recipeId, first!.text)} size={first!.size} onLost={uri ? () => remove(first!.key) : undefined}>
                   <GlassTouch accessibilityLabel={t('photo_delete')} onPress={() => remove(first!.key)} containerStyle={s.corner} style={s.remove}>
                     <X size={18} color={c.onSurface} strokeWidth={2.4} />
@@ -99,7 +93,6 @@ function PartField({ part: { key, text, kind }, label, writing, style }: FieldPr
     let frame = 0;
     const write = () =>
       field.current?.measureInWindow((x) => {
-        // A new paragraph waits beside the screen for its place, and the page would jump to it.
         if (x > width) return void (frame = requestAnimationFrame(write));
         field.current?.focus();
         field.current?.setSelection(caret.at, caret.at);
@@ -134,22 +127,18 @@ function PartField({ part: { key, text, kind }, label, writing, style }: FieldPr
 }
 
 const PADDING = 11;
-/** From a paragraph to its tip. */
 const CLOSE = 5;
 const NOTHING: ReturnType<typeof timesIn> = [];
 const timesIn = (text: string) => findTimers(text).map(({ start, text: time }) => ({ start, end: start + time.length }));
 
 const s = StyleSheet.create({
-  // On the right there is room for what the row is dragged by.
   part: { flexDirection: 'row', gap: 8, paddingLeft: MARGIN, paddingRight: 56 },
   heading: { marginTop: 16 },
   field: { flex: 1, paddingVertical: PADDING },
-  // Close to the paragraph, so that the two read as one thing.
   withTips: { paddingBottom: CLOSE },
   tip: { paddingTop: 0 },
   picture: { paddingLeft: MARGIN, paddingRight: 56, paddingVertical: 8 },
   corner: { position: 'absolute', top: 0, right: 0, width: 52, height: 52, alignItems: 'flex-end', padding: 8 },
   remove: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
-  /** Only next to the first line, so that a finger can scroll along a long one. */
   handle: { position: 'absolute', top: 0, right: 0, width: 64 },
 });

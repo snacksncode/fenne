@@ -3,7 +3,6 @@ import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { check, outCss } from '@/constants/motion';
 import { useColors } from '@/hooks/use-styles';
 
-/** The arrow of what opens over or under itself. It turns up while that is open. */
 export function OpenArrow({ isOpen, size = 20, color, strokeWidth = 2.5 }: { isOpen?: boolean; size?: number; color?: string; strokeWidth?: number }) {
   const c = useColors();
   const isStill = useReducedMotion();

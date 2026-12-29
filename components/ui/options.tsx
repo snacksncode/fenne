@@ -9,35 +9,28 @@ import { appear, vanish } from '@/constants/motion';
 import { useColors } from '@/hooks/use-styles';
 
 export type Option = {
-  /** Of an option whose name changes while it stays the same one. */
   id?: string;
   name: string;
-  /** What is read aloud, when the name alone does not say enough. */
   label?: string;
   Icon?: LucideIcon;
   color?: string;
-  /** It opens the choice of this value. */
   value?: string;
   isDestructive?: boolean;
   isChosen?: boolean;
-  /** It is being saved. */
   isBusy?: boolean;
   onPress?: () => void;
 };
 
 const ROW = 56;
 const gapOf = (isCompact?: boolean) => (isCompact ? 3 : 4);
-/** How high a menu with so many options is, when every name is in one line. */
 export const tallOf = (count: number, isCompact?: boolean) => count * (ROW + gapOf(isCompact)) - gapOf(isCompact);
 
 type RowsProps = {
   options: Option[];
-  /** One line for each, always as high as `tallOf` says, and new ones fade in on the glass. For a menu that changes in place. */
   isCompact?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
-/** All menus with options: separate rows of glass with a small gap. Position, width and motion are up to the screen. */
 export function OptionRows({ options, isCompact, style }: RowsProps) {
   return (
     <View style={[{ gap: gapOf(isCompact) }, style]}>
@@ -72,12 +65,10 @@ function OptionRow({ name, label, Icon, color, value, isDestructive, isChosen, i
   );
 }
 
-/** Every big button. `isQuiet` for the second one next to the main one, `isDanger` for what takes something away. */
-export function BigButton({ text, Icon, isQuiet, isDanger, isOff, isBusy, onPress, style }: { text: string; Icon?: LucideIcon; isQuiet?: boolean; isDanger?: boolean; isOff?: boolean; /** It is being sent. */ isBusy?: boolean; onPress?: () => void; style?: StyleProp<ViewStyle> }) {
+export function BigButton({ text, Icon, isQuiet, isDanger, isOff, isBusy, onPress, style }: { text: string; Icon?: LucideIcon; isQuiet?: boolean; isDanger?: boolean; isOff?: boolean; isBusy?: boolean; onPress?: () => void; style?: StyleProp<ViewStyle> }) {
   const c = useColors();
   const color = isOff ? c.onPrimaryOff : isDanger ? (isQuiet ? c.danger : c.onAction) : isQuiet ? c.onSurface : c.onPrimary;
   const icon = Icon && <Swap id={isBusy ? 'busy' : 'ready'} style={s.sign}>{isBusy ? <ActivityIndicator color={color} /> : <Icon size={22} color={color} strokeWidth={2.2} />}</Swap>;
-  // An arrow to the right shows where it goes, so it is after the words.
   const isNext = Icon === ArrowRight;
   return (
     <GlassTouch
@@ -89,7 +80,6 @@ export function BigButton({ text, Icon, isQuiet, isDanger, isOff, isBusy, onPres
       tint={isQuiet || isOff ? undefined : isDanger ? c.dangerAction : c.primary}
       isStrong={!isQuiet && !isOff}
       style={s.button}>
-      {/* It can become the button for something else in the same place. */}
       <Swap id={text} style={s.inButton}>
         {!isNext && icon}
         <Text variant="headline" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1.6} style={{ color, flexShrink: 1 }}>{text}</Text>

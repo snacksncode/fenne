@@ -4,7 +4,6 @@ import { type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
 import { Text } from '@/components/native/text';
 import { useColors } from '@/hooks/use-styles';
 
-/** The sign of each group, the same on every screen and as quiet as the name. */
 const kinds = {
   list: ShoppingBasket,
   recipes: BookMarked,
@@ -25,20 +24,14 @@ const kinds = {
 export type GroupKind = keyof typeof kinds;
 
 type Props = {
-  /** Its sign, or one of its own. */
   kind?: GroupKind | { sign: ReactNode };
   children: string;
-  /** At the other end. */
   value?: string;
-  /** Over large cards instead of rows. */
   isLarge?: boolean;
-  /** Rows with lines between them have some room of their own. */
   isOverLines?: boolean;
-  /** Only its place: the space above it, the margin of a page without one. */
   style?: StyleProp<ViewStyle>;
 };
 
-/** The name of a group on a page or in a sheet. The only look of a heading smaller than the title: it begins where the content does and is always as far from it. */
 export function GroupTitle({ kind, children, value, isLarge, isOverLines, style }: Props) {
   const c = useColors();
   const Icon = typeof kind === 'string' && kinds[kind];

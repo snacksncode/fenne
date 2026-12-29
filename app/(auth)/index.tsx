@@ -15,7 +15,6 @@ import { useColors } from '@/hooks/use-styles';
 import { hideMessage, showError } from '@/lib/message';
 import { openSheet } from '@/lib/sheets';
 
-/** Three ways into the app. Somebody new is in it at once, and one recipe leads from there. */
 export default function WelcomeScreen() {
   const { t } = useTranslation('account');
   const c = useColors();
@@ -23,9 +22,7 @@ export default function WelcomeScreen() {
   const { hasExpired } = useSession();
   const start = useStart();
 
-  // "Cofnij" of the last session would have nobody to work for.
   useEffect(hideMessage, []);
-  // Nobody asked to leave, so it says at once why the app is gone.
   useEffect(() => {
     if (hasExpired) void openSheet('log-in');
   }, [hasExpired]);
@@ -36,7 +33,6 @@ export default function WelcomeScreen() {
   };
   return (
     <View style={{ flex: 1, backgroundColor: c.page, paddingBottom: bottom + 12 }}>
-      {/* The clock is readable also on a white plate. */}
       <StatusBar style="light" />
       <View style={{ flex: 1 }}>
         <DishWall />

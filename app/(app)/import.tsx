@@ -14,7 +14,6 @@ import { MARGIN } from '@/constants/design';
 import { appear, moving, vanish } from '@/constants/motion';
 import { useColors } from '@/hooks/use-styles';
 
-/** A link, a text or photos. What comes out is a new recipe to correct, open in its usual form. As high as its content, for a low sheet. */
 export default function ImportRecipeScreen() {
   const { t } = useTranslation(['recipes', 'common']);
   const c = useColors();
@@ -22,7 +21,6 @@ export default function ImportRecipeScreen() {
   const importing = useImporting();
   const { page, stage, problem, isRefused, canRetry, canImport } = importing;
 
-  // On iOS the sheet keeps the place of the line at the bottom of the phone by itself.
   const paddingBottom = Platform.OS === 'android' ? Math.max(bottom, 16) + 12 : bottom > 0 ? 4 : 16;
   const isOnPage = stage === 'page';
   const isWaiting = stage === 'opening' || stage === 'reading';
@@ -42,7 +40,6 @@ export default function ImportRecipeScreen() {
           {!!problem && <MovingView entering={appear} exiting={vanish}><Text accessibilityLiveRegion="polite" variant="section" color="danger" style={{ textAlign: 'center' }}>{problem}</Text></MovingView>}
           <MovingView layout={moving} style={s.answers}>
             <BigButton text={t(canRetry ? 'common:try_again' : 'import')} Icon={canRetry ? RefreshCw : Import} isOff={!canImport} onPress={importing.start} />
-            {/* There is always a way out of here. */}
             {isRefused && <BigButton isQuiet text={t('import_by_hand')} Icon={Pencil} onPress={importing.writeByHand} />}
           </MovingView>
         </>

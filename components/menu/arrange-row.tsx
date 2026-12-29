@@ -11,7 +11,7 @@ import { Text } from '@/components/native/text';
 import { DishPhoto } from '@/components/ui/dish-photo';
 import { mealIcons } from '@/components/ui/meal-icons';
 import { CARD_RADIUS, MARGIN } from '@/constants/design';
-import { appear, spring, vanish } from '@/constants/motion';
+import { appear, lift, spring, vanish } from '@/constants/motion';
 import type { MealDTO } from '@/data/meals';
 import type { RecipeDTO } from '@/data/recipes';
 import { formatDay } from '@/date-tools';
@@ -20,33 +20,24 @@ import { useToday } from '@/hooks/use-today';
 import { tied } from '@/utils/tied';
 
 const PHOTO = 48;
-/** The date before the dishes of a day. */
 export const DATE = 48;
-/** The names grow at most this much, always in two lines. */
 const MOST = 1.6;
-/** A held dish is moved this much from its place, so that the outline under it can always be seen. */
 const LIFT = { x: -8, y: -12 };
 
 const linesAt = (fontScale: number) => (fontScale > 1.3 ? 3 : 2);
-/** The height of a row depends only on the size of text in the phone. */
 export const useRowHeight = () => {
   const { fontScale } = useWindowDimensions();
   return Math.max(66, Math.ceil(22 * linesAt(fontScale) * Math.min(fontScale, MOST)) + 16);
 };
 
-/** Everything about the finger. It lives on the UI thread, React hears only about a new day. Days are their places on the list. */
 export type Drag = {
-  /** The height of a row. */
   row: number;
   active: SharedValue<number | null>;
   x: SharedValue<number>;
   y: SharedValue<number>;
-  /** Where the finger is on the screen. Null when nothing is held. */
   finger: SharedValue<number | null>;
-  /** From the top of the row to the finger, together with the scroll. */
   grip: SharedValue<number>;
   offset: SharedValue<number>;
-  /** The day under the held dish, and where every day ends. */
   day: SharedValue<number>;
   ends: SharedValue<number[]>;
   onDay: (id: number, day: number) => void;
@@ -78,14 +69,9 @@ type Props = {
   scroll: NativeGesture;
   onGrab: () => void;
   onDrop: (day: number) => void;
-  /** Without a finger. There may be no such day. */
   onMove: (day: number) => void;
 };
 
-/**
- * Lies at `y` and slides there whenever it changes, unless it is held. Then it follows the finger. The whole row starts the
- * drag after a moment, the handle at once.
- */
 export function ArrangeRow({ dish, recipe, day, y, isHeld, isOnTop, isMarked, drag, scroll, onGrab, onDrop, onMove }: Props) {
   const { t, i18n } = useTranslation(['meals', 'common']);
   const { fontScale } = useWindowDimensions();
@@ -171,7 +157,7 @@ function Lifted({ isHeld, children }: { isHeld: boolean; children: ReactNode }) 
           backgroundColor: isHeld ? c.floating : 'transparent',
           transform: [{ translateX: isHeld ? LIFT.x : 0 }, { translateY: isHeld ? LIFT.y : 0 }, { scale: isHeld ? 1.02 : 1 }],
           transitionProperty: 'transform',
-          transitionDuration: isStill ? 0 : 160,
+          transitionDuration: isStill ? 0 : lift.duration,
           transitionTimingFunction: 'ease-out',
         },
       ]}
@@ -181,7 +167,6 @@ function Lifted({ isHeld, children }: { isHeld: boolean; children: ReactNode }) 
   );
 }
 
-/** `behind` is the color of its row, so that the symbol of the time is cut out of the photo. */
 function Picture({ dish: { category }, recipe, behind }: { dish: MealDTO; recipe?: RecipeDTO; behind: string }) {
   const { tile, onTile } = useMealColors()[category];
   const Icon = mealIcons[category];
@@ -199,7 +184,6 @@ const s = StyleSheet.create({
   placed: { position: 'absolute', left: MARGIN + DATE, right: MARGIN, top: 0 },
   handle: { alignSelf: 'stretch', width: 48, alignItems: 'center', justifyContent: 'center' },
   row: { flex: 1, flexDirection: 'row', alignItems: 'center', paddingLeft: 10, borderWidth: 1.5, borderRadius: CARD_RADIUS, borderCurve: 'continuous' },
-  // Together with the border of the row it is as large as the dashed place.
   marked: { position: 'absolute', left: 2.5, right: 2.5, top: 2.5, bottom: 2.5, borderRadius: 20, borderCurve: 'continuous' },
   photo: { width: PHOTO, height: PHOTO, borderRadius: 14, borderCurve: 'continuous' },
   time: { position: 'absolute', right: -7, bottom: -5, width: 26, height: 26, borderRadius: 13, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },

@@ -4,7 +4,6 @@ import { SystemIcon } from '@/components/native/system-icon';
 import { MARGIN } from '@/constants/design';
 
 type Props = {
-  /** For the screen reader, which cannot drag and moves the row by one instead. */
   label: string;
   value?: string;
   moves: { up: string; down: string };
@@ -12,7 +11,6 @@ type Props = {
   onMoveDown?: () => void;
 };
 
-/** What a row is dragged by, at its right end. Goes in a `Sortable.Grid` with `customHandle`. */
 export function DragHandle({ label, value, moves, onMoveUp, onMoveDown }: Props) {
   return (
     <Sortable.Handle style={styles.place}>
@@ -36,7 +34,6 @@ export function DragHandle({ label, value, moves, onMoveUp, onMoveDown }: Props)
   );
 }
 
-/** As wide as its three lines, so that they end where the row does. */
 const HANDLE = 17;
 
 const styles = StyleSheet.create({

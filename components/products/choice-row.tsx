@@ -6,7 +6,6 @@ import { MARGIN } from '@/constants/design';
 import { useColors } from '@/hooks/use-styles';
 import { haptics } from '@/lib/haptics';
 
-/** One of a few in a sheet. It lies on the page itself, so under the finger it is lifted to a card. */
 export function ChoiceRow({ name, leading, isChosen, onPress }: { name: string; leading?: ReactNode; isChosen: boolean; onPress: () => void }) {
   const c = useColors();
   return (
@@ -29,7 +28,6 @@ export function ChoiceRow({ name, leading, isChosen, onPress }: { name: string; 
 export const ChoiceRows = ({ children }: { children: ReactNode }) => <View accessibilityRole="radiogroup" style={s.rows}>{children}</View>;
 
 const s = StyleSheet.create({
-  // The rows have a margin of their own, 14.
   rows: { paddingHorizontal: MARGIN - 14, paddingTop: 8 },
   row: { minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 14, paddingVertical: 8 },
   name: { flex: 1 },

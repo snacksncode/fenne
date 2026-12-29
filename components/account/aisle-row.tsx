@@ -7,33 +7,24 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { Text } from '@/components/native/text';
 import { AISLE, AisleIcon } from '@/components/ui/aisle-icon';
 import { MARGIN } from '@/constants/design';
-import { check, spring } from '@/constants/motion';
+import { check, lift, spring } from '@/constants/motion';
 import { useColors } from '@/hooks/use-styles';
 import { haptics } from '@/lib/haptics';
 
 const { select } = haptics;
-const LIFT = { duration: 160 };
 
-/** Everything about the finger. It lives on the UI thread, React hears only about the grab and the new order. */
 export type Drag = {
-  /** The height of a row. */
   row: number;
-  /** The index of the last one. */
   last: number;
   order: SharedValue<string[]>;
-  /** The row in the hand. */
   active: SharedValue<string | null>;
-  /** The last one that was, it stays above the others until it lands. */
   latest: SharedValue<string | null>;
   y: SharedValue<number>;
-  /** Where the finger is on the screen. */
   finger: SharedValue<number | null>;
-  /** From the finger to the top of the row, together with the scroll. */
   grip: SharedValue<number>;
   offset: SharedValue<number>;
 };
 
-/** Puts the row under the finger and moves the others out of its way. */
 export function follow({ row, last, order, active, y, finger, grip }: Drag, offset: number) {
   'worklet';
   const id = active.get();
@@ -51,7 +42,6 @@ export function follow({ row, last, order, active, y, finger, grip }: Drag, offs
 
 type RowProps = { id: string; name: string; index: number; drag: Drag; scroll: NativeGesture; onGrab: () => void; onMove: (by: 1 | -1) => void; onDrop: (order: string[]) => void };
 
-/** Lies in its place of `order` and slides there whenever it changes, unless it is held. */
 export function AisleRow({ id, name, index, drag, scroll, onGrab, onMove, onDrop }: RowProps) {
   const { t } = useTranslation('account');
   const c = useColors();
@@ -92,11 +82,11 @@ export function AisleRow({ id, name, index, drag, scroll, onGrab, onMove, onDrop
       zIndex: isActive ? 2 : latest.get() === id ? 1 : 0,
       transform: [
         { translateY: isActive ? y.get() : withSpring(order.get().indexOf(id) * row, spring) },
-        { scale: withTiming(isActive ? 1.02 : 1, LIFT) },
+        { scale: withTiming(isActive ? 1.02 : 1, lift) },
       ],
     };
   });
-  const card = useAnimatedStyle(() => ({ opacity: withTiming(active.get() === id ? 1 : 0, LIFT) }));
+  const card = useAnimatedStyle(() => ({ opacity: withTiming(active.get() === id ? 1 : 0, lift) }));
   const line = useAnimatedStyle(() => ({ opacity: withTiming(active.get() === id || order.get()[last] === id ? 0 : 1, check) }));
 
   return (

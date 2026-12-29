@@ -12,10 +12,8 @@ import { useToday } from '@/hooks/use-today';
 import { haptics } from '@/lib/haptics';
 
 const CIRCLE = 40;
-/** The meals are known only so far. */
 const MONTHS = 3;
 
-/** From today until the chosen day, from Monday of this week, one month under another. */
 export function Until({ until, onChange }: { until: string; onChange: (day: string) => void }) {
   const { t, i18n } = useTranslation(['shopping', 'common']);
   const today = useToday();
@@ -40,7 +38,6 @@ export function Until({ until, onChange }: { until: string; onChange: (day: stri
           </View>
         </View>
       ))}
-      {/* A day can be chosen also without the dots. */}
       {!data && failure && <Failed isSmall error={failure} what={t('menu_not_loaded')} onRetry={refetch} />}
     </View>
   );
@@ -72,7 +69,6 @@ function Day({ day, today, until, meals, onPress }: { day: string; today: string
       {!isPast && day <= until && until !== today && (
         <View style={[s.band, { backgroundColor: c.marked }, isFirst && s.bandStart, isLast && s.bandEnd]} />
       )}
-      {/* Today is on the band, so it is one step stronger. */}
       <View style={[s.circle, { backgroundColor: isChosen ? c.selected : isToday ? c.pillPressed : undefined }]}>
         <Text variant="date" maxFontSizeMultiplier={1.3} style={{ color: isChosen ? c.onSelected : isToday ? c.onPill : isPast ? c.onSurfaceMuted : c.onSurface, opacity: isPast ? 0.6 : 1 }}>{dayOfMonth(day)}</Text>
       </View>
@@ -83,7 +79,6 @@ function Day({ day, today, until, meals, onPress }: { day: string; today: string
   );
 }
 
-/** The width of a day, in percent. A seventh, but rounded down: on some screens seven full ones were a hair too wide, and Sunday fell under Monday. */
 const DAY = 14.28;
 
 const s = StyleSheet.create({

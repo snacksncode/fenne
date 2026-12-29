@@ -2,10 +2,8 @@ import * as Notifications from 'expo-notifications';
 
 type Scheduled = { id: string; name: string; endsAt: number; recipe: { id: number; name: string } };
 
-// Asking for the permission takes a while, and the timer may be stopped before the answer.
 const stopped = new Set<string>();
 
-/** Rings also when the phone is locked or the app is closed. On Android it may be late when the phone is asleep. Without the permission the timer is only on the screen. */
 export async function scheduleTimer({ id, name, endsAt, recipe }: Scheduled) {
   try {
     const { granted } = await Notifications.requestPermissionsAsync();

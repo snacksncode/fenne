@@ -8,7 +8,6 @@ import { useAisles } from '@/hooks/use-aisles';
 import { useColors } from '@/hooks/use-styles';
 import { haptics } from '@/lib/haptics';
 
-/** Where a new product stands in the shop, in one line that is moved sideways. It can stay without an aisle. */
 export function AisleStrip({ chosen, onChoose }: { chosen: string; onChoose: (aisle: string) => void }) {
   const c = useColors();
   return (
@@ -38,10 +37,8 @@ export function AisleStrip({ chosen, onChoose }: { chosen: string; onChoose: (ai
   );
 }
 
-/** What grows under the finger is not cut off. */
 const ROOM = 8;
 const s = StyleSheet.create({
-  // To the edges of the card.
   strip: { marginHorizontal: -16, marginVertical: -ROOM },
   inside: { gap: BUTTON_GAP, paddingHorizontal: 16, paddingVertical: ROOM },
   aisle: { minHeight: 44, borderRadius: 16, borderCurve: 'continuous', flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 6, paddingRight: 14 },

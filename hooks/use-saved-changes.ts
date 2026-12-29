@@ -3,7 +3,6 @@ import { useEffect } from 'react';
 import { useFamily, useMe } from '@/data/account';
 import { openChanges } from '@/lib/changes';
 
-/** Opens the queue as soon as it is known whose it is. */
 export function useSavedChanges() {
   const client = useQueryClient();
   const me = useMe().data?.id;

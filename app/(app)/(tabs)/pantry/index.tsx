@@ -37,7 +37,6 @@ import { rememberLast } from '@/utils/remember-last';
 
 type Group = { id: string; name: string; aisle: string; isFrozen?: boolean; items: HomeItemDTO[] };
 
-/** What is at home, by the aisles of the shop, and the freezer. */
 export default function HomeScreen() {
   const { t } = useTranslation(['home', 'common']);
   const home = useShownHome();
@@ -50,22 +49,18 @@ export default function HomeScreen() {
   useTabAgain('home', () => scroll.current?.scrollTo({ y: 0, animated: !isStill }));
 
   const isReady = !!home.data && areAislesKnown;
-  // The field never waits for the rows.
   const typed = useDeferredValue(query.trim());
   const groups = useGroups(typed);
   const isSearching = isFieldFocused || !!query || !!typed;
-  // Also when the search has just ended and everything comes back.
   const wasSearching = useDeferredValue(isSearching);
   const { height } = useWindowDimensions();
   const moved = useMoved(useScrollOffset(scroll));
-  // One more screen is ready under the one that is seen.
   const { near, left } = firstOf(groups, (moved + 2 * height) / ROW);
 
   const rows = new Set(groups.flatMap(({ id, items }) => [id, ...items.map((item) => rowOf(id, item))]));
 
   const tabs = useTabsBottom() + TAB_BAR_HEIGHT;
   const isEmpty = home.data?.length === 0;
-  // Other results begin at the top.
   const search = (next: string) => {
     setQuery(next);
     scroll.current?.scrollTo({ y: 0, animated: false });
@@ -117,10 +112,8 @@ export default function HomeScreen() {
 
 const rowOf = (group: string, { product }: HomeItemDTO) => `${group} ${product.id}`;
 
-/** The lowest a row can be. A heading with the space above it is never lower. */
 const ROW = 52;
 
-/** The groups without what is further than so many rows, and how many rows are left. */
 function firstOf(groups: Group[], count: number) {
   let left = 0;
   const near = groups.flatMap((group) => {
@@ -134,7 +127,6 @@ function firstOf(groups: Group[], count: number) {
 
 const inOrder = rememberLast((home: HomeItemDTO[], language: string) => sortByName(home, language, ({ product }) => product.name));
 
-/** Only what fits the query, also by the other names of a product. */
 function useGroups(query: string): Group[] {
   const { t, i18n } = useTranslation('home');
   const { data: home = [] } = useShownHome();
@@ -157,8 +149,7 @@ function useGroups(query: string): Group[] {
   ].filter(({ items }) => items.length > 0);
 }
 
-/** It is not drawn again when others come under it. */
-const ItemRow = memo(function ItemRow({ row, item, isFrozen, query }: { /** Its name in `Still`. */ row: string; item: HomeItemDTO; isFrozen?: boolean; query: string }) {
+const ItemRow = memo(function ItemRow({ row, item, isFrozen, query }: { row: string; item: HomeItemDTO; isFrozen?: boolean; query: string }) {
   const { t } = useTranslation('home');
   const { write } = useAmountWords();
   const setStock = useSetStock();
@@ -185,7 +176,6 @@ const ItemRow = memo(function ItemRow({ row, item, isFrozen, query }: { /** Its 
     Icon: ShoppingBasket,
     kind: 'add',
     onPress: () => {
-      // Another swipe does not buy it twice.
       if (isOnList(item.product)) return;
       haptics.done();
       addToList(item.product);
@@ -201,7 +191,6 @@ const ItemRow = memo(function ItemRow({ row, item, isFrozen, query }: { /** Its 
           onPress={open}
           style={({ pressed }) => [s.row, isLargeText && s.stacked, pressed && { backgroundColor: c.pressed }]}
         >
-          {/* Glass cannot fade, so its pill is simply there or not. */}
           <MovingView row={row} entering={appear} exiting={vanish} style={!isLargeText && s.fill}><Text variant="headline"><FoundName query={query}>{name.trim()}</FoundName></Text></MovingView>
           <Pill amount={amount} />
         </Pressable>

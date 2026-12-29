@@ -3,10 +3,8 @@ import { dishColor, TINTS } from '@/lib/dish-color';
 
 const WORDS = 4.5;
 const SYMBOLS = 3;
-/** A colorful symbol always stands next to its name, so it can be bright. A yellow one is only yellow when it is light. */
 const COLORFUL = 1.5;
 const SURFACES = 1.1;
-/** The line around a card is what separates it, so it has to be seen from both sides. */
 const LINES = 1.15;
 
 const brightness = (hex: string) => {
@@ -16,14 +14,12 @@ const brightness = (hex: string) => {
   });
   return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
 };
-/** As in WCAG 2, from 1 to 21. */
 const contrast = (one: string, other: string) => {
   const [dark, light] = [brightness(one), brightness(other)].sort((a, b) => a - b);
   return (light! + 0.05) / (dark! + 0.05);
 };
 
 type Name = keyof Colors;
-/** What lies on what, and how far apart they have to be. */
 const pairs: [on: Name[], under: Name[], least: number][] = [
   [['onSurface', 'onSurfaceMuted'], ['page', 'card', 'floating', 'field', 'control'], WORDS],
   [['accent', 'good', 'danger'], ['page', 'card'], WORDS],
@@ -57,7 +53,6 @@ describe.each(themes)('$theme', ({ colors, aisles, meals }) => {
     { pair: `${id}: name on card`, one: name, other: colors.card, least: WORDS },
     { pair: `${id}: onTile on tile`, one: onTile, other: tile, least: COLORFUL },
   ]);
-  /** Words on a card without a photo. */
   const cards = Object.entries(aisles).flatMap(([id, { tile }]) => [
     { pair: `${id}: onSurface on tile`, one: colors.onSurface, other: tile, least: WORDS },
     { pair: `${id}: onSurfaceMuted on tile`, one: colors.onSurfaceMuted, other: tile, least: WORDS },
@@ -77,7 +72,6 @@ describe.each(themes)('$theme', ({ colors, aisles, meals }) => {
   });
 });
 
-/** The code adds transparency by writing two more digits after a color. These roles already have theirs, and what is left without it. */
 const clear: Partial<Record<Name, Name | undefined>> = {
   scrim: undefined,
   unseen: undefined,

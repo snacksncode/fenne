@@ -12,12 +12,9 @@ import { inBase } from '@/lib/amount';
 import { showError, showMessage } from '@/lib/message';
 import { nameKey } from '@/utils/name-key';
 
-/** `entry` of the history is missing while it is being saved. */
 type Thing = Added & { entry: number | null };
-/** A new name that looks like a typo of a product that is already there. */
 type Similar = { added: ProductDTO; other: ProductDTO };
 
-/** What was not bought. It shows at once and is taken back when the server refuses it. */
 export function useHomeAdding() {
   const { t } = useTranslation(['home', 'products']);
   const { data: items = [] } = useShownHome();
@@ -28,9 +25,7 @@ export function useHomeAdding() {
   const attempt = useAttempt();
   const [added, setAdded] = useState<Thing[]>([]);
   const [similar, setSimilar] = useState<Similar | null>(null);
-  /** Names that are being saved. A quick second touch comes before the screen is drawn again. */
   const saving = useRef(new Set<string>());
-  /** By their names, whether things were at home before they were added here. */
   const before = useRef(new Map<string, boolean>());
   const without = (option: ProductOption) => (all: Thing[]) => all.filter((thing) => !isSameProduct(thing.option, option));
   const earlierOf = (option: ProductOption) => added.find((thing) => isSameProduct(thing.option, option));
@@ -51,12 +46,10 @@ export function useHomeAdding() {
     return true;
   };
 
-  /** Saves it in the history, with its product first when that one is new. */
   const send = async (thing: Thing, { amountFor, isFrozen }: Wanted, earlier?: Thing) => {
     const { option } = thing;
     const created = option.id === null ? await create(option) : null;
     let product = { ...option, ...created?.product, id: created?.product.id ?? option.id! };
-    // Nobody knows how something quite new is counted, so it is as it was written: "syrop babci 2 l".
     const { unit } = toStock(amountFor(product)) ?? product;
     const written = inBase({ count: 0, unit }).unit as ProductOption['unit'];
     if (created?.product.catalog_id === null && written !== product.unit) product = { ...product, ...(await setUnit(product.id, written)) };
@@ -99,7 +92,6 @@ export function useHomeAdding() {
     },
   };
 
-  /** Both become one product. What was added stands then under the name of the one that stays. */
   const combine = useOnce(() => {
     if (!similar) return;
     return attempt(async () => {

@@ -10,29 +10,22 @@ import { ApiError } from '@/lib/errors';
 
 type Props = {
   verify: (answer: { email: string; code: string }) => Promise<unknown>;
-  /** What the last button does. */
   action: string;
-  /** Said before anything is written. */
   note?: string;
-  /** Adds the other way in, for people who have a password from V1. */
   logIn?: (credentials: { email: string; password: string }) => Promise<unknown>;
 };
 
-/** As on the server. */
 const CODE_LASTS = 10 * 60 * 1000;
 const CODE_TRIES = 5;
-/** Then the message may really have got lost, so another one can be asked for. */
 const SEND_AGAIN_AFTER = 30_000;
 const isAddress = (text: string) => /^\S+@\S+\.\S+$/.test(text);
 
-/** The address first and then the code sent to it. */
 export function EmailSteps({ verify, action, note, logIn }: Props) {
   const { t } = useTranslation(['account', 'errors']);
   const state = useSteps<'address' | 'password' | 'code'>('address', note);
   const { step, text, isSending } = state;
   const [email, setEmail] = useState('');
   const { mutateAsync: request, isPending: isAsking } = useRequestEmailCode();
-  // The server answers the same for a wrong and for an old code, so the phone remembers which one it is.
   const sent = useRef({ at: 0, tries: 0, isMaybeUsed: false });
   const [isSentAgain, setIsSentAgain] = useState(false);
   useEffect(() => {
@@ -46,7 +39,6 @@ export function EmailSteps({ verify, action, note, logIn }: Props) {
     if (isAddress(address)) return address;
     state.refuse({ text: t('errors:fields.email.invalid'), fields: {} });
   };
-  // Every new code turns off the one before, so a double touch must not send two.
   const send = (to: string, isAgain = false) =>
     void state.run(
       () => request(to),
@@ -64,7 +56,6 @@ export function EmailSteps({ verify, action, note, logIn }: Props) {
 
   const describeCode = (error: Error): Refusal => {
     const current = sent.current;
-    // The answer may have been lost after the server had already used the code up.
     if (!(error instanceof ApiError)) current.isMaybeUsed = true;
     else if (error.errors.code) {
       current.tries++;

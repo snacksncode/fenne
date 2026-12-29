@@ -8,29 +8,22 @@ import { cancelTimer, scheduleTimer } from '@/lib/cooking-timers';
 import type { Paragraph, Timer } from '@/lib/recipe-text';
 import { rememberLast } from '@/utils/remember-last';
 
-/** A timer that was started. After its time it stays until somebody puts it away. */
 export type CookingTimer = {
   id: string;
   recipe: { id: number; name: string };
-  /** The key of the paragraph and the place in its text where it was started. */
   paragraph: string;
   start: number;
-  /** What it is for, e.g. "Masa: gotuj 25 minut", and shorter without the time: "Masa: gotuj". */
   name: string;
   short: string;
-  /** Empty when it is paused. */
   endsAt: number | null;
-  /** In milliseconds. Only of a paused one. */
   left?: number;
 };
 
-/** The timers of one recipe. They live only on this phone. */
 type Cooking = {
   startedAt: number;
   timers: CookingTimer[];
 };
 
-/** Tomorrow the same recipe starts from the beginning. */
 const COOKING_TIME = 12 * 60 * 60 * 1000;
 
 const isRunning = ({ endsAt }: CookingTimer) => endsAt !== null && endsAt > Date.now();
@@ -38,10 +31,8 @@ const isRunning = ({ endsAt }: CookingTimer) => endsAt !== null && endsAt > Date
 const newCooking = (timers: CookingTimer[] = []): Cooking => ({ startedAt: Date.now(), timers });
 
 const isToday = ({ startedAt }: Cooking) => Date.now() - startedAt < COOKING_TIME;
-/** What still counts goes on also the next day. */
 const timersOf = (cooking: Cooking) => (isToday(cooking) ? cooking.timers : cooking.timers.filter(isRunning));
 
-// In the cache, so it outlives closing the app but not signing out or moving to another household.
 const cookingQuery = (recipeId: number) =>
   queryOptions({
     queryKey: keys.cooking(recipeId),
@@ -52,7 +43,6 @@ const cookingQuery = (recipeId: number) =>
     networkMode: 'always',
   });
 
-/** "Odstaw na 10 minut" without its time. */
 const LOOSE_END = /(?:[\s,.;:]+|\s(?:na|przez|po|ok|około|for|about|another|jeszcze|kolejne))+$/i;
 
 const change = (client: QueryClient, recipeId: number, next: (cooking: Cooking) => Partial<Cooking>) =>
@@ -61,7 +51,6 @@ const change = (client: QueryClient, recipeId: number, next: (cooking: Cooking) 
 const replace = (client: QueryClient, old: CookingTimer, next: CookingTimer) =>
   change(client, old.recipe.id, ({ timers }) => ({ timers: timers.map((other) => (other.id === old.id ? next : other)) }));
 
-/** Always with a new id, because a cancelled notification may still be on its way. */
 function run(client: QueryClient, { recipe, paragraph, start, name, short }: Omit<CookingTimer, 'id' | 'endsAt' | 'left'>, time: number, old?: CookingTimer) {
   const next = { id: nanoid(), recipe, paragraph, start, name, short, endsAt: Date.now() + time };
   if (old) replace(client, old, next);
@@ -70,19 +59,15 @@ function run(client: QueryClient, { recipe, paragraph, start, name, short }: Omi
 }
 const resume = (client: QueryClient, timer: CookingTimer) => run(client, timer, timer.left ?? 0, timer);
 
-/** The one that ends first is the first, and before it the ones that have ended. The paused ones wait at the end. */
 const inOrder = (timers: CookingTimer[]) => sortBy(timers, ({ endsAt }) => endsAt ?? Infinity, ({ left = 0 }) => left);
-/** The same list for as long as no cooking has changed. */
 const allTimers = rememberLast((...cookings: Cooking[]) => inOrder(cookings.flatMap(timersOf)));
 const readTimers = (client: QueryClient) => allTimers(...client.getQueriesData<Cooking>({ queryKey: keys.cookings }).flatMap(([, cooking]) => cooking ?? []));
 
-/** The timers of everything that is being cooked. */
 export function useTimers() {
   const client = useQueryClient();
   const timers = useSyncExternalStore(
     (listener) => {
       const tell = notifyManager.batchCalls(listener);
-      // Every other answer of the server passes here too.
       return client.getQueryCache().subscribe(({ query: { queryKey } }) => {
         if (queryKey[0] === keys.cookings[0]) tell();
       });
@@ -104,15 +89,12 @@ export function useTimers() {
   };
 }
 
-/** Cooking takes nothing from the household. The night after the planned day does. */
 export function useCooking({ id, name }: Pick<RecipeDTO, 'id' | 'name'>) {
   const client = useQueryClient();
   const { data } = useQuery(cookingQuery(id));
 
   return {
-    /** Only of this recipe. */
     timers: data ? timersOf(data) : [],
-    /** "10–12 min" ends after 10, because that is when to look. One that counts is left alone and a paused one goes on. Says whether it did anything. */
     start: ({ key, section }: Pick<Paragraph, 'key' | 'section'>, { start, text, seconds, name: what = text }: Pick<Timer, 'start' | 'text' | 'seconds'> & { name?: string }) => {
       const { timers = [] } = client.getQueryData<Cooking>(keys.cooking(id)) ?? {};
       const old = timers.find((other) => other.paragraph === key && other.start === start);

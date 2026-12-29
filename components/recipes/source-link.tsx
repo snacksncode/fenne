@@ -6,7 +6,6 @@ import { Text } from '@/components/native/text';
 import { MARGIN } from '@/constants/design';
 import { useColors } from '@/hooks/use-styles';
 
-/** The page that a recipe comes from. */
 export function SourceLink({ url }: { url: string }) {
   const { t } = useTranslation('recipes');
   const c = useColors();
@@ -19,6 +18,5 @@ export function SourceLink({ url }: { url: string }) {
 }
 
 const s = StyleSheet.create({
-  // What is pressed goes to the edges of the screen.
   link: { minHeight: 52, marginTop: 24, marginHorizontal: -MARGIN, paddingHorizontal: MARGIN, flexDirection: 'row', alignItems: 'center', gap: 12 },
 });

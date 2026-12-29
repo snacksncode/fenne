@@ -1,4 +1,4 @@
-'use no memo'; // Every start here has a React of its own, that the compiler does not know.
+'use no memo';
 /// <reference types="jest" />
 import type * as ReactQuery from '@tanstack/react-query';
 import type * as Persist from '@tanstack/react-query-persist-client';
@@ -14,11 +14,9 @@ import type * as SavedCache from '@/lib/saved-cache';
 import type * as Session from '@/lib/session';
 import type * as Client from '@/query-client';
 
-// The disk of the phone outlives every restart of the app.
 const mockDisk = new Map<string, string>();
 const mockKeychain = new Map<string, string>();
 const mockWrites: string[] = [];
-/** What happens when the waiting changes are read from the disk. */
 const mockReading = { before: async () => {} };
 const mockStorage = (values: Map<string, string>) => ({
   get: async (key: string) => values.get(key) ?? null,
@@ -55,19 +53,15 @@ jest.mock('expo-network', () => ({
 type Outcome = 'ok' | 'lost before' | 'lost after' | 'hangs before' | 'hangs after' | number;
 type Sent = { user: number; amount: number; request_id: string };
 
-/** A server that, like the real one, ignores a request_id it already knows. */
 class Server {
   isReachable = true;
   tokens: Record<string, number> = { 'ola-token': 1 };
   households: Record<number, number> = { 1: 10, 2: 20 };
   stock: Record<number, number> = { 10: 6, 20: 1 };
-  /** What happens to the next changes, one by one; after that they succeed. */
   outcomes: Outcome[] = [];
   received: Sent[] = [];
   written: Sent[] = [];
-  /** What was fetched, by the end of its address. */
   read: string[] = [];
-  /** How long an answer to a GET takes. */
   readTime = 20;
   running = 0;
   mostAtOnce = 0;
@@ -166,7 +160,6 @@ async function startApp({ online = true } = {}) {
     });
     return null;
   };
-  // The same as in app/_layout.tsx.
   const App = () => {
     const [{ token, cacheScope }, setSession] = React.useState(session.getSession);
     React.useEffect(() => session.sessionStore.sub(session.sessionAtom, () => setSession(session.getSession())), []);
@@ -199,7 +192,6 @@ async function startApp({ online = true } = {}) {
       await act(async () => change());
       await wait(10);
     },
-    /** Every amount that was on the screen, in order. */
     seen,
     set: async (amount: number) => {
       await act(async () => void screen.setStock(5, { amount, unit: 'szt.' }));
@@ -218,7 +210,6 @@ async function startApp({ online = true } = {}) {
       await act(async () => { await session.setSessionToken(token); });
       await wait();
     },
-    /** Closed and opened again for the same owner before the first opening has read the disk. */
     reopen: async () => {
       await act(async () => {
         changes.closeChanges();
@@ -236,7 +227,6 @@ async function startApp({ online = true } = {}) {
       await act(async () => screen.leave.mutate());
       await wait();
     },
-    /** The system ends the app, after it went to the background: from now on nothing it does reaches the disk or the server. */
     kill: async () => {
       await act(async () => flushSavedCache());
       const saved = [new Map(mockDisk), new Map(mockKeychain)];
@@ -418,7 +408,6 @@ it('names what was not saved, and keeps it through restarts until it is seen', a
   await app.kill();
   app = await startApp();
   expect(app.screen()).toMatchObject({ amount: 6, waiting: 0, failed: { thing: 'jajka' } });
-  // The texts are chosen by the class of the error.
   expect(app.screen().failed?.error).toBeInstanceOf(app.ApiError);
   expect(app.screen().failed?.error).toMatchObject({ status: 422, errors: { amount: ['invalid'] } });
   expect(server.received).toHaveLength(1);
@@ -691,7 +680,6 @@ it('writes to the disk only what is different there', async () => {
   app = await startApp();
   await app.set(4);
   await app.wait();
-  // The refused changes have not changed.
   expect(new Set(mockWrites.filter((key) => /changes|refused/.test(key)))).toEqual(new Set(['fenne-v2-changes-1-10']));
 });
 

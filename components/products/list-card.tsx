@@ -16,7 +16,6 @@ import { nameOf } from '@/data/list-rows';
 import { type Amount, PACK, tidy, toQuantity } from '@/lib/amount';
 import { packOf, packsOfSize, rowAmount, rowWith, shelfAmount } from '@/lib/row-amount';
 
-/** What the dishes need, when one number cannot say it: "240 g, 1 pęczek". */
 function useNeeded({ needed_amount, unit, loose }: ListItemDTO) {
   const { t } = useTranslation('products');
   const { format, formatWhole } = useAmounts();
@@ -25,8 +24,7 @@ function useNeeded({ needed_amount, unit, loose }: ListItemDTO) {
   return t('card.needed', { amount: [...(needed_amount ? [formatWhole(needed_amount, unit)] : []), ...inMeasures].join(', ') });
 }
 
-/** How much of it to buy this time. The product itself stays as it was. */
-export function ListCard({ row, onDone, children }: { row: ListItemDTO; /** It is not on the List any more, or not to be changed. */ onDone: () => void; children: ReactNode }) {
+export function ListCard({ row, onDone, children }: { row: ListItemDTO; onDone: () => void; children: ReactNode }) {
   const { t } = useTranslation('products');
   const { write } = useAmountWords();
   const setQuantity = useSetListQuantity();
@@ -39,11 +37,9 @@ export function ListCard({ row, onDone, children }: { row: ListItemDTO; /** It i
 
   const saved = rowAmount(row);
   const { draft, change, changeNow, settle, cancel } = usePatientAmount(saved, (next) =>
-    // Packs of the usual size stay so, also when that size changes later.
     setQuantity(id, next.pack && !row.pack_size ? { packs: next.count } : toQuantity(next))
   );
   const amount = draft ?? saved;
-  /** The same as in the row, also when nobody has said it. It is saved only once it is changed. */
   const shown = amount ?? shelfAmount(row);
   const start: Amount =
     product.unit === 'szt.' ? startOf(product) : { count: 1, unit: PACK, pack: product.pack_size ? tidy({ count: product.pack_size, unit: product.unit }) : undefined };
@@ -54,7 +50,6 @@ export function ListCard({ row, onDone, children }: { row: ListItemDTO; /** It i
     setSizing(false);
     const packs = packsOfSize(rowWith(row, draft), { count, unit });
     if (count === product.pack_size && unit === product.unit) setQuantity(id, { packs, pack_size: null });
-    // Pieces are counted one by one, anything else as packs of this size, so that there can be two of them.
     else if (unit === 'szt.') setQuantity(id, { amount: packs * count, unit });
     else setQuantity(id, { packs, pack_size: count, unit });
   };
@@ -75,7 +70,6 @@ export function ListCard({ row, onDone, children }: { row: ListItemDTO; /** It i
     Icon: Trash2,
     isDestructive: true,
     onPress: () => {
-      // The amount of a bought thing is also how much of it is at home.
       if (isBought) settle();
       else cancel();
       onDone();

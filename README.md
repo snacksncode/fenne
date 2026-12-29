@@ -1,6 +1,6 @@
 # Fenne mobile app
 
-Fenne is a household meal planner built with Expo, React Native and TypeScript. Its main screens are Menu, List, At home and Recipes. Domain terminology is documented in the workspace's `../CONTEXT.md`; repository conventions are in [AGENTS.md](AGENTS.md).
+Fenne is a household meal planner built with Expo, React Native and TypeScript. Its main screens are Menu, List, At home and Recipes. What the app does and the words it uses are described in `../docs/v2/fenne-v2.md`; repository conventions are in [AGENTS.md](AGENTS.md).
 
 ## Development
 
@@ -24,15 +24,15 @@ EXPO_PUBLIC_API_URL=http://127.0.0.1:4001 bun run start
 - The Android emulator reaches the computer at `http://10.0.2.2:4000`. A physical phone needs the computer's network address, for example `http://192.168.1.20:4000`, and the same Wi-Fi.
 - The value is compiled into the JavaScript bundle, so a release build made with the variable set keeps using that address. Leave it unset for the hosted API.
 
+`lib/notifications-off.ts` keeps notifications of the server off in development builds. It is temporary: delete the file and its two uses to bring them back.
+
 ## Checks
 
 ```sh
-bunx tsc --noEmit
-bun run lint
-bun run test --watchAll=false --runInBand
+bun run check
 ```
 
-Tests use the existing Jest/Expo configuration. For a focused run, append the test file path to the last command. Runtime mobile verification uses Argent against the already-running app; see [AGENTS.md](AGENTS.md).
+It checks the types, the linter with our own rules from [lint/rules.js](lint/rules.js), and all tests. For a focused run use `bun run test` with the path of a test. Runtime mobile verification uses Argent against the already-running app; see [AGENTS.md](AGENTS.md).
 
 ## Where behavior lives
 

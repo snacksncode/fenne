@@ -29,7 +29,6 @@ export default function HouseholdScreen() {
   const update = useUpdateFamily();
   const attempt = useAttempt();
 
-  // The clock of the household decides which day is today, so it matters only when this phone has another one.
   const zones = [household.data?.timezone, deviceTimezone()].flatMap((value) => (value ? [{ value, name: formatTimezone(value, i18n.language) }] : []));
   const isElsewhere = zones.length > 1 && zones[0]!.name !== zones[1]!.name;
   const chooseZone = (timezone: string) => {
@@ -76,23 +75,19 @@ function Loaded({ household, refetch, children }: { household: HouseholdDTO; ref
       isSafe: true,
       onConfirm: () => void attempt(() => newCode.mutateAsync(), t('code_not_changed')),
     });
-  // Nothing moves along, and without anybody left there only the code leads back.
   const askToMove = () =>
     confirm(t, {
       title: t('other_household_question'),
-      // With a dash that does not break a line.
       text: t('way_back', { code: formatJoinCode(household.join_code).replace('-', '‑') }),
       action: t('next'),
       isSafe: true,
       onConfirm: () => void openSheet('join-household'),
     });
-  // The move remounts the whole app, and callbacks given to `mutate` do not outlive this screen.
   const leaveNow = () =>
     attempt(async () => {
       try {
         await leave.mutateAsync();
       } catch (error) {
-        // Only the answer may have been lost. Then the new household comes from here.
         if (!(error instanceof ApiError)) void refetch();
         throw error;
       }
@@ -110,7 +105,6 @@ function Loaded({ household, refetch, children }: { household: HouseholdDTO; ref
       <Card>
         {children}
         <Row name={t('other_household')} Icon={ArrowRightLeft} leads="next" onPress={leave.isPending ? undefined : askToMove} />
-        {/* The last person has nobody to leave it to. */}
         {household.members.length > 1 && (
           <Row name={t('leave')} Icon={LogOut} iconColor={c.danger} textColor={c.danger} isBusy={leave.isPending} onPress={askToLeave} />
         )}

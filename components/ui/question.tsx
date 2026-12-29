@@ -12,20 +12,16 @@ import { rise, sink } from '@/constants/motion';
 import { useColors } from '@/hooks/use-styles';
 import { haptics } from '@/lib/haptics';
 
-type Answer = { label: string; /** Orange, for the one that we ask for. */ isMain?: boolean; onPress: () => void };
+type Answer = { label: string; isMain?: boolean; onPress: () => void };
 type Props = {
   children: ReactNode;
-  /** What it is about, at a glance. */
   Icon?: LucideIcon;
   iconColor?: string;
   answers: Answer[];
-  /** Not to be asked again. Words next to the question, because it is not an answer. */
   refusal?: Answer;
-  /** Puts it away for now, when no answer does that. */
   onClose?: () => void;
 };
 
-/** Inside `Notices`. It can be left without an answer. Low, with one line of answers that moves sideways. */
 export function Question({ children, Icon, iconColor, answers, refusal, onClose }: Props) {
   const { t } = useTranslation();
   const c = useColors();
@@ -80,18 +76,14 @@ function Choice({ label, isMain, onPress }: Answer) {
 }
 
 const SPACE = 12;
-/** Around the answers, for how large they get. */
 const ROOM = 10;
 const styles = StyleSheet.create({
   card: { paddingBottom: SPACE, borderRadius: SPACE + 22, borderCurve: 'continuous' },
   top: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16 },
   question: { flex: 1, paddingVertical: 12 },
-  /** Its top is level with the top of the letters. */
   icon: { alignSelf: 'flex-start', marginTop: 12 },
   refusal: { minHeight: 44, justifyContent: 'center' },
   close: { width: 44, height: 44, marginRight: -12, marginLeft: -8, alignItems: 'center', justifyContent: 'center' },
-  // Not over the round corners.
-  // Higher than the answers, because it cuts off what grows under the finger.
   line: { marginHorizontal: 3, marginVertical: -ROOM },
   answers: { flexGrow: 1, gap: BUTTON_GAP, paddingVertical: ROOM, paddingHorizontal: SPACE - 3 },
   place: { flexGrow: 1 },

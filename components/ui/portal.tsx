@@ -1,9 +1,8 @@
 import { Fragment, type ReactNode, useEffect, useId, useLayoutEffect, useSyncExternalStore } from 'react';
 
-type Shown = { id: string; /** The place that draws it, the same until it is gone. */ host?: string; children: ReactNode };
+type Shown = { id: string; host?: string; children: ReactNode };
 
 let shown: Shown[] = [];
-/** The last one belongs to the screen on top. */
 let hosts: string[] = [];
 const listeners = new Set<() => void>();
 const set = (next: Shown[]) => {
@@ -15,7 +14,6 @@ const listen = (listener: () => void) => {
   return () => void listeners.delete(listener);
 };
 
-/** Draws something of a tab above the bar of the tabs, e.g. a menu with the dimmed screen under it. Nothing while `children` are false. */
 export function Portal({ children }: { children: ReactNode }) {
   const id = useId();
   useEffect(() => {
@@ -29,7 +27,6 @@ export function Portal({ children }: { children: ReactNode }) {
   return null;
 }
 
-/** In the tabs, after their bar, and at the end of every other screen with menus. */
 export function PortalHost() {
   const id = useId();
   useLayoutEffect(() => {

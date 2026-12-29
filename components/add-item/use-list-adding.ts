@@ -7,13 +7,11 @@ import type { ProductOption } from '@/data/products';
 
 type Thing = Added & Pick<ReturnType<ReturnType<typeof useAddToList>>, 'undo' | 'change'>;
 
-/** Works also without a connection: the changes wait on this phone. */
 export function useListAdding(): Adding {
   const list = useList();
   const rows = list.data ?? [];
   const add = useAddToList();
   const [things, setThings] = useState<Thing[]>([]);
-  // Bought or removed since then, it is written anew. While the List is not there, nobody knows that.
   const added = things.filter(({ option }) => !list.data || findOpenRow(rows, option));
   const others = (option: ProductOption) => things.filter((thing) => !isSameProduct(thing.option, option));
 

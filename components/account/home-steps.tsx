@@ -6,12 +6,10 @@ import { Step } from '@/components/account/steps';
 import { useSteps } from '@/components/account/use-steps';
 
 type Props = {
-  /** For somebody new, because the others in the household will see the name. */
   hasName?: boolean;
   join: (answer: { name: string; join_code: string }) => Promise<unknown>;
 };
 
-/** The code of a household. */
 export function HomeSteps({ hasName, join }: Props) {
   const { t } = useTranslation('account');
   const state = useSteps<'name' | 'code'>(hasName ? 'name' : 'code');

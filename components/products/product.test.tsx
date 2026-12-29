@@ -26,7 +26,6 @@ let mockScreens: object;
 const mockMoved = new Set<() => void>();
 
 jest.mock('expo-router', () => ({
-  // Made anew, because the module is asked for it before the constant above is there.
   router: {
     push: (to: string) => mockRouter.push(to), back: () => mockRouter.back(),
     replace: (to: string) => mockRouter.replace(to),
@@ -91,7 +90,6 @@ const recipe = (id: number, name: string, productId: number) => ({
 const catalog = { wersja: 1, dzialy: [{ id: 'do-pieczenia', pl: 'Do pieczenia', en: 'Baking' }], miary: [], produkty: [] };
 const notFound = new ApiError(404, { base: ['not_found'] });
 
-/** What the server has. An error is thrown, and what is missing never comes. */
 let server: Record<string, unknown>;
 let app: ReactTestRenderer;
 
@@ -101,7 +99,6 @@ const open = async (screen: ReactElement) => {
   await settle();
 };
 const all = (type: string) => app.root.findAll((node) => (node.type as unknown) === type).map(({ props }) => props);
-/** A row by the beginning of its label, and the amount at its end. */
 const row = (name: string) => all('LineRow').find(({ label }) => label === name || label.startsWith(`${name}, `))!;
 const valueOf = (name: string) => row(name).label.slice(name.length + 2);
 const failing = () => all('Pending').map(({ what }) => what);
@@ -210,7 +207,6 @@ describe('the card at home', () => {
     expect([stepper().amount.count, option('Wyjmij z zamrażarki')]).toEqual([600, expect.anything()]);
     onlineManager.setOnline(true);
     await settle();
-    // What only the phone needs stays on the phone.
     expect(sent()).toEqual([{ kind: 'move', frozen: true, request_id: expect.any(String), at: expect.any(String) }]);
   });
 
@@ -363,7 +359,6 @@ describe('the card on the List', () => {
 
     act(() => stepper().onChange({ ...stepper().amount, count: 5 }));
     await settle();
-    // The usual size stays the usual one, also when it changes later.
     expect(api.patch).toHaveBeenCalledWith('/list_items/r1', { packs: 5, at: expect.any(String) });
   });
 

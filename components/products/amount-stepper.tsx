@@ -15,28 +15,19 @@ import { haptics } from '@/lib/haptics';
 
 type Props = {
   amount: Amount;
-  /** `by` when it was one of the buttons. */
   onChange: (amount: Amount, by?: 1 | -1) => void;
-  /** For a screen reader: whose amount it is. */
   label: string;
-  /** `large` is the one number of a sheet, on the left with the buttons on the right. `row` is a pill with the number between the buttons. */
   size?: 'large' | 'row';
-  /** In a row only what will be bought is orange. The large number always is, like the pill that opened it. */
   isBuying?: boolean;
-  /** The lowest amount. */
   least?: number;
   most?: number;
-  /** Nothing is saved before another button is pressed, so a zero counts as soon as it is written. */
   isDraft?: boolean;
 };
 
-/** The only way to change an amount. The buttons go by a round step, and a touch of the number writes it. */
 export function AmountStepper({ amount, onChange, label, size = 'row', isBuying, least = 0, most = Infinity, isDraft }: Props) {
   const c = useColors();
-  /** The number that was there when somebody began to write another one. */
   const [before, setBefore] = useState<string>();
   const isWriting = before !== undefined;
-  /** Only what was typed. The buttons forget it but leave the keyboard, so that they do not move from under the finger. */
   const [text, setText] = useState<string>();
   const { write, parts } = useAmountWords();
   const { count, unit } = parts(amount);
@@ -48,12 +39,10 @@ export function AmountStepper({ amount, onChange, label, size = 'row', isBuying,
     setBefore(count);
   };
   const color = isBuying ? c.accent : isLarge ? c.onSurface : c.onControl;
-  // A zero may be the beginning of 0.5, so it is saved only at the end.
   const isZero = least === 0 && !!text?.trim() && Number(text) === 0;
   const now = isZero ? { ...amount, count: 0 } : amount;
   const nextOf = (by: 1 | -1) => {
     const next = stepped(now, by);
-    // The buttons stop at one step, a smaller amount can only be written.
     const lowest = least > 0 ? Math.max(least, Math.min(now.count, stepped({ ...amount, count: 0 }, 1).count)) : 0;
     return { ...next, count: Math.min(most, Math.max(lowest, next.count)) };
   };
@@ -62,11 +51,9 @@ export function AmountStepper({ amount, onChange, label, size = 'row', isBuying,
     if (next.count === now.count) return;
     haptics.select();
     setText(undefined);
-    // Goes ahead of the field, which gets the number only after it is drawn.
     drawn.set(parts(next).count);
     onChange(next, by);
   };
-  // Saved with every digit, because a button elsewhere can be pressed before the field is left.
   const typed = (next: string) => {
     setText(next);
     const value = Number(next);
@@ -86,10 +73,8 @@ export function AmountStepper({ amount, onChange, label, size = 'row', isBuying,
       nativeEvent.actionName === 'activate' ? startWriting() : change(nativeEvent.actionName === 'increment' ? 1 : -1),
   };
   const letters = inField(isLarge ? type.amount : type.headline);
-  /** As high as iOS draws it in the field, so that the number does not move when it is being written. */
   const line = { lineHeight: letters.fontSize * FIELD_LINE };
   const em = letters.fontSize * Math.min(useWindowDimensions().fontScale, 1.4);
-  // The layout comes a frame after a digit, so while writing it stays as it was. The large number grows to the right and moves its unit by itself, the one in the middle grows to the left and its unit stands.
   const written = text ?? count;
   const place = !isWriting ? count : isLarge || written.length <= before.length + 2 ? before : written;
   const follow = useAnimatedStyle(() => ({ transform: [{ translateX: isLarge ? (numberWidth(drawn.get()) - numberWidth(place)) * em : 0 }] }));
@@ -109,7 +94,6 @@ export function AmountStepper({ amount, onChange, label, size = 'row', isBuying,
             onSubmitEditing={save}
             {...caret(c.active)}
             drawn={drawn}
-            // Wider than the number, so that it never scrolls.
             style={[letters, s.input, { color }, isLarge ? { left: 0, right: -4 * letters.fontSize } : { right: 0, left: -4 * letters.fontSize, textAlign: 'right' }]}
             value={written}
           />

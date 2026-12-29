@@ -16,26 +16,19 @@ import { useColors } from '@/hooks/use-styles';
 import { caret } from '@/lib/caret';
 import { go } from '@/lib/navigation';
 
-/** From the bottom of the screen to the tabs. On iOS they go a little into the space of the system, like its own ones. On Android they stay above it, because its line or its buttons would lie on them. */
 export const useTabsBottom = () => {
   const inset = useBottomInset();
   return Platform.OS === 'ios' ? Math.max(inset - 12, 12) : inset + 8;
 };
-/** What a screen has to leave free under its last row. Only a small space, unless it says that it has the tabs or a `Dock`. */
 export const useDockHeight = ({ hasDock, hasTabs }: { hasDock?: boolean; hasTabs?: boolean }) => useTabsBottom() + (hasTabs ? BAR + GAP : 0) + (hasDock ? FIELD : 0) + 24;
 
-/** How much lower a `Dock` is without the keyboard. For `covered` of a `KeyboardScroll`. */
 export const useDockDrop = ({ hasTabs }: { hasTabs?: boolean }) => useTabsBottom() + (hasTabs ? BAR : -GAP);
 
-/** How much of the bottom a `PopMenu` dims by itself: the tabs, until right under the glass that has grown. */
 export const useDimHeight = () => useTabsBottom() + BAR + 1;
-/** While a menu of a `Dock` is open. For what floats above the tabs but is not in a screen, so that it is dimmed too. */
 export const isDockDimmedAtom = atom(false);
-/** Above the dimmed screen. */
 export const raised = { zIndex: 2 };
 
-/** One row of glass right above the tabs, or at the bottom without `hasTabs`. It goes up with the keyboard. */
-export function Dock({ hasTabs, isDimmed, children }: { hasTabs?: boolean; /** While a menu of one of its buttons is open. The whole screen is dimmed from here, under that button, so that it stays one and the same. */ isDimmed?: boolean; children: ReactNode }) {
+export function Dock({ hasTabs, isDimmed, children }: { hasTabs?: boolean; isDimmed?: boolean; children: ReactNode }) {
   const c = useColors();
   const dimmed = useDimHeight();
   const bottom = useTabsBottom() + (hasTabs ? BAR + GAP : 0);
@@ -50,7 +43,6 @@ export function Dock({ hasTabs, isDimmed, children }: { hasTabs?: boolean; /** W
 }
 
 type FieldProps = { ref?: Ref<TextInputInstance>; placeholder: string; value: string; onChange: (value: string) => void; onSubmit?: () => void; isFocused?: boolean; onFocusChange?: (isFocused: boolean) => void; Icon?: LucideIcon; children?: ReactNode };
-/** A real field on glass. `children` stand before the button that clears it. */
 export function GlassField({ ref, placeholder, value, onChange, onSubmit, isFocused, onFocusChange, Icon = Search, children }: FieldProps) {
   const { t } = useTranslation();
   const c = useColors();
@@ -87,7 +79,6 @@ export function GlassField({ ref, placeholder, value, onChange, onSubmit, isFocu
     </Glass>
   );
 }
-/** Looks like the field, but opens another screen with a real one. */
 export function FieldButton({ placeholder, onPress }: { placeholder: string; onPress: () => void }) {
   const c = useColors();
   return (
@@ -98,8 +89,7 @@ export function FieldButton({ placeholder, onPress }: { placeholder: string; onP
   );
 }
 
-/** Round. `isMain` is the orange one, once on a screen. */
-export function DockButton({ label, Icon, isMain, isRaised, onPress }: { label: string; Icon: LucideIcon; isMain?: boolean; /** It opened the last menu, so it is above the dimmed screen. It stays there when the menu is closed, because the dimming still fades then. */ isRaised?: boolean; onPress: () => void }) {
+export function DockButton({ label, Icon, isMain, isRaised, onPress }: { label: string; Icon: LucideIcon; isMain?: boolean; isRaised?: boolean; onPress: () => void }) {
   const c = useColors();
   return (
     <GlassTouch accessibilityLabel={label} onPress={onPress} containerStyle={isRaised && raised} tint={isMain ? c.primary : undefined} isStrong={isMain} style={s.round}>
@@ -108,7 +98,6 @@ export function DockButton({ label, Icon, isMain, isRaised, onPress }: { label: 
   );
 }
 
-/** Every round button at the top: back, close, options, camera. Always the same glass, also over a photo, so it does not change on the way. */
 export function TopButton({ label, Icon, onPress }: { label: string; Icon: LucideIcon; onPress?: () => void }) {
   const c = useColors();
   return (
@@ -127,7 +116,6 @@ export function CloseButton({ onPress = go.back }: { onPress?: () => void }) {
 }
 
 const s = StyleSheet.create({
-  // Higher than any screen.
   dim: { position: 'absolute', top: -3000, left: 0, right: 0, zIndex: 1 },
   dock: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   dockRow: { flexDirection: 'row', gap: GAP, paddingHorizontal: FLOAT },

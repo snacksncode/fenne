@@ -14,7 +14,6 @@ import { closeSheets } from '@/lib/sheets';
 
 const PERMISSION = ['notification-permission'];
 
-// While the app is open. News about the List is quiet, as it is outside the app. Of a timer the app tells by itself (`useTimerEnds`).
 Notifications.setNotificationHandler({
   handleNotification: async ({ request }) => {
     const type = request.content.data?.type;
@@ -24,7 +23,6 @@ Notifications.setNotificationHandler({
   },
 });
 
-/** Keeps the phone registered for as long as somebody is logged in and allows it. For the root layout. */
 export function useNotifications() {
   const { t } = useTranslation(['common', 'account']);
   const isLoggedIn = !!useSession().token;
@@ -42,18 +40,15 @@ export function useNotifications() {
   }, [isLoggedIn]);
   useEffect(() => {
     if (Platform.OS !== 'android') return;
-    // The server sends to these channels. Doing it again only changes their names.
     const { LOW, HIGH } = AndroidImportance;
     void Notifications.setNotificationChannelAsync('list', { name: t('tabs.list'), importance: LOW });
     void Notifications.setNotificationChannelAsync('reminders', { name: t('account:reminders'), importance: HIGH });
   }, [t]);
 }
 
-/** Asked for again whenever the app comes back, because it can be changed in the phone's settings. */
 export const useNotificationPermission = () =>
   useQuery({ queryKey: PERMISSION, queryFn: () => Notifications.getPermissionsAsync(), networkMode: 'always' });
 
-/** The system asks only once. Later the phone's settings are the only way. */
 export function useAllowNotifications() {
   const client = useQueryClient();
   return async () => {
@@ -63,7 +58,6 @@ export function useAllowNotifications() {
   };
 }
 
-/** Opens the List, the recipe or the cooking that a touched notification is about. For the layout of all screens. */
 export function useTouchedNotification() {
   const findRecipe = useFindRecipeOfMeal();
   const today = useToday();

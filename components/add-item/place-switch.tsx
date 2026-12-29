@@ -41,7 +41,6 @@ export function PlaceSwitch({ isFrozen, onChange }: { isFrozen: boolean; onChang
 }
 
 const s = StyleSheet.create({
-  // No frame of its own, because the card around it has one.
   places: { minHeight: 48, flexDirection: 'row' },
   chosen: { borderRadius: 24 },
   place: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },

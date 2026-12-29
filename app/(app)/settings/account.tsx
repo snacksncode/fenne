@@ -12,7 +12,6 @@ import { useColors } from '@/hooks/use-styles';
 import { SessionChangedError } from '@/lib/errors';
 import { openSheet } from '@/lib/sheets';
 
-/** Leaving works also when nothing could be loaded. Only deleting has to know first what else would go. */
 export default function AccountScreen() {
   const { t } = useTranslation('account');
   const c = useColors();
@@ -27,13 +26,11 @@ export default function AccountScreen() {
   const isLast = household.data?.members.length === 1;
   const open = (sheet: 'name' | 'email' | 'password') => me && (() => void openSheet(sheet));
 
-  // Not `mutate` with callbacks, which would say nothing after leaving this screen.
   const deleteNow = () =>
     attempt(async () => {
       try {
         await deleteAccount.mutateAsync();
       } catch (error) {
-        // Already signed out, so it is the sign-in screen that says why.
         if (!(error instanceof SessionChangedError)) throw error;
       }
     }, t('not_deleted'));

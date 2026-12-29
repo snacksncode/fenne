@@ -9,17 +9,12 @@ import { useReadyPhoto } from '@/lib/ready-photos';
 
 type Props = {
   recipe: Pick<RecipeDTO, 'id' | 'photo_id'>;
-  /** `full` for a photo as wide as the screen, `card` for one on a list. They show what is ready until it loads, or when it does not. */
   size?: 'thumbnail' | 'card' | 'full';
-  /** A picture on the phone that is being sent. */
   local?: string | null;
-  /** For `card` and `full`: nothing could be loaded. What is around it depends on the photo, so it is up to the parent to remove it. */
   onLost?: () => void;
-  /** Its width, height and radius. */
   style?: StyleProp<ImageStyle>;
 };
 
-/** The photo of a dish, cut to the given shape. While a large one is being downloaded, there is a pot. Without a photo there is nothing, not even a frame. */
 export function RecipePhoto({ recipe, size = 'thumbnail', local, onLost, style }: Props) {
   const c = useColors();
   const styles = useStyles();
@@ -42,7 +37,6 @@ export function RecipePhoto({ recipe, size = 'thumbnail', local, onLost, style }
         contentFit="cover"
         cachePolicy="memory-disk"
         recyclingKey={source?.uri}
-        // The name of the dish is always next to it.
         accessible={false}
         onError={() => {
           if (!source) return;
@@ -55,14 +49,12 @@ export function RecipePhoto({ recipe, size = 'thumbnail', local, onLost, style }
   );
 }
 
-/** Whether a recipe has a photo that can be shown. `onLost` is for its `RecipePhoto`. */
 export function useHasPhoto(recipe?: Pick<RecipeDTO, 'photo_id'>) {
   const [lost, lose] = useLost<number | null>();
   const photo = recipe?.photo_id ?? null;
   return { hasPhoto: photo !== null && !lost.includes(photo), onLost: () => lose(photo) };
 }
 
-/** Photos that could not be loaded. With the connection back, they get another chance. */
 export function useLost<Id>() {
   const [lost, setLost] = useState<Id[]>([]);
   const hasLost = lost.length > 0;

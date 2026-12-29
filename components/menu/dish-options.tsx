@@ -6,8 +6,8 @@ import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-na
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 import { Still } from '@/components/native/moving-view';
-import { DishCard, RAISING } from '@/components/menu/dish-card';
-import { MENU_SCALE, out } from '@/constants/motion';
+import { DishCard } from '@/components/menu/dish-card';
+import { lower, MENU_SCALE, raise } from '@/constants/motion';
 import { useMealChanges } from '@/hooks/use-meal-changes';
 import { useTabsBottom } from '@/components/ui/bars';
 import { mealIcons } from '@/components/ui/meal-icons';
@@ -21,9 +21,7 @@ import { haptics } from '@/lib/haptics';
 import { go } from '@/lib/navigation';
 
 const GAP = 12;
-/** Around the options, which are cut while their number changes. They get larger under the finger. */
 const ROOM = 12;
-/** The menu is under the dish unless the dish would have to move up by more than this. */
 const MAX_SHIFT = 96;
 const ACTIONS = 4;
 
@@ -35,17 +33,13 @@ const mix = (from: number, to: number, part: number) => {
 export type Raised = {
   meal: MealDTO;
   recipe?: RecipeDTO;
-  /** Opened with the dots, not with a long press. */
   isHeld?: boolean;
-  /** Where it is in the window. */
   y: number;
   height: number;
-  /** Tells where its card is after its time has been changed, once that is known. */
   settle: (done: (y: number) => void) => void;
 };
 type Props = { raised: Raised; onShown: () => void; onClosed: () => void };
 
-/** The dish above the dimmed screen, with what can be done with it. */
 export function DishOptions({ raised: { meal, recipe, isHeld, y: startY, height: dishHeight, settle }, onShown, onClosed }: Props) {
   const { t } = useTranslation(['meals', 'common']);
   const c = useColors();
@@ -59,7 +53,6 @@ export function DishOptions({ raised: { meal, recipe, isHeld, y: startY, height:
   const [isLeaving, setIsLeaving] = useState(false);
   const name = meal.name.trim();
 
-  // Everything stays between the top of the screen and the tabs.
   const lowest = height - tabs - GAP;
   const most = lowest - top - GAP - dishHeight;
   const under = (tall: number) => Math.max(top, Math.min(startY, lowest - tall - GAP - dishHeight));
@@ -71,28 +64,26 @@ export function DishOptions({ raised: { meal, recipe, isHeld, y: startY, height:
 
   const shown = useSharedValue(0);
   const isGone = useSharedValue(false);
-  /** Its place in the Menu, where it comes from and goes back to. */
   const home = useSharedValue(startY);
   const place = useSharedValue(y);
   const panel = useSharedValue(tall);
   useEffect(() => {
-    shown.set(withTiming(1, RAISING));
+    shown.set(withTiming(1, raise));
   }, [shown]);
   useEffect(() => {
-    place.set(withTiming(y, RAISING));
-    panel.set(withTiming(tall, RAISING));
+    place.set(withTiming(y, raise));
+    panel.set(withTiming(tall, raise));
   }, [place, panel, y, tall]);
 
   const leave = () => {
     setIsLeaving(true);
     shown.set(
-      withTiming(0, { duration: 220, easing: out }, () => {
+      withTiming(0, lower, () => {
         'worklet';
         scheduleOnRN(onClosed);
       })
     );
   };
-  // While it goes away, back does nothing.
   useBackButton(true, () => {
     if (isLeaving) return;
     if (step === 'time') setStep('actions');
@@ -158,7 +149,6 @@ export function DishOptions({ raised: { meal, recipe, isHeld, y: startY, height:
       <Animated.View pointerEvents="box-none" style={[s.options, { transformOrigin: isAbove ? 'bottom right' : 'top right' }, optionsPlace]}>
         <Still>
           <View key={step} style={[s.step, { height: tall }, isAbove ? { bottom: ROOM } : { top: ROOM }]}>
-            {/* Scrolls only where the phone is too small for all of them, because iOS blurs the top of what scrolls. */}
             {tall < tallOf(count, true) ? <ScrollView alwaysBounceVertical={false} showsVerticalScrollIndicator={false}>{rows}</ScrollView> : rows}
           </View>
         </Still>

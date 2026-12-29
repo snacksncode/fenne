@@ -9,15 +9,12 @@ import { CARD_SPACE, MARK } from '@/constants/design';
 import { useCard, useColors } from '@/hooks/use-styles';
 
 type Props = Omit<ComponentProps<typeof MovingView>, 'style' | 'children'> & {
-  /** Missing when the names could not be fetched. */
   aisle?: { id: string; name: string };
-  /** With something to tick before each name. */
   hasCircles?: boolean;
   headStyle?: ComponentProps<typeof Animated.View>['style'];
   children: ReactNode;
 };
 
-/** The card of one aisle with its things, the same on the List and at home. */
 export function AisleGroup({ aisle, hasCircles, headStyle, children, ...props }: Props) {
   const card = useCard();
   return (
@@ -33,7 +30,6 @@ export function AisleGroup({ aisle, hasCircles, headStyle, children, ...props }:
   );
 }
 
-/** Cards of two aisles, in the places where they will be. */
 export function AisleSkeleton({ hasCircles }: Pick<Props, 'hasCircles'>) {
   const { t } = useTranslation('common');
   const c = useColors();
@@ -65,7 +61,6 @@ const s = StyleSheet.create({
   card: { borderWidth: 1, borderRadius: 24, borderCurve: 'continuous', overflow: 'hidden', paddingTop: 14, paddingBottom: 8 },
   nameless: { paddingTop: 8 },
   head: { minHeight: 32, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, marginBottom: 4 },
-  // The tile is above the middle of the circles, and the name above the names.
   overCircles: { paddingLeft: 12 },
   name: { flex: 1 },
   tile: { width: AISLE, height: AISLE, borderRadius: 10 },

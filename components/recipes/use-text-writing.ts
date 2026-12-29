@@ -8,21 +8,17 @@ export type TextWriting = ReturnType<typeof useTextWriting>;
 
 type Selection = { start: number; end: number };
 
-/** What the fields say about themselves. Nothing is drawn from it. */
 function createFields() {
   const inputs = new Map<string, TextInputInstance | null>();
   const selections = new Map<string, Selection>();
-  /** The paragraph whose field is just being made again in another place, so what the old one says does not count. */
   let moving: string | undefined;
   return {
     attach: (key: string, input: TextInputInstance | null) => void inputs.set(key, input),
     focus: (key: string) => inputs.get(key)?.focus(),
     select: (key: string, selection: Selection) => void selections.set(key, selection),
-    /** At the end until somebody has touched the text. */
     selectionIn: ({ key, text }: EditedPart) => selections.get(key) ?? { start: text.length, end: text.length },
     isMoving: () => !!moving,
     move: (key: string) => void (moving = key),
-    /** False for a field that only holds the keyboard until the moved one is there. */
     arrive: (key: string) => {
       if (moving && moving !== key) return false;
       moving = undefined;
@@ -31,19 +27,14 @@ function createFields() {
   };
 }
 
-/** What the keyboard and the toolbar do with the text of a recipe. */
 export function useTextWriting(parts: EditedPart[], onChange: Change) {
-  /** The key of the paragraph. */
   const [focused, setFocused] = useState<string>();
-  /** Where the caret has to go now. */
   const [caret, setCaret] = useState<{ key: string; at: number }>();
-  // Not in refs: React Compiler does not keep functions that change one, and then a letter in the name draws all the text.
   const [fields] = useState(createFields);
 
   const change = (next: (parts: EditedPart[]) => EditedPart[]) => onChange((now) => settled(next(now)));
   const place = (key: string, at: number) => {
     fields.select(key, { start: at, end: at });
-    // Before the field that has the keyboard goes away, or the keyboard and the toolbar would hide and come back.
     fields.focus(key);
     setFocused(key);
     setCaret({ key, at });
@@ -51,14 +42,12 @@ export function useTextWriting(parts: EditedPart[], onChange: Change) {
   const find = (key?: string) => parts.find((part) => part.key === key);
   const part = find(focused);
 
-  /** A tip is in one row with its paragraph, so between the two kinds the field moves to another row. */
   const turnInto = (kind: 'heading' | 'tip') => {
     if (!part) return;
     const index = parts.indexOf(part);
     const next: EditedPart[] = parts.map((one) => (one === part ? { ...one, kind: one.kind === kind ? 'text' : kind } : one));
     change(() => next);
     if (part.kind !== 'tip' && kind !== 'tip') return;
-    // The keyboard waits in the field above.
     fields.move(part.key);
     fields.focus(parts[index - 1]!.key);
     setCaret({ key: part.key, at: fields.selectionIn(part).start });
@@ -66,7 +55,6 @@ export function useTextWriting(parts: EditedPart[], onChange: Change) {
 
   return {
     caret,
-    /** The paragraph in which somebody writes. */
     part,
     begin: (key: string) => {
       if (fields.arrive(key)) setFocused(key);
@@ -93,7 +81,6 @@ export function useTextWriting(parts: EditedPart[], onChange: Change) {
     },
     enter: (key: string) => {
       const from = find(key);
-      // The second Enter ends the list, like in Notes.
       if (!from?.text.trim()) return Keyboard.dismiss();
       const newKey = nanoid();
       change((now) => splitPart(now, key, fields.selectionIn(from).start, newKey));
@@ -111,7 +98,6 @@ export function useTextWriting(parts: EditedPart[], onChange: Change) {
 
     toggleHeading: () => turnInto('heading'),
     toggleTip: () => turnInto('tip'),
-    /** Only what has a paragraph above it. */
     canBeTip: !!part && canBeTip(parts, part.key),
     insert: (words: string) => {
       if (!part) return;

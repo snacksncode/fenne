@@ -22,21 +22,17 @@ import { caret } from '@/lib/caret';
 import type { DraftIngredient } from '@/lib/recipe-draft';
 
 const START: Record<string, number> = { g: 100, ml: 100 };
-/** The rest of the units is one touch further. */
 const LIKELY = 6;
 const OTHER = 'other';
-/** More would only push away what was typed. */
 const MOST_FOUND = 8;
 
 type Props = { ingredient: DraftIngredient; onChange: (ingredient: DraftIngredient) => void; onRemove: () => void; onClose: () => void };
 
-/** Everything about an ingredient. Every change counts at once. */
 export function IngredientSheet({ ingredient, onChange, onRemove, onClose }: Props) {
   const { t } = useTranslation('recipes');
   const c = useColors();
   const { rename } = useIngredientWords();
   const aisle = useAisleOf(ingredient);
-  /** Comes back when nothing is written. */
   const [opened, setOpened] = useState(ingredient);
   const written = (ingredient.label ?? ingredient.name).trim();
   const [name, setName] = useState(written);
@@ -78,7 +74,6 @@ export function IngredientSheet({ ingredient, onChange, onRemove, onClose }: Pro
         />
         <CloseButton onPress={onClose} />
       </View>
-      {/* Other units for another product. */}
       <Amounts key={ingredient.product_id ?? 'new'} ingredient={ingredient} onChange={onChange} />
       <OptionRows
         options={[
@@ -99,7 +94,6 @@ function Amounts({ ingredient, onChange }: Pick<Props, 'ingredient' | 'onChange'
   const { quantity, unit } = ingredient;
   const [first] = useState({ quantity, unit });
   const [areAllShown, setAreAllShown] = useState(false);
-  // The chosen one is always in sight.
   const shown = areAllShown ? units : units.filter((one, index) => index < LIKELY || one === unit);
 
   const choose = (next: string) => {
@@ -136,14 +130,11 @@ function ProductSearch({ onBack, onPick }: { onBack: () => void; onPick: (option
   const c = useColors();
   const { height } = useWindowDimensions();
   const focus = useFocus();
-  // To the ingredient, and not out of the whole sheet.
   useBackButton(true, onBack);
   const [query, setQuery] = useState('');
-  // The field never waits for the rows.
   const word = useDeferredValue(query);
   const { options, foundBy, typed, isNew } = useProductSearch(word);
   return (
-    // As high as with many results, so that the sheet does not jump under the keyboard.
     <View style={[s.sheet, { minHeight: height * 0.75 }]}>
       <View style={s.head}>
         <TopButton label={t('common:back')} Icon={ChevronLeft} onPress={onBack} />

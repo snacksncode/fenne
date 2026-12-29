@@ -11,7 +11,6 @@ export const queryClient = new QueryClient({
       gcTime: WEEK_IN_MS,
       retry: (count, error) => !isFinalError(error) && count < 3,
     },
-    // Without a connection a change fails at once and says so. Only those in lib/changes.ts wait for it.
     mutations: { networkMode: 'always' },
   },
 });
