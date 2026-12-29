@@ -1,14 +1,16 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect } from 'react';
+import { useEffect, useEffectEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useSession } from '@/contexts/session';
-import { keys, refresh } from '@/data/keys';
+import { useSession } from '@/hooks/use-session';
+import { keys, refresh, refreshFirst } from '@/data/keys';
+import { useIsOnline } from '@/hooks/use-is-online';
 import { api } from '@/lib/api';
 import { assertNothingWaiting } from '@/lib/changes';
 import { createOnce } from '@/lib/create-once';
+import { startGuide, stopGuide } from '@/lib/guide';
 import { ApiError } from '@/lib/errors';
 import { removePushToken } from '@/lib/notifications';
-import { changeHousehold, forgetAccount, signOut } from '@/lib/session';
+import { changeHousehold, forgetAccount, setSessionToken, signOut } from '@/lib/session';
 
 export type Language = 'pl' | 'en';
 
@@ -28,8 +30,13 @@ export type HouseholdDTO = {
   join_code: string;
   /** Missing in some households from V1. The server then counts days as in Warsaw. */
   timezone: string | null;
-  /** Aisle ids in the order of the shop; empty until somebody sets it. */
+  /** Aisle ids in the order chosen by the household; empty when the order is automatic. */
   aisle_order: string[];
+  /** All aisles in the order learned from ticking off in the shop. Today's shopping changes it tomorrow. */
+  learned_aisle_order: string[];
+  /** The only one who can remove others. Whoever has lived here the longest. */
+  host_id: number;
+  /** The longest here first. */
   members: { id: number; name: string; email: string | null }[];
 };
 
@@ -54,21 +61,35 @@ export const familyQuery = queryOptions({
 });
 
 export const useMe = () => useQuery({ ...meQuery, enabled: !!useSession().token });
+/** The address as the server has it now, for when an answer about it was lost. */
+export function useSavedEmail() {
+  const client = useQueryClient();
+  return async () => (await client.fetchQuery({ ...meQuery, staleTime: 0, networkMode: 'always', retry: false })).email;
+}
 export const useFamily = () => useQuery({ ...familyQuery, enabled: !!useSession().token });
 
 export const deviceTimezone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
-const useSignIn = <Variables>(send: (variables: Variables) => Promise<SessionDTO>) => {
-  const { setSessionToken } = useSession();
-  return useMutation({ mutationFn: send, onSuccess: ({ session_token }) => setSessionToken(session_token) });
+const useSignIn = <Variables>(send: (variables: Variables) => Promise<SessionDTO>, isNew = (_: Variables) => false) => {
+  return useMutation({
+    mutationFn: send,
+    onSuccess: ({ session_token }, variables) => {
+      // Before the first screen is drawn.
+      if (isNew(variables)) startGuide();
+      else stopGuide();
+      return setSessionToken(session_token);
+    },
+  });
 };
 
 /** A new person, in a new household or in the one with the given code. */
 export const useStart = () => {
   const { language } = useTranslation().i18n;
-  return useSignIn((person: { name: string; join_code?: string }) =>
-    // Without it, another try after a lost answer would leave an empty household behind.
-    createOnce<SessionDTO>('/guest', { ...person, language, timezone: deviceTimezone() })
+  return useSignIn(
+    (person: { name: string; join_code?: string }) =>
+      // Without it, another try after a lost answer would leave an empty household behind.
+      createOnce<SessionDTO>('/guest', { ...person, language, timezone: deviceTimezone() }),
+    ({ join_code }) => !join_code
   );
 };
 
@@ -96,13 +117,15 @@ export const useAddEmail = () => {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (answer: EmailCode) => api.post('/email_codes/verify', answer),
-    onSuccess: () => refresh(client, 'family'),
+    onSuccess: () => refreshFirst(client, 'family'),
   });
 };
 
 export const useUpdateMe = () => {
   const client = useQueryClient();
   return useMutation({
+    // One after another, so that of two quick changes the last one stays.
+    scope: { id: 'me' },
     mutationFn: (details: Partial<Pick<MeDTO, 'name' | 'language' | 'reminder_time'>>) =>
       api.patch<MeDTO>('/me', details),
     onSuccess: (me, { language }) => {
@@ -151,6 +174,8 @@ export const useDeleteAccount = () => useMutation({ mutationFn: () => api.delete
 export const useUpdateFamily = () => {
   const client = useQueryClient();
   return useMutation({
+    // One after another, so that of two quick changes the last one stays.
+    scope: { id: 'family' },
     mutationFn: (settings: { timezone?: string; aisle_order?: string[] }) =>
       api.patch<HouseholdDTO>('/family', settings),
     onSuccess: (household) => {
@@ -169,6 +194,14 @@ export const useNewJoinCode = () => {
   });
 };
 
+export const useRemoveMember = () => {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => api.delete<HouseholdDTO>(`/family/members/${id}`),
+    onSuccess: (household) => client.setQueryData(keys.family, household),
+  });
+};
+
 const useMove = <Variables>(send: (variables: Variables) => Promise<HouseholdDTO>) => {
   const client = useQueryClient();
   return useMutation({
@@ -176,7 +209,10 @@ const useMove = <Variables>(send: (variables: Variables) => Promise<HouseholdDTO
       assertNothingWaiting(client);
       return send(variables);
     },
-    onSuccess: (household) => changeHousehold(client, household),
+    onSuccess: (household) => {
+      stopGuide();
+      return changeHousehold(client, household);
+    },
   });
 };
 
@@ -188,9 +224,15 @@ export const useLeaveFamily = () => useMove<void>(() => api.post<HouseholdDTO>('
 /** The first phone gives its time zone to a household that has none. */
 export const useEnsureTimezone = () => {
   const { data: household } = useFamily();
-  const { mutate, isIdle } = useUpdateFamily();
+  const { mutate, isPending } = useUpdateFamily();
   const isMissing = !!household && !household.timezone;
+  const isOnline = useIsOnline();
+  // After a lost connection it is tried again.
+  const isWanted = isMissing && isOnline;
+  const ensure = useEffectEvent(() => {
+    if (!isPending) mutate({ timezone: deviceTimezone() });
+  });
   useEffect(() => {
-    if (isMissing && isIdle) mutate({ timezone: deviceTimezone() });
-  }, [isMissing, isIdle, mutate]);
+    if (isWanted) ensure();
+  }, [isWanted]);
 };

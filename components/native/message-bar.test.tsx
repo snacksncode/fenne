@@ -11,12 +11,10 @@ let mockMessage: { text: string; isOffline?: boolean; undo?: () => void } = mock
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string | string[], values?: { thing: string }) => [key, values?.thing ?? []].flat(2).slice(0, values ? 2 : 1).join(' ') }),
 }));
-jest.mock('react-native-reanimated', () => ({
-  __esModule: true,
-  default: { View: 'View' },
-  FadeInDown: { duration: () => undefined },
-  FadeOutDown: { duration: () => undefined },
-}));
+jest.mock('react-native-gesture-handler', () => ({ GestureDetector: 'GestureDetector', GestureHandlerRootView: 'GestureHandlerRootView', usePanGesture: () => ({}) }));
+jest.mock('@lodev09/react-native-true-sheet', () => ({ TrueSheetOverlay: 'TrueSheetOverlay' }));
+jest.mock('react-native-worklets', () => ({ scheduleOnRN: () => {} }));
+jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0 }) }));
 jest.mock('@/components/native/text', () => ({ Text: 'Text' }));
 jest.mock('@/hooks/use-reconnect', () => ({ useReconnect: (callback: () => void) => { mockReconnect = callback; } }));
 jest.mock('@/lib/changes', () => ({ useFailedChange: () => mockRefused }));
@@ -65,4 +63,17 @@ it('cuts a long name of what was deleted, but not the reason of a failure', () =
   mockMessage = { text: 'deleted', undo: jest.fn() };
   draw(<MessageBar />);
   expect(lines()).toBe(2);
+});
+
+it('can always be closed, and stays closed for a refused change', () => {
+  const press = (label: string) =>
+    act(() => app.root.findAll((node) => typeof node.props.onPress === 'function' && node.props.accessibilityRole === 'button' && node.findAll((inner) => inner.props.children === label).length > 0)[0]!.props.onPress());
+  mockHide.mockClear();
+  draw(<MessageBar />);
+  press('ok');
+  expect(mockHide).toHaveBeenCalledTimes(1);
+  act(() => app.unmount());
+  refuse('masło');
+  press('ok');
+  expect(mockRefused.dismiss).toHaveBeenCalledTimes(1);
 });

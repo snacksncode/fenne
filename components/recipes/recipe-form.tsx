@@ -1,358 +1,216 @@
 import { usePrefetchQuery } from '@tanstack/react-query';
-import { useNavigation, useRouter } from 'expo-router';
-import { useSetAtom } from 'jotai';
-import { nanoid } from 'nanoid/non-secure';
-import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { ArrowDown, Check, Star, Trash2 } from 'lucide-react-native';
+import { useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Keyboard, StyleSheet, TextInput, View, type TextInputInstance } from 'react-native';
+import { Keyboard, View, type ViewInstance } from 'react-native';
 import type { EnrichedTextInputInstance } from 'react-native-enriched-html';
-import { capitalize, isEmptyish } from 'remeda';
-import { Field } from '@/components/native/field';
-import { Pills } from '@/components/native/pills';
-import { Row } from '@/components/native/row';
-import { Placed, Section, SectionHeader } from '@/components/native/section';
-import { SwitchRow } from '@/components/native/switch-row';
-import { SystemIcon } from '@/components/native/system-icon';
-import { addingAtom } from '@/components/recipes/adding';
-import { FormPage } from '@/components/native/form-page';
-import { IngredientsEditor, type EditedIngredient } from '@/components/recipes/ingredients-editor';
-import { NotesEditor, NotesToolbar, type NotesFormat } from '@/components/recipes/notes-editor';
-import { PhotoField } from '@/components/recipes/photo-field';
-import { useChoosePhoto, useSavePhoto } from '@/components/recipes/use-photo';
-import { Problem } from '@/components/recipes/problem';
-import { useRemoveRecipe } from '@/components/recipes/use-remove-recipe';
-import { useSaveRecipe } from '@/components/recipes/use-save-recipe';
-import { MARGIN, type } from '@/constants/design';
-import { CATEGORIES } from '@/data/meals';
+import { MovingView, Still } from '@/components/native/moving-view';
+import { BLANK, draftOf, type EditedIngredient, isIngredient, isUndecided } from '@/components/recipes/edited-recipe';
+import { NameField, TimesField } from '@/components/recipes/form-fields';
+import { ActionRow, Heading } from '@/components/recipes/form-parts';
+import { IngredientSheet } from '@/components/recipes/ingredient-sheet';
+import { IngredientsEditor } from '@/components/recipes/ingredients-editor';
+import { NotesEditor, type NotesFormat, NotesToolbar } from '@/components/recipes/notes-editor';
+import { RecipeShell, useRecipeShell } from '@/components/recipes/recipe-shell';
+import { ReminderField } from '@/components/recipes/reminder-field';
+import { TextSection } from '@/components/recipes/text-section';
+import { useArrangeText } from '@/components/recipes/use-arrange-text';
+import { useEditedRecipe } from '@/components/recipes/use-edited-recipe';
+import { usePickPhoto } from '@/components/recipes/use-photo';
+import { useSavingRecipe } from '@/components/recipes/use-saving-recipe';
+import { useTextWriting } from '@/components/recipes/use-text-writing';
+import { WritingToolbar } from '@/components/recipes/writing-toolbar';
+import { type PhotoSource, PhotoSourceSheet } from '@/components/ui/photo-source-sheet';
+import { Portal } from '@/components/ui/portal';
+import { BottomSheet } from '@/components/ui/sheet';
+import { TITLED_SPACE } from '@/constants/design';
+import { appear, vanish } from '@/constants/motion';
 import { catalogQuery, productsQuery } from '@/data/products';
-import type { Effort, RecipeDTO } from '@/data/recipes';
+import type { RecipeDTO } from '@/data/recipes';
 import { useDelayed } from '@/hooks/use-delayed';
-import { useColors } from '@/hooks/use-styles';
-import { errorMessage } from '@/i18n/error-messages';
-import { ApiError } from '@/lib/errors';
-import { haptics } from '@/lib/haptics';
-import { hideMessage, showMessage } from '@/lib/message';
-import { changedFields, draftOnTopOf, recipeInput, useRecipeDraft, type RecipeDraft } from '@/lib/recipe-draft';
-import { useSheets } from '@/lib/sheet-context';
-import { isHtmlEmpty } from '@/utils/is-html-empty';
+import { showMessage } from '@/lib/message';
+import { go } from '@/lib/navigation';
+import type { RecipeDraft } from '@/lib/recipe-draft';
+import { hasLongText } from '@/lib/recipe-writing';
+import type { EditedPart } from '@/lib/recipe-writing';
 
-type Draft = Omit<RecipeDraft, 'ingredients'> & { ingredients: EditedIngredient[] };
-
-const EFFORTS: Effort[] = ['quick', 'normal', 'long'];
-
-const withKeys = (draft: RecipeDraft): Draft => ({
-  ...draft,
-  ingredients: draft.ingredients.map((ingredient) => ({ key: nanoid(), ...ingredient })),
-});
-
-const draftOf = ({ id: _, photo_id: __, ingredients, ...recipe }: RecipeDTO): RecipeDraft => ({
-  ...recipe,
-  ingredients: ingredients.map(({ product, label, quantity, unit }) => ({
-    product_id: product.id, name: product.name, label, quantity, unit,
-  })),
-});
+const NOTHING: EditedPart[] = [];
 
 type Props = {
   /** The one to change. Without it, a new one. */
   recipe?: RecipeDTO;
   /** What a new recipe starts with. */
   name?: string;
+  /** A new recipe that is already written. */
+  start?: RecipeDraft;
+  /** What an import has read. Closing the form asks about it as about anything written by hand. */
+  imported?: RecipeDraft;
 };
 
-/** A new or a saved recipe. What was not saved waits on the phone, so leaving the screen loses nothing. */
-export function RecipeForm({ recipe, name = '' }: Props) {
-  const { t } = useTranslation('recipes');
-  // For the units of an ingredient, so that they are there before it is touched.
+/** A screen of its own for writing: a new recipe, or one that has just been cooked and had nothing in it. */
+export const RecipeForm = (props: Props) => (
+  <RecipeShell isCover isEditing recipe={props.recipe ?? { id: 0, photo_id: null }} onClose={go.back}>
+    <RecipeEditor {...props} />
+  </RecipeShell>
+);
+
+/** Everything about a recipe that can be written, inside a `RecipeShell`. Closing it asks what to do with the changes. With `onEnd` it took the place of the recipe on the same page, and gives it back there. */
+export function RecipeEditor({ recipe, name: firstName = '', start, imported, onEnd }: Props & { onEnd?: () => void }) {
+  // For reading what is written as an ingredient and for its units.
   usePrefetchQuery(productsQuery);
   usePrefetchQuery(catalogQuery);
-  const [original] = useState(() => withKeys(recipe ? draftOf(recipe) : { name, ingredients: [] }));
-  const { saved, save, discard } = useRecipeDraft(recipe?.id);
-  // Reading the draft takes a moment, too short for anything to show up.
-  if (saved === undefined) return <FormPage title={t(recipe ? 'edit' : 'new')}>{null}</FormPage>;
-  const opened = saved ? withKeys(recipe ? draftOnTopOf<RecipeDraft>(original, saved) : saved) : original;
+  const [original] = useState<RecipeDraft>(() => (recipe ? draftOf(recipe) : (start ?? { ...BLANK, name: firstName })));
+  const edited = useEditedRecipe(original, { ...original, ...imported });
+  const { t } = useTranslation('recipes');
+  const { scroll, show, hasPhoto, photoQuestion, setEditing } = useRecipeShell();
+  const { form, isChanged, change, changeIngredient } = edited;
+  const { name, photo, ingredients: rows, written } = form;
+  const ingredients = rows.filter(isIngredient);
+  const { saving, save, close, removeRecipe } = useSavingRecipe({ recipe, original, edited, onEnd, onDiscard: () => onEnd && setEditing(undefined) });
+  const isSendingLong = useDelayed(saving === 'photo');
+
+  const paragraphs = written ?? NOTHING;
+  const writing = useTextWriting(paragraphs, edited.changeWritten);
+  const { isArranging, arrange } = useArrangeText({ name, ingredients: rows, written: paragraphs }, change);
+  const notes = useRef<EnrichedTextInputInstance>(null);
+  const [isWritingNotes, setIsWritingNotes] = useState(false);
+  const [format, setFormat] = useState<NotesFormat | null>(null);
+
+  /** Where the recipe still gives a few to choose from. */
+  const left = ingredients.filter(isUndecided).length;
+  const choice = useRef<ViewInstance>(null);
+  const showChoice = () => {
+    Keyboard.dismiss();
+    show(choice.current);
+  };
+
+  const text = left ? t('left_to_choose', { left }) : t(isSendingLong ? 'photo_sending' : 'save');
+  // On the page of the recipe it also ends the changes when there were none.
+  const isOff = isArranging || (!left && (!name.trim() || (!!recipe && !isChanged && !onEnd)));
+  const isBusy = !!saving;
+  const isLocked = isBusy || isArranging;
+  const hasToolbar = !isBusy && (isWritingNotes || !!writing.part);
+  const press = useEffectEvent(() => {
+    if (left) showChoice();
+    else if (onEnd && !isChanged) onEnd();
+    else void save();
+  });
+  const pressClose = useEffectEvent(() => close());
+  // Before anything is drawn, so that the button never shows something else first.
+  const savedPhoto = recipe?.photo_id ?? null;
+  const hasSuggestions = edited.suggestions.length > 0;
+  useLayoutEffect(
+    () => setEditing({ photo, savedPhoto, text, Icon: left ? ArrowDown : Check, isQuiet: !!left, isOff, isBusy, isLocked, hasToolbar, hasSuggestions, onPress: () => press(), onClose: () => pressClose() }),
+    [setEditing, photo, savedPhoto, text, left, isOff, isBusy, isLocked, hasToolbar, hasSuggestions]
+  );
+
+  const pickPhoto = usePickPhoto();
+  /** The open one, by its key. */
+  const [opening, setOpening] = useState<string>();
+  const choosePhoto = async (from: PhotoSource) => {
+    const uri = await pickPhoto(from);
+    if (uri) change({ photo: uri });
+  };
+  const deletePhoto = () => {
+    // Deleting the photo of a recipe that has none changes nothing.
+    change({ photo: recipe?.photo_id != null ? null : undefined });
+    photoQuestion.close();
+    showMessage({ text: t('photo_deleted'), undo: () => change({ photo }) });
+  };
+
   return (
-    <Form
-      recipe={recipe}
-      original={original}
-      opened={recipe && !hasChanges(original, opened) ? original : opened}
-      onChange={(draft) => (draft === original ? discard() : save({ ...draft, ...(recipe && { base: original }) }))}
-      onSaved={discard}
-    />
+    <>
+      <NameField name={name} isFresh={!!onEnd} onChange={(next) => change({ name: next })} />
+      <TimesField times={form.meal_types ?? []} onChange={(meal_types) => change({ meal_types })} />
+
+      <MovingView entering={onEnd && appear} exiting={vanish}>
+        <Still>
+          <Heading isOverLines kind="ingredients">{t('ingredients')}</Heading>
+          <IngredientsEditor
+            scroll={scroll}
+            rows={rows}
+            onChange={(next) => change({ ingredients: next })}
+            onRename={(key, heading) => changeIngredient(key, { heading })}
+            onOpen={({ key }) => {
+              Keyboard.dismiss();
+              setOpening(key);
+            }}
+            choice={choice}
+            onDecide={(key, option) => changeIngredient(key, { ...option, alternatives: undefined })}
+            adding={edited.adding}
+            suggestions={edited.suggestions}
+            onWrite={(adding) => change({ adding })}
+            onAdd={edited.addWritten}
+            onChoose={edited.addSuggested}
+          />
+
+          {written ? (
+            <TextSection scroll={scroll} parts={written} writing={writing} recipeId={recipe?.id} pictures={form.pictures} canArrange={!imported && (!ingredients.length || hasLongText(written))} isArranging={isArranging} onArrange={() => void arrange()} />
+          ) : (
+            <>
+              <Heading kind="steps">{t('preparation')}</Heading>
+              <NotesEditor
+                ref={notes}
+                initialHtml={imported?.notes ?? original.notes ?? ''}
+                // It also reports the text it was given, written its own way.
+                onChange={(html) => isWritingNotes && change({ notes: html })}
+                onWriting={setIsWritingNotes}
+                onFormat={setFormat}
+              />
+            </>
+          )}
+
+          <View style={{ marginTop: TITLED_SPACE }}>
+            <ReminderField text={form.reminder_text ?? ''} onChange={(next) => change({ reminder_text: next })} />
+            <ActionRow name={t('suggest')} Icon={Star} isOn={form.suggest ?? true} onPress={() => change({ suggest: !(form.suggest ?? true) })} />
+            {recipe && <ActionRow name={t('delete')} Icon={Trash2} isDestructive onPress={() => removeRecipe(recipe)} />}
+          </View>
+        </Still>
+      </MovingView>
+
+      <Portal>
+        {isWritingNotes && !saving && <NotesToolbar editor={notes} format={format} />}
+        {!saving && <WritingToolbar writing={writing} ingredients={ingredients} />}
+      </Portal>
+      <EditedSheet
+        ingredient={ingredients.find(({ key }) => key === opening)}
+        onChange={changeIngredient}
+        onRemove={(key) => change({ ingredients: rows.filter((one) => one.key !== key) })}
+        onClose={() => setOpening(undefined)}
+      />
+      <PhotoSourceSheet isOpen={photoQuestion.isOpen} onClose={photoQuestion.close} onChoose={(from) => void choosePhoto(from)} onDelete={hasPhoto ? deletePhoto : undefined} />
+    </>
   );
 }
 
-const hasChanges = (original: RecipeDraft, draft: RecipeDraft) =>
-  draft.photo !== undefined || !isEmptyish(changedFields(recipeInput(original), recipeInput(draft)));
-
-type FormProps = {
-  recipe?: RecipeDTO;
-  original: Draft;
-  opened: Draft;
-  /** Ends when the draft is on the phone. */
-  onChange: (draft: Draft) => Promise<unknown>;
-  onSaved: () => void;
+type EditedSheetProps = {
+  /** Without one the sheet is closed. */
+  ingredient?: EditedIngredient;
+  onChange: (key: string, next: Partial<EditedIngredient>) => void;
+  onRemove: (key: string) => void;
+  onClose: () => void;
 };
 
-function Form({ recipe, original, opened, onChange, onSaved }: FormProps) {
-  const { t } = useTranslation(['recipes', 'meals']);
-  const colors = useColors();
-  const router = useRouter();
-  const navigation = useNavigation();
-  const { present } = useSheets();
-  const startAdding = useSetAtom(addingAtom);
-  const choosePhoto = useChoosePhoto();
-  const savePhoto = useSavePhoto();
-  const remove = useRemoveRecipe();
-  const { add, change: saveChanges } = useSaveRecipe();
-
-  const [draft, setDraft] = useState(opened);
-  const [isRestored, setIsRestored] = useState(opened !== original);
-  const [isWriting, setIsWriting] = useState(false);
-  const [format, setFormat] = useState<NotesFormat | null>(null);
-  const [saving, setSaving] = useState<'recipe' | 'photo' | null>(null);
-  const isSendingLong = useDelayed(saving === 'photo');
-  const [isNameMissing, setIsNameMissing] = useState(false);
-  const isSaving = useRef(false);
-  const isSaved = useRef(false);
-  const name = useRef<TextInputInstance>(null);
-  const notes = useRef<EnrichedTextInputInstance>(null);
-
-  // A change that comes after saving, such as the last one from the editor of the notes, must not bring the draft back.
-  const keep = useEffectEvent(() => void (!isSaved.current && onChange(draft)));
-  useEffect(() => keep(), [draft]);
-
-  const change = (changes: Partial<Draft>) => setDraft((current) => ({ ...current, ...changes }));
-  const changeIngredients = (next: (ingredients: EditedIngredient[]) => EditedIngredient[]) =>
-    setDraft((current) => ({ ...current, ingredients: next(current.ingredients) }));
-  const replace = (key: string, changed: Partial<EditedIngredient>) =>
-    changeIngredients((all) => all.map((other) => (other.key === key ? { ...other, ...changed } : other)));
-
-  const removeIngredient = ({ key }: EditedIngredient) => changeIngredients((all) => all.filter((other) => other.key !== key));
-  const openAdding = () => {
-    // Otherwise the keyboard comes back with this screen.
-    Keyboard.dismiss();
-    router.push('/add-ingredients');
+function EditedSheet({ ingredient, onChange, onRemove, onClose }: EditedSheetProps) {
+  const close = () => {
+    // Somebody has looked at it.
+    if (ingredient?.uncertain) onChange(ingredient.key, { uncertain: false });
+    onClose();
   };
-  const addIngredients = () => {
-    const before = draft.ingredients;
-    startAdding({ onChange: (added) => change({ ingredients: [...before, ...withKeys({ name: '', ingredients: added }).ingredients] }) });
-    openAdding();
-  };
-  const editIngredient = async (ingredient: EditedIngredient) => {
-    const result = await present('recipe-ingredient', { data: { ingredient } });
-    if (result === 'remove') return removeIngredient(ingredient);
-    if (result === 'other-product') {
-      startAdding({ isOne: true, onChange: ([{ product_id, name, label }]) => replace(ingredient.key, { product_id, name, label }) });
-      return openAdding();
-    }
-    if (result) replace(ingredient.key, result);
-  };
-
-  const previousScreen = () => navigation.getState()?.routes.at(-2)?.name;
-  const hasPhoto = draft.photo === undefined ? !!recipe?.photo_id : !!draft.photo;
-  const isOnlyNamed = !draft.ingredients.length && isHtmlEmpty(draft.notes ?? '');
-  const changePhoto = async () => {
-    const photo = await choosePhoto(hasPhoto);
-    // Deleting the photo of a recipe that has none changes nothing.
-    if (photo !== undefined) change({ photo: photo ?? (recipe?.photo_id ? null : undefined) });
-  };
-  const mealTypes = draft.meal_types ?? [];
-  const isNothingToSave = recipe ? !hasChanges(original, draft) : !draft.name.trim() && isOnlyNamed && !hasPhoto;
-
-  const save = async () => {
-    if (isSaving.current) return;
-    if (!draft.name.trim()) {
-      haptics.refuse();
-      setIsNameMissing(true);
-      name.current?.focus();
-      return;
-    }
-    isSaving.current = true;
-    // The message about a failure would be under it.
-    Keyboard.dismiss();
-    hideMessage();
-    setSaving('recipe');
-    try {
-      const id = recipe
-        ? await saveChanges(recipe.id, original, draft)
-        : await add(draft, async (request) => {
-            change({ request });
-            await onChange({ ...draft, request });
-          });
-      isSaved.current = true;
-      onSaved();
-      finish(id, await sendPhoto(id));
-    } catch (error) {
-      haptics.refuse();
-      showMessage({
-        text: `${t('save_failed')} ${errorMessage(error as Error, t)}`,
-        isOffline: !(error instanceof ApiError),
-        stays: true,
-      });
-    }
-    setSaving(null);
-    isSaving.current = false;
-  };
-  /** The recipe is already saved, so nothing here can stop it. Says whether there is something to say about the photo. */
-  const sendPhoto = async (id: number) => {
-    const { photo } = draft;
-    if (photo === undefined) return false;
-    setSaving('photo');
-    // Where `finish` goes, because there the message has to be seen.
-    const previous = previousScreen();
-    const path = !previous || previous === '(tabs)' || previous === 'recipe/[id]' ? `/recipe/${id}` : `/${previous}`;
-    try {
-      await savePhoto({ id, photo_id: recipe?.photo_id ?? null }, photo, path);
-      return photo === null;
-    } catch {
-      showMessage({ text: t('photo_failed'), path, stays: true });
-      return true;
-    }
-  };
-  /** Back to where the recipe was opened from, to the Menu that asked for a new one, or to the recipe itself. */
-  const finish = (id: number, hasMessage: boolean) => {
-    // Closed in the meantime, so the person is already somewhere else.
-    if (!navigation.isFocused()) return;
-    // The message belongs to the recipe, where the photo can be added again.
-    if (previousScreen() !== '(tabs)' || (recipe && !hasMessage)) router.back();
-    else router.dismissTo({ pathname: '/recipe/[id]', params: { id } });
-  };
-  const saveButton = {
-    label: t('save'),
-    isDisabled: isNothingToSave,
-    isSaving: !!saving,
-    onPress: () => void save(),
-  };
-
   return (
-    <FormPage
-      title={t(recipe ? 'edit' : 'new')}
-      save={saveButton}
-      toolbar={isWriting && !saving && <NotesToolbar editor={notes} format={format} />}
-    >
-      {/* What is written while it is being sent would be lost. */}
-      <View pointerEvents={saving ? 'none' : 'auto'}>
-        {isRestored && (
-          <Section>
-            <Row
-              name={t(recipe ? 'discard' : 'start_over')}
-              onPress={() => {
-                setDraft(original);
-                setIsRestored(false);
-                setIsNameMissing(false);
-                setIsWriting(false);
-                notes.current?.blur();
-                notes.current?.setValue(original.notes ?? '');
-              }}
-            />
-          </Section>
-        )}
-        <View style={styles.top}>
-          <TextInput
-            ref={name}
-            accessibilityLabel={t('name')}
-            placeholder={t('name')}
-            placeholderTextColor={colors.labelFaint}
-            value={draft.name}
-            onChangeText={(text) => change({ name: text })}
-            autoFocus={!draft.name}
-            multiline
-            submitBehavior="blurAndSubmit"
-            returnKeyType="done"
-            selectionColor={colors.primary}
-            maxFontSizeMultiplier={1.5}
-            style={[type.title, styles.name, { color: colors.label }]}
-          />
-          {isNameMissing && !draft.name.trim() && <Problem>{t('name_missing')}</Problem>}
-          {hasPhoto ? (
-            <PhotoField recipe={recipe} local={draft.photo} isSending={isSendingLong} onPress={() => void changePhoto()} />
-          ) : (
-            <View style={styles.beginnings}>
-              <Pills
-                pills={[
-                  { label: t('photo_add'), onPress: () => void changePhoto() },
-                  ...(!recipe && isOnlyNamed ? [{ label: t('import_start'), onPress: () => router.push('/import') }] : []),
-                ]}
-              />
-            </View>
-          )}
-        </View>
-
-        <SectionHeader title={t('ingredients')} />
-        <IngredientsEditor
-          ingredients={draft.ingredients}
-          onEdit={(ingredient) => void editIngredient(ingredient)}
-          onRemove={removeIngredient}
-          onReorder={(ingredients) => change({ ingredients })}
+    <BottomSheet isOpen={!!ingredient} onClose={close}>
+      {ingredient && (
+        <IngredientSheet
+          key={ingredient.key}
+          ingredient={ingredient}
+          onChange={(next) => onChange(ingredient.key, next)}
+          onRemove={() => {
+            onRemove(ingredient.key);
+            onClose();
+          }}
+          onClose={close}
         />
-        <Placed isFirst={!draft.ingredients.length} isLast>
-          <Row
-            name={t('ingredient_add')}
-            trailing={<SystemIcon of="add" color="labelMuted" />}
-            onPress={addIngredients}
-          />
-        </Placed>
-
-        <SectionHeader title={t('preparation')} />
-        <NotesEditor
-          ref={notes}
-          initialHtml={opened.notes ?? ''}
-          // It also reports the text it was given, written its own way.
-          onChange={(html) => isWriting && change({ notes: html })}
-          onWriting={setIsWriting}
-          onFormat={setFormat}
-        />
-
-        <SectionHeader title={t('time')} />
-        <Pills
-          pills={EFFORTS.map((effort) => ({
-            label: capitalize(t(`effort.${effort}`)),
-            isChosen: effort === (draft.effort ?? 'normal'),
-            onPress: () => change({ effort }),
-          }))}
-        />
-        <SectionHeader title={t('meals')} />
-        <Pills
-          pills={CATEGORIES.map((category) => ({
-            label: capitalize(t(`meals:categories.${category}`)),
-            isChosen: mealTypes.includes(category),
-            onPress: () =>
-              change({ meal_types: CATEGORIES.filter((other) => (other === category) !== mealTypes.includes(other)) }),
-          }))}
-        />
-        <Section>
-          <SwitchRow name={t('suggest')} value={draft.suggest ?? true} onChange={(suggest) => change({ suggest })} />
-        </Section>
-        <Section title={t('reminder')}>
-          <Field
-            accessibilityLabel={t('reminder')}
-            placeholder={t('reminder_example')}
-            value={draft.reminder_text ?? ''}
-            onChangeText={(text) => change({ reminder_text: text })}
-            returnKeyType="done"
-          />
-        </Section>
-        {recipe && (
-          <Section>
-            <Row
-              name={t('delete')}
-              tone="destructive"
-              onPress={() => {
-                // Back to where the recipe was opened from.
-                router.dismiss(previousScreen() === 'recipe/[id]' ? 2 : 1);
-                void remove(recipe);
-              }}
-            />
-          </Section>
-        )}
-      </View>
-    </FormPage>
+      )}
+    </BottomSheet>
   );
 }
-
-const styles = StyleSheet.create({
-  top: { gap: 16, paddingTop: 20, paddingHorizontal: MARGIN },
-  // Without the space above it large letters lose their tops.
-  name: { padding: 0, paddingTop: 8, marginTop: -8 },
-  beginnings: { marginHorizontal: -MARGIN },
-});

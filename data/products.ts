@@ -1,10 +1,12 @@
-import { queryOptions, useIsMutating, useMutation, useMutationState, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useMemo } from 'react';
+import { type QueryClient, queryOptions, useIsMutating, useMutation, useMutationState, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { keys, refresh } from '@/data/keys';
+import { keepAnswer, keys, refresh, refreshFirst } from '@/data/keys';
 import { api, request } from '@/lib/api';
 import { ApiError } from '@/lib/errors';
+import { sortByName } from '@/utils/in-language';
 import { createProductSearch } from '@/utils/product-search';
+import { rememberLast } from '@/utils/remember-last';
 
 export type BaseUnit = 'g' | 'ml' | 'szt.';
 
@@ -72,7 +74,7 @@ export type CatalogDTO = {
 
 export const productsQuery = queryOptions({
   queryKey: keys.products,
-  queryFn: () => api.get<ProductDTO[]>('/products'),
+  queryFn: ({ signal }) => api.get<ProductDTO[]>('/products', signal),
   staleTime: Infinity,
 });
 
@@ -81,7 +83,7 @@ export const catalogQuery = queryOptions({
   // The file is large and rarely changes, so the phone only asks whether it has the current one.
   queryFn: async ({ client }): Promise<CatalogDTO & { etag: string | null }> => {
     const saved = client.getQueryData<CatalogDTO & { etag: string | null }>(keys.catalog);
-    const answer = await request<CatalogDTO>('GET', '/catalog', undefined, saved?.etag ? { 'If-None-Match': saved.etag } : undefined);
+    const answer = await request<CatalogDTO>('GET', '/catalog', { headers: saved?.etag ? { 'If-None-Match': saved.etag } : {} });
     return saved && answer.status === 304 ? saved : { ...answer.data, etag: answer.etag };
   },
   staleTime: Infinity,
@@ -89,6 +91,15 @@ export const catalogQuery = queryOptions({
 
 export const useProducts = () => useQuery(productsQuery);
 export const useCatalog = () => useQuery(catalogQuery);
+
+const productIndex = rememberLast((products: ProductDTO[] | undefined, catalog: CatalogDTO | undefined, language: string) =>
+  createProductSearch({ products: products ?? [], catalog, language })
+);
+/** Only of what the household has. */
+const ownIndex = rememberLast((products: ProductDTO[] | undefined, catalog: CatalogDTO | undefined, language: string) =>
+  createProductSearch({ products: products ?? [], catalog, language, isOwnOnly: true })
+);
+const inOrder = rememberLast((products: ProductDTO[], language: string) => sortByName(products, language, ({ name }) => name));
 
 /**
  * Finds products as they are being written, also without a connection. Without a query it gives what was bought recently.
@@ -98,11 +109,19 @@ export function useProductIndex() {
   const { i18n } = useTranslation();
   const { data: products } = useProducts();
   const { data: catalog } = useCatalog();
-  // Making the index takes much longer than searching in it.
-  return useMemo(
-    () => createProductSearch({ products: products ?? [], catalog, language: i18n.language }),
-    [products, catalog, i18n.language]
-  );
+  return productIndex(products, catalog, i18n.language);
+}
+
+/** Makes the index while nothing else happens, so that the first screen with a search opens at once. For the layout of all screens. */
+export function useReadyProductIndex() {
+  const { i18n } = useTranslation();
+  const { data: products } = useProducts();
+  const { data: catalog } = useCatalog();
+  useEffect(() => {
+    if (!products || !catalog) return;
+    const waiting = requestIdleCallback(() => productIndex(products, catalog, i18n.language));
+    return () => cancelIdleCallback(waiting);
+  }, [products, catalog, i18n.language]);
 }
 
 export const useProductSearch = (query: string) => useProductIndex().search(query);
@@ -110,31 +129,34 @@ export const useProductSearch = (query: string) => useProductIndex().search(quer
 /** One that is not shown, but it is why the product was found. */
 type OwnFound = { product: ProductDTO; foundBy?: string };
 
-/** The household's own products by any of their names, also from the catalogue. Without a query, all by name. */
-export function useOwnProducts(query: string): OwnFound[] {
+/** Finds the household's own products by any of their names, also from the catalogue. Without a query it gives all by name. */
+export function useOwnProducts(): (query: string) => OwnFound[] {
   const { i18n } = useTranslation();
   const { data: products } = useProducts();
   const { data: catalog } = useCatalog();
-  const index = useMemo(() => {
-    const known = new Set(products?.map(({ catalog_id }) => catalog_id));
-    const names = catalog && { ...catalog, produkty: catalog.produkty.filter(({ id }) => known.has(id)) };
-    return createProductSearch({ products: products ?? [], catalog: names, language: i18n.language });
-  }, [products, catalog, i18n.language]);
-  if (!query.trim()) {
-    return [...(products ?? [])]
-      .sort((one, other) => one.name.localeCompare(other.name, i18n.language))
-      .map((product) => ({ product }));
-  }
-  const { options, foundBy } = index.search(query);
-  return options.flatMap((option) => {
-    const product = products?.find(({ id }) => id === option.id);
-    return product ? { product, foundBy: foundBy.get(option) } : [];
-  });
+  return (query) => {
+    if (!query.trim()) return inOrder(products ?? [], i18n.language).map((product) => ({ product }));
+    const { options, foundBy } = ownIndex(products, catalog, i18n.language).search(query);
+    return options.flatMap((option) => {
+      const product = products?.find(({ id }) => id === option.id);
+      return product ? { product, foundBy: foundBy.get(option) } : [];
+    });
+  };
 }
 
 /** Missing also when the product was deleted. */
 export const useProduct = (id: number) =>
   useQuery({ ...productsQuery, select: (products) => products.find((product) => product.id === id) ?? null });
+
+const keptFor = async (id: number) => {
+  try {
+    const product = await api.get<ProductDTO>(`/products/${id}`);
+    return product.id === id ? null : product;
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) return null;
+    throw error;
+  }
+};
 
 /** For a product that is gone: the one it was merged into, or null when it was deleted. */
 export const useKeptProduct = (id: number) =>
@@ -142,15 +164,7 @@ export const useKeptProduct = (id: number) =>
     queryKey: [...keys.products, id, 'kept'],
     // Splitting or bringing back changes the answer, so an old one is never shown.
     gcTime: 0,
-    queryFn: async () => {
-      try {
-        const product = await api.get<ProductDTO>(`/products/${id}`);
-        return product.id === id ? null : product;
-      } catch (error) {
-        if (error instanceof ApiError && error.status === 404) return null;
-        throw error;
-      }
-    },
+    queryFn: () => keptFor(id),
   });
 
 /** Corrections of the household and the catalogue's conversions that they do not replace. */
@@ -184,26 +198,39 @@ export const usePendingChanges = (productId: number): ProductChanges =>
     }).filter(({ id }) => id === productId)
   );
 
-const useProductChange = <Variables, Result>(send: (variables: Variables) => Promise<Result>, mutationKey = CHANGE) => {
+const useProductChange = <Variables, Result>(send: (variables: Variables) => Promise<Result>) => {
   const client = useQueryClient();
-  return useMutation({ mutationKey, mutationFn: send, onSuccess: () => refresh(client, 'products') });
+  return useMutation({ mutationKey: CHANGE, mutationFn: send, onSuccess: () => refreshFirst(client, 'products') });
 };
+
+// Both keep the answer. Whoever sends them refreshes what else they change.
 
 /**
  * A known name gives the existing product. `similarId` is a product with almost the same name, to ask whether it is
  * the same thing.
  */
-export const useCreateProduct = () =>
-  useProductChange(async (name: string) => {
-    const { data, meta } = await request<ProductDTO, { similar_id: number | null }>('POST', '/products', { name });
-    return { product: data, similarId: meta.similar_id };
-  });
+export async function createProduct(client: QueryClient, name: string) {
+  const { data, meta } = await request<ProductDTO, { similar_id: number | null }>('POST', '/products', { body: { name } });
+  keepAnswer(client, keys.products, data);
+  return { product: data, similarId: meta.similar_id };
+}
 
-export const useUpdateProduct = () =>
-  useProductChange(({ id, ...changes }: ProductChanges & { id: number }) =>
-    api.patch<ProductDTO>(`/products/${id}`, changes),
-    UPDATE
-  );
+export async function updateProduct(client: QueryClient, { id, ...changes }: ProductChanges & { id: number }) {
+  const product = await api.patch<ProductDTO>(`/products/${id}`, changes);
+  keepAnswer(client, keys.products, product);
+  return product;
+}
+
+export const useUpdateProduct = () => {
+  const client = useQueryClient();
+  return useMutation({
+    mutationKey: UPDATE,
+    // One after another, so that of two quick changes the last one stays.
+    scope: { id: 'product' },
+    mutationFn: (changes: ProductChanges & { id: number }) => updateProduct(client, changes),
+    onSuccess: () => void refresh(client, 'products'),
+  });
+};
 
 export const useDeleteProduct = () => useProductChange((id: number) => api.delete(`/products/${id}`));
 

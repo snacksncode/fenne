@@ -12,15 +12,19 @@ export function useOnce(onPress: () => unknown) {
   return () => {
     if (isLocked.current) return;
     isLocked.current = true;
-    const pause = new Promise((resolve) => setTimeout(resolve, AGAIN_AFTER));
-    const unlock = () => {
+    run(onPress, () => {
       isLocked.current = false;
-    };
-    let result: unknown;
-    try {
-      result = onPress();
-    } finally {
-      void Promise.allSettled([pause, result]).then(unlock);
-    }
+    });
   };
+}
+
+function run(onPress: () => unknown, unlock: () => void) {
+  const pause = new Promise((resolve) => setTimeout(resolve, AGAIN_AFTER));
+  let result: unknown;
+  try {
+    result = onPress();
+  } finally {
+    // Also after an error, or the button would never work again.
+    void Promise.allSettled([pause, result]).then(unlock);
+  }
 }

@@ -1,119 +1,142 @@
-import { FlashList } from '@shopify/flash-list';
-import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { Import, PencilLine, Plus, SearchX, X } from 'lucide-react-native';
+import { cloneElement, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, View } from 'react-native';
-import { Page } from '@/components/native/page';
-import { Placed } from '@/components/native/section';
-import { SkeletonRows } from '@/components/native/skeleton';
-import { Empty, Pending } from '@/components/native/states';
-import { byLetter } from '@/components/recipes/arrange';
-import { useRecipeFilters, type RecipeFilter } from '@/components/recipes/filters';
-import { FoundRecipes } from '@/components/recipes/found-recipes';
-import { RecipeRow } from '@/components/recipes/recipe-row';
-import { GROUP_SPACE } from '@/constants/design';
-import { useRecipes, type RecipeDTO } from '@/data/recipes';
-import { useDelayed } from '@/hooks/use-delayed';
-
-const NONE: RecipeDTO[] = [];
+import { Keyboard, View } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
+import { Pending } from '@/components/native/states';
+import { FirstRecipe } from '@/components/recipes/first-recipe';
+import { useRecipeTimes } from '@/components/recipes/filters';
+import { LayoutButton } from '@/components/recipes/layout-button';
+import { type DishGroup, groupsByTime } from '@/components/recipes/recipe-groups';
+import { RecipeList, type RecipeListRef } from '@/components/recipes/recipe-list';
+import { RecipePages } from '@/components/recipes/recipe-pages';
+import { useRecipeSearch } from '@/components/recipes/search';
+import { CardsSkeleton } from '@/components/recipes/skeletons';
+import { TimeBar } from '@/components/recipes/time-strip';
+import { useMenuWidth } from '@/components/recipes/use-menu-width';
+import { useTimePages } from '@/components/recipes/use-time-pages';
+import { Dock, DockButton, GlassField, useDockDrop, useDockHeight, useTabsBottom } from '@/components/ui/bars';
+import { Empty } from '@/components/ui/empty';
+import { BigButton } from '@/components/ui/options';
+import { Page, PageHeader, ProfileButton, usePagePull, usePageTop } from '@/components/ui/page';
+import { PopMenu } from '@/components/ui/pop-menu';
+import { useTimersHeight } from '@/components/ui/timers';
+import { TAB_BAR_HEIGHT, TIMES_HEIGHT } from '@/constants/design';
+import { type MealCategory, type RecipeDTO, useRecipes } from '@/data/recipes';
+import { useColors } from '@/hooks/use-styles';
+import { useGuideState } from '@/lib/guide';
+import { go } from '@/lib/navigation';
+import { useRecipeLayout } from '@/lib/recipe-layout';
+import { useTabAgain } from '@/lib/tab-signals';
+import { sortByName } from '@/utils/in-language';
 
 /** The cookbook of the household. */
 export default function RecipesScreen() {
-  const { t, i18n } = useTranslation(['recipes', 'common']);
-  const router = useRouter();
-  const [chosen, setChosen] = useState<RecipeFilter>('all');
-  const [query, setQuery] = useState('');
-
+  const { t } = useTranslation(['recipes', 'common']);
   const recipes = useRecipes();
-  const isPending = useDelayed(!recipes.data) || !recipes.data;
-  const hasNothing = recipes.data?.length === 0;
-  const { filters, only } = useRecipeFilters(recipes.data ?? NONE, hasNothing ? 'all' : chosen);
-  const filter = filters.find(({ value }) => value === chosen) ?? filters[0];
-  const shown = only(filter.value);
-  const entries = byLetter(shown, i18n.language);
-  // Over the keyboard there is less room.
-  const pending = (isSmall: boolean) => (
-    <Pending
-      query={recipes}
-      isSmall={isSmall}
-      what={t('not_loaded')}
-      skeleton={isSmall ? <SkeletonRows hasPhoto /> : <SkeletonRows count={8} start="letter" hasPhoto />}
-    />
-  );
+  // Somebody new surely has none, so nothing that looks like them flashes before the first one.
+  const isNew = useGuideState() === 'on';
+  if (!recipes.data) {
+    return (
+      <Page tab="recipes" title={t('common:tabs.recipes')}>
+        <Pending query={recipes} what={t('not_loaded')} skeleton={isNew ? <View /> : <CardsSkeleton />} />
+      </Page>
+    );
+  }
+  return recipes.data.length === 0 ? <NoRecipes /> : <Cookbook recipes={recipes.data} />;
+}
+
+function NoRecipes() {
+  const { t } = useTranslation();
+  return <Page tab="recipes" title={t('tabs.recipes')}><FirstRecipe /></Page>;
+}
+
+function Cookbook({ recipes }: { recipes: RecipeDTO[] }) {
+  const { t, i18n } = useTranslation(['recipes', 'common']);
+  const c = useColors();
+  const menuWidth = useMenuWidth();
+  const layout = useRecipeLayout();
+  const [chosen, setChosen] = useState(0);
+  const [query, setQuery] = useState('');
+  const [isAdding, setIsAdding] = useState(false);
+  const lists = useRef<(RecipeListRef | null)[]>([]);
+  const times = useRecipeTimes({ hasAll: true });
+  const pages = useTimePages(times.length, chosen, setChosen);
+  const { scrolled } = pages;
+  const top = usePageTop() + TIMES_HEIGHT;
+  const { pot, refreshControl } = usePagePull(scrolled, TIMES_HEIGHT);
+  const dock = useDockHeight({ hasDock: true, hasTabs: true }) + useTimersHeight();
+  const drop = useDockDrop({ hasTabs: true });
+  const tabs = useTabsBottom() + TAB_BAR_HEIGHT;
+
+  const search = useRecipeSearch(recipes);
+  const word = query.trim();
+  const found = word ? search(word) : [];
+  const byName = sortByName(recipes, i18n.language, ({ name }) => name);
+  const groupsOf = (time: MealCategory | null): DishGroup[] => {
+    if (word) return [{ id: 'found', items: found.filter(({ recipe }) => !time || recipe.meal_types.includes(time)) }];
+    if (time) return [{ id: time, items: byName.filter(({ meal_types }) => meal_types.includes(time)).map((recipe) => ({ recipe, ingredients: [] })) }];
+    return groupsByTime(byName);
+  };
+  const write = (next: string) => {
+    // A search begins in all of them, so that nobody adds again what is only in another time.
+    if (!word && next.trim()) setChosen(0);
+    setQuery(next);
+  };
+
+  const isStill = useReducedMotion();
+  useTabAgain('recipes', () => lists.current[chosen]?.toTop(!isStill));
+
+  const close = () => setIsAdding(false);
+  const add = () => {
+    Keyboard.dismiss();
+    setIsAdding(!isAdding);
+  };
 
   return (
-    <Page
-      isTab
-      title={filter.value === 'all' ? t('common:tabs.recipes') : filter.label}
-      search={
-        hasNothing && !query
-          ? undefined
-          : {
-              placeholder: t('search'),
-              onChange: setQuery,
-              results:
-                !!query.trim() &&
-                (isPending ? (
-                  pending(true)
-                ) : (
-                  <FoundRecipes recipes={shown} others={filter.value === 'all' ? undefined : recipes.data} query={query} />
-                )),
-            }
-      }
-      add={{ label: t('new'), onPress: () => router.push('/new-recipe') }}
-      buttons={
-        // It keeps its place, but nobody knows yet what it will offer.
-        isPending
-          ? [{ label: t('filters'), symbol: 'more', isDisabled: true }]
-          : filters.length > 1
-          ? [
-              {
-                label: t('filters'),
-                symbol: 'more',
-                items: filters.map(({ value, label }) => ({
-                  label,
-                  isOn: value === filter.value,
-                  onPress: () => setChosen(value),
-                })),
-              },
-            ]
-          : []
-      }
-    >
-      {(scroll) =>
-        isPending ? (
-          <ScrollView {...scroll}>{pending(false)}</ScrollView>
-        ) : (
-          <FlashList
-            {...scroll}
-            // Another filter starts from the top.
-            key={filter.value}
-            data={entries}
-            maintainVisibleContentPosition={{ disabled: true }}
-            keyExtractor={({ recipe }) => String(recipe.id)}
-            renderItem={({ item: { recipe, letter }, index }) => (
-              <View style={!!letter && index > 0 && { paddingTop: GROUP_SPACE }}>
-                <Placed isFirst={!!letter || index === 0} isLast={index === entries.length - 1 || !!entries[index + 1].letter}>
-                  {/* The key keeps a reused row from showing the swipe of the previous one. */}
-                  <RecipeRow key={recipe.id} recipe={recipe} letter={letter} />
-                </Placed>
-              </View>
-            )}
-            ListEmptyComponent={
-              hasNothing ? (
-                <Empty symbol="recipe" text={t('empty')} detail={t('empty_detail')} />
-              ) : (
-                <Empty
-                  symbol="recipe"
-                  isQuiet
-                  text={t(filter.value === 'home' ? 'empty_home' : 'empty_filter')}
-                  action={{ label: t('show_all'), onPress: () => setChosen('all') }}
-                />
-              )
+    <View style={{ flex: 1, backgroundColor: c.page }}>
+      {pot}
+      <RecipePages layout={layout} times={times} chosen={chosen} pages={pages} top={top}>
+        {({ value, Icon }, page, isInView) => (
+          <RecipeList
+            {...page}
+            ref={(list) => { lists.current[times.findIndex((time) => time.value === value)] = list; }}
+            groups={groupsOf(value)}
+            choice={word}
+            time={value}
+            query={query}
+            bottom={dock}
+            covered={drop}
+            // Every page always has one: when it comes or goes, everything in the scroll is made anew and all the pictures flash.
+            refreshControl={isInView ? refreshControl : cloneElement(refreshControl, { refreshing: false })}
+            empty={
+              <Empty fieldBottom={tabs} Icon={word ? SearchX : Icon} text={word ? t('no_match', { name: word }) : t('empty')}>
+                {!!word && found.length === 0 && <BigButton isQuiet text={t('create', { name: word })} Icon={Plus} onPress={() => go.newRecipe(word)} />}
+              </Empty>
             }
           />
-        )
-      }
-    </Page>
+        )}
+      </RecipePages>
+      <PageHeader
+        title={t('common:tabs.recipes')}
+        scrolled={scrolled}
+        right={<><LayoutButton /><ProfileButton /></>}
+        below={{ height: TIMES_HEIGHT, content: <TimeBar times={times} at={pages.at} chosen={chosen} onChoose={setChosen} /> }}
+      />
+      <Dock hasTabs isDimmed={isAdding}>
+        <GlassField placeholder={t('search')} value={query} onChange={write} />
+        <DockButton isMain isRaised label={t(isAdding ? 'common:close' : 'add')} Icon={isAdding ? X : Plus} onPress={add} />
+      </Dock>
+      <PopMenu
+        hasTabs
+        isOpen={isAdding}
+        onClose={close}
+        width={menuWidth(232)}
+        options={[
+          { name: t('own'), Icon: PencilLine, onPress: () => go.newRecipe() },
+          { name: t('import'), Icon: Import, onPress: () => go.importing() },
+        ]}
+      />
+    </View>
   );
 }

@@ -5,7 +5,7 @@ import { catalogQuery } from '@/data/products';
 import pl from '@/i18n/pl';
 import { errorMessage, errorNumber } from '@/i18n/error-messages';
 import '@/i18n';
-import { api } from './api';
+import { api, PHONE_ID, request } from './api';
 import { ApiError, isFinalError, SessionChangedError } from './errors';
 import { expireSession } from './session';
 
@@ -27,14 +27,37 @@ it('sends JSON with the token and gives the data', async () => {
   respond(answer(200, '{"status":"success","data":{"id":1}}'));
   expect(await api.patch('/me', { name: 'Ola' })).toEqual({ id: 1 });
   expect(fetch).toHaveBeenCalledWith('http://127.0.0.1:4000/api/me', expect.objectContaining({
-    method: 'PATCH', body: '{"name":"Ola"}', headers: { Authorization: 'Bearer token', 'Content-Type': 'application/json' },
+    method: 'PATCH', body: '{"name":"Ola"}', headers: { 'X-Client-Id': PHONE_ID, Authorization: 'Bearer token', 'Content-Type': 'application/json' },
   }));
+});
+
+it('tells about every part of an answer as it comes, wherever it was cut', async () => {
+  const parts = ['{"progress":{"na', 'me":"Żurek"}}\n{"progress":{"text":true}}\n{"status":"succ', 'ess","data":{"id":1}}\n'];
+  const read = jest.fn(async () => ({ done: !parts.length, value: new TextEncoder().encode(parts.shift()) }));
+  respond({ ...answer(200, null), body: { getReader: () => ({ read }) } } as never);
+  const progress: object[] = [];
+  const { data } = await request('POST', '/recipe_drafts', { body: new FormData(), onProgress: (part) => progress.push(part) });
+  expect(progress).toEqual([{ name: 'Żurek' }, { text: true }]);
+  expect(data).toEqual({ id: 1 });
+
+  // Cut before the end.
+  respond({ ...answer(200, null), body: { getReader: () => ({ read }) } } as never);
+  expect(await failure(request('POST', '/recipe_drafts', { onProgress: () => {} }))).toEqual(new Error('Unreadable answer'));
+});
+
+it('ends a request that nobody waits for any more', async () => {
+  globalThis.fetch = jest.fn((_url, options) => new Promise((_, reject) => options!.signal!.addEventListener('abort', () => reject(new Error('Aborted'))))) as never;
+  const superseded = new AbortController();
+  const request = failure(api.get('/products', superseded.signal));
+  await Promise.resolve();
+  superseded.abort();
+  expect(await request).toEqual(new Error('Aborted'));
 });
 
 it('lets the phone describe an upload', async () => {
   respond(answer(200, '{"status":"success","data":null}'));
   await api.put('/recipes/1/photo', new FormData());
-  expect(jest.mocked(fetch).mock.calls[0][1]?.headers).toEqual({ Authorization: 'Bearer token' });
+  expect(jest.mocked(fetch).mock.calls[0][1]?.headers).toEqual({ 'X-Client-Id': PHONE_ID, Authorization: 'Bearer token' });
 });
 
 it('tells refusals from errors that may pass', async () => {

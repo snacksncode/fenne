@@ -1,8 +1,9 @@
-import { useMemo } from 'react';
+import { useEffect } from 'react';
 import { isDefined, sortBy, sumBy, unique } from 'remeda';
 import { useCatalog, useProducts, type CatalogDTO, type ProductDTO } from '@/data/products';
 import type { RecipeDTO } from '@/data/recipes';
-import { nameKey } from '@/utils/name-key';
+import { nameKey, wordsOf } from '@/utils/name-key';
+import { rememberLast } from '@/utils/remember-last';
 
 export type FoundRecipe = {
   recipe: RecipeDTO;
@@ -10,10 +11,7 @@ export type FoundRecipe = {
   ingredients: string[];
 };
 
-const toWords = (text: string) =>
-  nameKey(text)
-    .split(/[\s,()/-]+/)
-    .filter(Boolean);
+const toWords = (text: string) => wordsOf(nameKey(text));
 const startsAWord = (words: string[], token: string) => words.some((word) => word.startsWith(token));
 
 /** Spelled as it sounds, so that "lazania" is close to "lasagne". */
@@ -40,6 +38,8 @@ function typos(written: string, name: string) {
 const FEW_LETTERS = 2;
 const MOST_FOR_FEW = 20;
 
+type Ingredient = { name: string; words: string[] };
+
 /** Nothing when the phone does not have them yet. */
 type Known = { products?: ProductDTO[]; catalog?: CatalogDTO };
 
@@ -50,12 +50,19 @@ type Known = { products?: ProductDTO[]; catalog?: CatalogDTO };
 export function createRecipeSearch(recipes: RecipeDTO[], { products, catalog }: Known = {}) {
   const catalogued = new Map(catalog?.produkty.map((entry) => [entry.id, [entry.pl, entry.en]]));
   const otherNames = new Map(products?.map(({ id, catalog_id }) => [id, catalogued.get(catalog_id ?? '') ?? []]));
+  /** Most recipes have the same few ingredients. */
+  const read = new Map<string, Ingredient>();
+  const toIngredient = (name: string) => {
+    const ingredient = read.get(name) ?? { name, words: toWords(name) };
+    read.set(name, ingredient);
+    return ingredient;
+  };
   const entries = recipes.map((recipe) => ({
     recipe,
     words: toWords(recipe.name),
     ingredients: recipe.ingredients
       .flatMap(({ label, product }) => [...(label ? [label] : []), product.name, ...(otherNames.get(product.id) ?? [])])
-      .map((name) => ({ name, words: toWords(name) })),
+      .map(toIngredient),
   }));
 
   return (query: string): FoundRecipe[] => {
@@ -82,31 +89,16 @@ export function createRecipeSearch(recipes: RecipeDTO[], { products, catalog }: 
   };
 }
 
+/** Making the index takes much longer than searching in it, and adding a meal looks through the same recipes. */
+const lastSearch = rememberLast((recipes: RecipeDTO[], products?: ProductDTO[], catalog?: CatalogDTO) => createRecipeSearch(recipes, { products, catalog }));
+
 export function useRecipeSearch(recipes: RecipeDTO[]) {
   const { data: products } = useProducts();
   const { data: catalog } = useCatalog();
-  // Making the index takes much longer than searching in it.
-  return useMemo(() => createRecipeSearch(recipes, { products, catalog }), [recipes, products, catalog]);
-}
-
-/** Cuts a text into parts, so that the ones that match the query can stand out. */
-export function matchingParts(text: string, query: string) {
-  const letters = Array.from(text);
-  const plain = letters.map((letter) => nameKey(letter) || ' ');
-  const tokens = toWords(query);
-  const parts: { text: string; isMatch: boolean }[] = [];
-  let matchEnd = 0;
-  letters.forEach((letter, index) => {
-    const isStart = index === 0 || /[\s,()/-]/.test(plain[index - 1]);
-    if (isStart) {
-      const rest = plain.slice(index).join('');
-      const lengths = tokens.filter((token) => rest.startsWith(token)).map((token) => token.length);
-      matchEnd = Math.max(matchEnd, index + Math.max(0, ...lengths));
-    }
-    const isMatch = index < matchEnd;
-    const last = parts.at(-1);
-    if (last?.isMatch === isMatch) last.text += letter;
-    else parts.push({ text: letter, isMatch });
-  });
-  return parts;
+  // Made while nothing else happens, so that the first letter does not wait for it.
+  useEffect(() => {
+    const waiting = requestIdleCallback(() => lastSearch(recipes, products, catalog));
+    return () => cancelIdleCallback(waiting);
+  }, [recipes, products, catalog]);
+  return (query: string) => lastSearch(recipes, products, catalog)(query);
 }

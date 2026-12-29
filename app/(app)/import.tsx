@@ -1,211 +1,58 @@
-import { Stack, useRouter } from 'expo-router';
-import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { Import, Pencil, RefreshCw } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
-import { Keyboard, TextInput, View } from 'react-native';
-import { useKeyboardState } from 'react-native-keyboard-controller';
+import { Keyboard, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Button } from '@/components/native/button';
-import { SheetHeader } from '@/components/native/sheet-header';
-import { Failed } from '@/components/native/states';
+import { MovingView } from '@/components/native/moving-view';
 import { Text } from '@/components/native/text';
-import { Touch } from '@/components/native/touch';
-import { Problem } from '@/components/recipes/problem';
-import { CARD_RADIUS, MARGIN, inField, type } from '@/constants/design';
-import { useImportRecipe, type ImportedRecipeDTO } from '@/data/recipes';
-import { useDelayed } from '@/hooks/use-delayed';
-import { createStyles, useColors } from '@/hooks/use-styles';
-import { haptics } from '@/lib/haptics';
-import { importSource, MAX_IMPORT } from '@/lib/import-source';
-import { draftByHand, draftFromImport, useRecipeDraft, type RecipeDraft } from '@/lib/recipe-draft';
-import { forgetShared, useSharedText } from '@/lib/shared';
-import { isHtmlEmpty } from '@/utils/is-html-empty';
+import { ImportForm } from '@/components/recipes/import-form';
+import { ImportProgress } from '@/components/recipes/import-progress';
+import { PageView } from '@/components/recipes/page-view';
+import { useImporting } from '@/components/recipes/use-importing';
+import { CloseButton } from '@/components/ui/bars';
+import { BigButton } from '@/components/ui/options';
+import { MARGIN } from '@/constants/design';
+import { appear, moving, vanish } from '@/constants/motion';
+import { useColors } from '@/hooks/use-styles';
 
-/** Why there is no recipe: the request has failed, or the server has read the page and found none. */
-type Refusal = { error: Error } | { problem: NonNullable<ImportedRecipeDTO['problem']> | 'photo' };
-
-/** A shared picture comes without a text. */
-const refusalOf = (shared: ReturnType<typeof useSharedText>): Refusal | null =>
-  shared && !shared.text ? { problem: 'photo' } : null;
-
-/** Written so far that an import would replace. A name alone goes along with it. */
-const isWritten = (draft: RecipeDraft) =>
-  draft.ingredients.length > 0 || !isHtmlEmpty(draft.notes ?? '') || !!draft.photo;
-
-/** A link or a whole recipe. What comes out is a new recipe to correct, open in its usual form. */
+/** A link, a text or photos. What comes out is a new recipe to correct, open in its usual form. As high as its content, for a low sheet. */
 export default function ImportRecipeScreen() {
-  const { t } = useTranslation(['recipes', 'errors']);
-  const styles = useStyles();
-  const colors = useColors();
-  const router = useRouter();
-  const insets = useSafeAreaInsets();
-  const keyboardHeight = useKeyboardState((state) => state.height);
-  const { saved, save } = useRecipeDraft();
-  const { mutateAsync: importRecipe, isPending } = useImportRecipe();
-  const shared = useSharedText();
-  const [text, setText] = useState(shared?.text ?? '');
-  const [taken, setTaken] = useState(shared);
-  const [refusal, setRefusal] = useState(() => refusalOf(shared));
-  const [isReplacing, setIsReplacing] = useState(false);
-  const isLong = useDelayed(isPending);
-  const isReading = useRef(false);
-  const isOpen = useRef(true);
-  useEffect(() => {
-    isOpen.current = true;
-    return () => {
-      isOpen.current = false;
-    };
-  }, []);
+  const { t } = useTranslation(['recipes', 'common']);
+  const c = useColors();
+  const { bottom } = useSafeAreaInsets();
+  const importing = useImporting();
+  const { page, stage, problem, isRefused, canRetry, canImport } = importing;
 
-  const source = importSource(text);
-  const unsaved = !isReplacing && saved && isWritten(saved) ? saved : null;
-
-  const open = (draft: RecipeDraft) => {
-    // A name written before is better than none.
-    void save({ ...draft, name: draft.name || (saved && !isWritten(saved) ? saved.name : '') });
-    // Another number opens the form again, now with this draft.
-    router.dismissTo({ pathname: '/new-recipe', params: { imported: Date.now() } });
-  };
-  const read = async (written: string) => {
-    const from = importSource(written);
-    if (!from || isReading.current) return;
-    isReading.current = true;
-    Keyboard.dismiss();
-    try {
-      const recipe = await importRecipe(from);
-      // Closed in the meantime, so nobody waits for it.
-      if (!isOpen.current) return;
-      if (!recipe.problem) return open(draftFromImport(recipe));
-      haptics.refuse();
-      setRefusal({ problem: recipe.problem });
-    } catch (error) {
-      if (!isOpen.current) return;
-      haptics.refuse();
-      setRefusal({ error: error as Error });
-    } finally {
-      isReading.current = false;
-    }
-  };
-
-  // Something else shared while this screen is already open.
-  if (shared && shared !== taken) {
-    setTaken(shared);
-    setText(shared.text);
-    setRefusal(refusalOf(shared));
-  }
-  const readShared = useEffectEvent((written: string) => {
-    forgetShared();
-    if (!unsaved) void read(written);
-  });
-  const isReady = saved !== undefined && !isPending;
-  useEffect(() => {
-    if (!shared || !isReady) return;
-    const timer = setTimeout(() => readShared(shared.text));
-    return () => clearTimeout(timer);
-  }, [shared, isReady]);
-
+  // On iOS the sheet keeps the place of the line at the bottom of the phone by itself.
+  const paddingBottom = Platform.OS === 'android' ? Math.max(bottom, 16) + 12 : bottom > 0 ? 4 : 16;
+  const isOnPage = stage === 'page';
+  const isWaiting = stage === 'opening' || stage === 'reading';
   return (
-    <>
-      <Stack.Screen options={{ title: t('import'), headerShown: false }} />
-      <SheetHeader isModal title={t('import')} onClose={() => router.back()} />
-      <View style={[styles.content, { paddingBottom: Math.max(keyboardHeight, insets.bottom) + 16 }]}>
-        <View style={styles.field}>
-          <TextInput
-            accessibilityLabel={t('import_example')}
-            placeholder={t('import_example')}
-            placeholderTextColor={colors.labelMuted}
-            selectionColor={colors.primary}
-            value={text}
-            onChangeText={(next) => {
-              setText(next);
-              setRefusal(null);
-            }}
-            editable={!isPending}
-            multiline
-            maxFontSizeMultiplier={2}
-            maxLength={MAX_IMPORT}
-            autoFocus={!shared}
-            autoCapitalize="none"
-            // A link would be underlined in red.
-            spellCheck={false}
-            autoCorrect={false}
-            style={styles.input}
-          />
-        </View>
-        {unsaved && source ? (
-          <View style={styles.others}>
-            <Text variant="headline" numberOfLines={3} style={styles.centered}>
-              {unsaved.name.trim() ? t('import_unsaved', { name: unsaved.name.trim() }) : t('import_unsaved_unnamed')}
-            </Text>
-            <Button title={t('import_finish')} variant="main" onPress={() => router.dismissTo('/new-recipe')} />
-            <Button
-              title={t('import_replace')}
-              onPress={() => {
-                setIsReplacing(true);
-                void read(text);
-              }}
-            />
-          </View>
-        ) : refusal && 'error' in refusal ? (
-          <Failed isSmall error={refusal.error} what={t('import_failed')} onRetry={() => read(text)} />
-        ) : (
-          <>
-            {refusal && !isPending && <Problem>{t(`import_problem.${refusal.problem}`)}</Problem>}
-            <Button
-              title={t('import_read')}
-              variant="main"
-              isLoading={isPending}
-              isDisabled={!source}
-              onPress={() => void read(text)}
-            />
-            {/* Under the button, so that it does not move. */}
-            {isLong && isPending && (
-              <Text variant="subheadline" color="labelMuted" accessibilityLiveRegion="polite" style={styles.centered}>
-                {t(source && 'url' in source ? 'import_opening' : 'import_reading')}
-              </Text>
-            )}
-          </>
-        )}
-        {/* Whatever was pasted goes along, so there is always a way out of here. */}
-        {refusal && !unsaved && (
-          <Touch
-            onPress={() => {
-              haptics.tap();
-              open(draftByHand(source));
-            }}
-            style={styles.byHand}
-          >
-            <Text variant="headline" maxFontSizeMultiplier={2} style={styles.centered}>
-              {t('import_by_hand')}
-            </Text>
-          </Touch>
-        )}
+    <Pressable accessible={false} focusable={false} onPress={Keyboard.dismiss} style={[s.page, { backgroundColor: c.page, paddingBottom }]}>
+      <View style={s.header}>
+        <Text accessibilityRole="header" variant="title2" numberOfLines={2} style={{ flex: 1 }}>{t(isOnPage ? (importing.hasPart ? 'import_show_all' : 'import_go_to_recipe') : isWaiting ? 'import_doing' : 'import_title')}</Text>
+        <CloseButton />
       </View>
-    </>
+      {page && page.state !== 'failed' && (
+        <PageView key={page.url} url={page.url} isShown={isOnPage} onRead={importing.onRead} onChosen={importing.onChosen} onNeedsPerson={importing.onNeedsPerson} onLeave={importing.onLeave} onFail={importing.onUnreachable} />
+      )}
+      {isWaiting && <MovingView entering={appear}><ImportProgress importing={importing} /></MovingView>}
+      {!stage && (
+        <>
+          <ImportForm importing={importing} />
+          {!!problem && <MovingView entering={appear} exiting={vanish}><Text accessibilityLiveRegion="polite" variant="section" color="danger" style={{ textAlign: 'center' }}>{problem}</Text></MovingView>}
+          <MovingView layout={moving} style={s.answers}>
+            <BigButton text={t(canRetry ? 'common:try_again' : 'import')} Icon={canRetry ? RefreshCw : Import} isOff={!canImport} onPress={importing.start} />
+            {/* There is always a way out of here. */}
+            {isRefused && <BigButton isQuiet text={t('import_by_hand')} Icon={Pencil} onPress={importing.writeByHand} />}
+          </MovingView>
+        </>
+      )}
+    </Pressable>
   );
 }
 
-const useStyles = createStyles((colors) => ({
-  content: { flex: 1, gap: 12, paddingTop: 16, paddingHorizontal: MARGIN },
-  // Grows with a long recipe, but only as far as the button still stays above the keyboard.
-  field: {
-    flexShrink: 1,
-    minHeight: 120,
-    paddingVertical: 14,
-    paddingHorizontal: 16,
-    borderRadius: CARD_RADIUS,
-    borderCurve: 'continuous',
-    backgroundColor: colors.control,
-  },
-  input: {
-    ...inField(type.body),
-    flexShrink: 1,
-    minHeight: 92,
-    paddingTop: 0,
-    paddingBottom: 0,
-    textAlignVertical: 'top',
-    color: colors.label,
-  },
-  others: { gap: 8 },
-  byHand: { minHeight: 44, justifyContent: 'center' },
-  centered: { textAlign: 'center' },
-}));
+const s = StyleSheet.create({
+  page: { paddingHorizontal: MARGIN, paddingTop: 24, gap: 24 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  answers: { gap: 10 },
+});

@@ -1,16 +1,19 @@
-import { Alert } from 'react-native';
+import { getDefaultStore } from 'jotai';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
-import type { HouseholdDTO, MeDTO } from '@/data/account';
+import AislesScreen from '@/app/(app)/aisles';
+import AccountScreen from '@/app/(app)/settings/account';
+import HouseholdScreen from '@/app/(app)/settings/household';
+import type { HouseholdDTO } from '@/data/account';
+import { askedAtom } from '@/lib/ask';
 import { ApiError, SessionChangedError } from '@/lib/errors';
-import { AisleOrder } from './aisle-order';
-import { HouseholdSettings } from './household';
-import { PersonExits } from './person';
 
 const mockShowMessage = jest.fn();
 const mockDelete = jest.fn();
 const mockLeave = jest.fn();
 const mockRefetch = jest.fn();
+const mockRemove = jest.fn();
 let mockHousehold: object;
+let mockMe: object;
 
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string | string[]) => [key].flat()[0], i18n: { language: 'pl' } }) }));
 const mockSend = (send: () => unknown) => () =>
@@ -22,51 +25,58 @@ jest.mock('@/data/account', () => ({
   deviceTimezone: () => 'Europe/Warsaw',
   useDeleteAccount: () => mockSend(mockDelete)(),
   useLeaveFamily: () => mockSend(mockLeave)(),
+  useRemoveMember: () => ({ mutateAsync: mockRemove }),
   useLogOut: () => mockSend(() => null)(),
   useNewJoinCode: () => mockSend(() => null)(),
   useUpdateFamily: () => mockSend(() => null)(),
   useJoinFamily: () => ({}),
   useFamily: () => mockHousehold,
-  useMe: () => ({ data: { id: 1, name: 'Ola' } }),
+  useMe: () => mockMe,
 }));
 jest.mock('@/data/products', () => ({ useCatalog: () => ({ data: { dzialy: [] } }) }));
-jest.mock('@/hooks/use-aisles', () => ({ useAisles: () => [] }));
-jest.mock('@/lib/message', () => ({ showMessage: (message: object) => mockShowMessage(message), showError: jest.fn() }));
+jest.mock('@/hooks/use-aisles', () => ({ useAreAislesKnown: () => true, useAisles: () => [] }));
+jest.mock('@/lib/message', () => ({
+  showMessage: (message: object) => mockShowMessage(message),
+  showError: (error: Error, t: never, { what }: { what?: string } = {}) =>
+    mockShowMessage({ text: [what, jest.requireActual('@/i18n/error-messages').errorMessage(error, t)].filter(Boolean).join(' ') }),
+}));
 jest.mock('@/lib/haptics', () => ({ haptics: {} }));
-jest.mock('@/lib/sheet-context', () => ({ useSheets: () => ({ present: jest.fn() }), useSheetSession: jest.fn() }));
-jest.mock('react-native-reanimated', () => ({ __esModule: true, default: { ScrollView: 'ScrollView' }, useAnimatedRef: () => null }));
-jest.mock('react-native-sortables', () => ({ __esModule: true, default: { Grid: 'Grid' } }));
-jest.mock('@/components/native/aisle-tile', () => ({ AisleTile: 'AisleTile' }));
-jest.mock('@/components/native/drag-handle', () => ({ DragHandle: 'DragHandle' }));
-jest.mock('@/components/native/page', () => ({ PageTitle: 'PageTitle' }));
-jest.mock('@/components/native/row', () => ({ Row: 'Row' }));
-jest.mock('@/components/native/section', () => ({ Section: 'Section', Placed: 'Placed' }));
-jest.mock('@/components/native/skeleton', () => ({ SkeletonRows: 'SkeletonRows' }));
+jest.mock('@/lib/sheets', () => ({ openSheet: jest.fn(), closeSheets: jest.fn() }));
+jest.mock('react-native-gesture-handler', () => ({}));
+jest.mock('@/date-tools', () => ({ formatTimezone: (zone: string) => zone }));
+jest.mock('@/components/account/ticket', () => ({ Ticket: 'Ticket' }));
 jest.mock('@/components/native/states', () => ({ Pending: 'Pending' }));
-jest.mock('@/components/native/button', () => ({ Button: 'Button' }));
+jest.mock('@/components/native/text', () => ({ Text: 'Text' }));
+jest.mock('@/components/ui/aisle-icon', () => ({}));
+jest.mock('@/components/account/aisle-order', () => ({ AisleOrder: 'AisleOrder' }));
+jest.mock('@/components/ui/footer', () => ({ Footer: 'Footer' }));
+jest.mock('@/components/ui/dropdown', () => ({ Dropdown: 'Dropdown' }));
+jest.mock('@/components/ui/options', () => ({ BigButton: 'BigButton' }));
+jest.mock('@/components/ui/page', () => ({ Page: 'Page' }));
+jest.mock('@/components/ui/rows', () => ({ Row: 'Row', Card: 'Card', Avatar: 'Avatar' }));
+jest.mock('@/components/ui/sheet', () => ({ BottomSheet: 'BottomSheet' }));
 
 const household = { id: 1, join_code: 'ABCDEFGH', members: [{ id: 1, name: 'Ola' }, { id: 2, name: 'Jan' }] } as HouseholdDTO;
 const loaded = { data: household, fetchStatus: 'idle', errorUpdateCount: 0, refetch: mockRefetch };
-const me = { id: 1, name: 'Ola', email: 'ola@example.com' } as MeDTO;
 let screen: ReactTestRenderer;
 const draw = (element: React.ReactElement) => act(() => { screen = create(element); });
 const row = (name: string) => screen.root.findAllByType('Row' as never).find(({ props }) => props.name === name)?.props;
 const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 10)));
 const agree = (name: string) => {
-  const alert = jest.spyOn(Alert, 'alert').mockClear().mockImplementation(() => {});
   act(() => row(name)!.onPress());
-  act(() => alert.mock.calls[0][2]!.find(({ style }) => style === 'destructive')!.onPress!());
+  act(() => getDefaultStore().get(askedAtom)!.answers.find(({ kind }) => kind === 'destructive')!.onPress!());
 };
 
 beforeEach(() => {
   [mockDelete, mockLeave, mockShowMessage, mockRefetch].forEach((mock) => mock.mockReset());
   mockHousehold = loaded;
+  mockMe = { data: { id: 1, name: 'Ola', email: 'ola@example.com' } };
 });
 afterEach(() => act(() => screen.unmount()));
 
 test.each([
-  ['delete_account', mockDelete, () => <PersonExits me={me} />, 'not_deleted'],
-  ['leave', mockLeave, () => <HouseholdSettings />, 'not_left'],
+  ['delete_account', mockDelete, () => <AccountScreen />, 'not_deleted'],
+  ['leave', mockLeave, () => <HouseholdScreen />, 'not_left'],
 ])('%s waits for the server and says when it failed, also after leaving the screen', async (name, send, element, words) => {
   let fail!: (error: Error) => void;
   send.mockReturnValue(new Promise((_, reject) => { fail = reject; }));
@@ -74,8 +84,8 @@ test.each([
   agree(name);
   await settle();
   expect(send).toHaveBeenCalledTimes(1);
-  // Still there, busy and deaf.
-  expect(row(name)).toMatchObject({ onPress: undefined, trailing: expect.anything() });
+  // Still there, busy.
+  expect(row(name)).toMatchObject({ isBusy: true });
   act(() => screen.unmount());
   fail(new ApiError(500, {}));
   await settle();
@@ -84,7 +94,7 @@ test.each([
 
 test('a deleted account whose answer was lost does not say that it failed', async () => {
   mockDelete.mockRejectedValue(new SessionChangedError());
-  draw(<PersonExits me={me} />);
+  draw(<AccountScreen />);
   agree('delete_account');
   await settle();
   expect(mockShowMessage).not.toHaveBeenCalled();
@@ -92,7 +102,7 @@ test('a deleted account whose answer was lost does not say that it failed', asyn
 
 test('leaving without an answer asks where the person lives now', async () => {
   mockLeave.mockRejectedValue(new TypeError('Network request failed'));
-  draw(<HouseholdSettings />);
+  draw(<HouseholdScreen />);
   agree('leave');
   await settle();
   expect(mockRefetch).toHaveBeenCalledTimes(1);
@@ -100,7 +110,8 @@ test('leaving without an answer asks where the person lives now', async () => {
 
 test('without the household one can sign out, but deleting first has to know what else would go', () => {
   mockHousehold = { ...loaded, data: undefined, errorUpdateCount: 1 };
-  draw(<PersonExits />);
+  mockMe = { data: undefined, errorUpdateCount: 1 };
+  draw(<AccountScreen />);
   expect(row('log_out')!.onPress).toBeDefined();
   expect(row('delete_account')).toMatchObject({ detail: 'touch_to_retry' });
   act(() => row('delete_account')!.onPress());
@@ -110,7 +121,29 @@ test('without the household one can sign out, but deleting first has to know wha
 
 test('the order of aisles cannot be changed before the saved one is known', () => {
   mockHousehold = { ...loaded, data: undefined, fetchStatus: 'fetching' };
-  draw(<AisleOrder scroll={{}} />);
-  expect(screen.root.findAllByType('Grid' as never)).toHaveLength(0);
+  draw(<AislesScreen />);
+  expect(screen.root.findAllByType('ScrollView' as never)).toHaveLength(0);
   expect(screen.root.findAllByType('Pending' as never)).toHaveLength(1);
+});
+
+test('only the host can remove others', () => {
+  const removals = () => screen.root.findAllByType('Dropdown' as never).flatMap(({ props }) => props.options as { name: string; onPress: () => void }[]);
+  mockHousehold = { ...loaded, data: { ...household, host_id: 2 } };
+  draw(<HouseholdScreen />);
+  expect(removals()).toEqual([]);
+  act(() => screen.unmount());
+
+  mockHousehold = { ...loaded, data: { ...household, host_id: 1 } };
+  draw(<HouseholdScreen />);
+  act(() => removals()[0]!.onPress());
+  expect(mockRemove).not.toHaveBeenCalled();
+  act(() => getDefaultStore().get(askedAtom)!.answers.find(({ kind }) => kind === 'destructive')!.onPress!());
+  expect(mockRemove).toHaveBeenCalledWith(2);
+});
+
+test('the last person has nobody to leave the household to', () => {
+  mockHousehold = { ...loaded, data: { ...household, members: [{ id: 1, name: 'Ola' }] } };
+  draw(<HouseholdScreen />);
+  expect(row('leave')).toBeUndefined();
+  expect(row('other_household')).toBeDefined();
 });

@@ -11,7 +11,9 @@ jest.mock('@/lib/session', () => ({
 }));
 jest.mock('expo-router', () => ({ SplashScreen: { hide: jest.fn() } }));
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
-jest.mock('@/components/native/states', () => ({ Empty: 'Empty' }));
+jest.mock('@/components/native/button', () => ({ Button: 'Button' }));
+jest.mock('@/components/native/empty-tile', () => ({ EmptyTile: 'EmptyTile' }));
+jest.mock('@/components/native/text', () => ({ Text: 'Text' }));
 
 let isBroken: boolean;
 let screen: ReactTestRenderer;
@@ -19,7 +21,7 @@ const App = () => {
   if (isBroken) throw new Error('Broken data');
   return 'app';
 };
-const retry = () => act(async () => screen.root.findByType('Empty' as never).props.action.onPress());
+const retry = () => act(async () => screen.root.findByType('Button' as never).props.onPress());
 
 beforeEach(() => {
   jest.useFakeTimers();

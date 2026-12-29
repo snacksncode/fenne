@@ -1,18 +1,20 @@
 import { hashKey, type QueryClient, type QueryKey } from '@tanstack/react-query';
-import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { atom, createStore } from 'jotai';
 import * as Notifications from 'expo-notifications';
 import * as SecureStore from 'expo-secure-store';
 import type { HouseholdDTO } from '@/data/account';
 import { keys } from '@/data/keys';
-import { closeChanges, forgetChanges } from '@/lib/changes';
-import { asyncStoragePersister, queryClient, TANSTACK_QUERY_CACHE_KEY, V1_CACHE_KEY } from '@/query-client';
+import { closeChanges, forgetChanges, forgetSavedChanges } from '@/lib/changes';
+import { createSavedCache, readAhead, removeSavedCache } from '@/lib/saved-cache';
+import { queryClient } from '@/query-client';
 
 export const TOKEN_KEY = 'ee3ad6fddfadb72';
-export const HAS_LOGGED_IN_KEY = 'ff4f6ac0f731f';
+const HAS_LOGGED_IN_KEY = 'ff4f6ac0f731f';
 const CACHE_SCOPE_KEY = 'session-cache-scope';
 const CRASHED_KEY = 'fenne-v2-crashed';
+/** Where V1 kept its data and queue. They do not fit V2, so the first start deletes them. */
+const V1_CACHE_KEY = 'TANSTACK_QUERY_CACHE_KEY';
 
 type Session = {
   token: string | null;
@@ -58,6 +60,8 @@ export function hydrateSession() {
   if (hydration) return hydration;
   const revision = getSession().revision;
   hydration = (async () => {
+    readAhead();
+    const crash = hasCrashed();
     try {
       const [token, hasLoggedIn, savedScope] = await Promise.all([
         SecureStore.getItemAsync(TOKEN_KEY),
@@ -65,7 +69,7 @@ export function hydrateSession() {
         SecureStore.getItemAsync(CACHE_SCOPE_KEY),
       ]);
       void AsyncStorage.removeItem(V1_CACHE_KEY);
-      await forgetDataAfterCrash().catch(console.error);
+      if (await crash) await forgetDataAfterCrash().catch(console.error);
       const cacheScope = savedScope ?? newCacheScope();
       // Without it the next start only fetches everything again, which is no reason to ask for signing in.
       if (savedScope === null) {
@@ -95,7 +99,7 @@ export async function setSessionToken(token: string) {
     await silence;
     await queryClient.cancelQueries();
     queryClient.clear();
-    await asyncStoragePersister.removeClient();
+    await removeSavedCache();
     await SecureStore.deleteItemAsync(TOKEN_KEY);
     await SecureStore.setItemAsync(HAS_LOGGED_IN_KEY, 'true');
     await SecureStore.setItemAsync(CACHE_SCOPE_KEY, cacheScope);
@@ -110,9 +114,10 @@ export const signOut = () => endSession(false);
 
 /** After deleting the account. There is nothing to sign in to, so the next start offers all the ways in. */
 export async function forgetAccount() {
+  const personId = queryClient.getQueryData<{ id: number }>(keys.me)?.id;
   sessionStore.set(sessionAtom, { ...getSession(), hasEverLoggedIn: false });
   await signOut();
-  await SecureStore.deleteItemAsync(HAS_LOGGED_IN_KEY);
+  await Promise.all([SecureStore.deleteItemAsync(HAS_LOGGED_IN_KEY), personId !== undefined && forgetSavedChanges(personId)]);
 }
 
 /** After a 401. The token keeps an old request from signing out a newer session. */
@@ -132,7 +137,7 @@ async function endSession(hasExpired: boolean) {
     queryClient.clear();
     await Promise.all([
       silence,
-      asyncStoragePersister.removeClient(),
+      removeSavedCache(),
       SecureStore.deleteItemAsync(TOKEN_KEY),
       SecureStore.deleteItemAsync(CACHE_SCOPE_KEY),
     ]);
@@ -157,7 +162,7 @@ async function changeScope(client: QueryClient, key: QueryKey, data: unknown) {
     await client.cancelQueries(familyQueries);
     forgetChanges(client);
     client.removeQueries(familyQueries);
-    await asyncStoragePersister.removeClient();
+    await removeSavedCache();
     await SecureStore.setItemAsync(CACHE_SCOPE_KEY, cacheScope);
   });
   if (getSession().revision !== revision) return;
@@ -171,15 +176,25 @@ async function changeScope(client: QueryClient, key: QueryKey, data: unknown) {
 export const rememberCrash = () => AsyncStorage.setItem(CRASHED_KEY, 'true').catch(console.error);
 export const forgetCrash = () => AsyncStorage.removeItem(CRASHED_KEY).catch(console.error);
 
-async function forgetDataAfterCrash() {
-  if (!(await AsyncStorage.getItem(CRASHED_KEY))) return;
-  await asyncStoragePersister.removeClient();
-  await AsyncStorage.removeItem(CRASHED_KEY);
+/** Also when nobody can tell. */
+async function hasCrashed() {
+  try {
+    return !!(await AsyncStorage.getItem(CRASHED_KEY));
+  } catch {
+    return true;
+  }
 }
 
+/** The mark goes last, so that the next start tries again when the data could not be deleted. */
+const forgetDataAfterCrash = () =>
+  serializeStorage(async () => {
+    await removeSavedCache();
+    await AsyncStorage.removeItem(CRASHED_KEY);
+  });
+
 /**
- * Everything that came from the server, in memory and on disk, so that it is fetched again. The person stays signed in
- * and waiting changes stay, because lib/changes.ts keeps them apart.
+ * All the data the screens are drawn from, in memory and on disk, because any of it can be what they break on. What came
+ * from the server is fetched again. The person stays signed in, and waiting changes stay: lib/changes.ts keeps them apart.
  */
 export async function forgetServerData() {
   // Not a new revision: that would end requests, and a change that is just being sent could be lost.
@@ -187,7 +202,7 @@ export async function forgetServerData() {
   await serializeStorage(async () => {
     await queryClient.cancelQueries();
     queryClient.removeQueries();
-    await asyncStoragePersister.removeClient();
+    await removeSavedCache();
   });
 }
 
@@ -197,16 +212,5 @@ export function createSessionPersister(cacheScope: string) {
   const version = dataVersion;
   const isCurrent = () =>
     !!getSession().token && getSession().cacheScope === cacheScope && getSession().revision === revision && version === dataVersion;
-  return createAsyncStoragePersister({
-    key: TANSTACK_QUERY_CACHE_KEY,
-    storage: {
-      getItem: async (key) => {
-        if (!isCurrent()) return null;
-        const value = await AsyncStorage.getItem(key);
-        return isCurrent() ? value : null;
-      },
-      setItem: (key, value) => serializeStorage(async () => { if (isCurrent()) await AsyncStorage.setItem(key, value); }),
-      removeItem: (key) => serializeStorage(async () => { if (isCurrent()) await AsyncStorage.removeItem(key); }),
-    },
-  });
+  return createSavedCache(isCurrent, serializeStorage);
 }

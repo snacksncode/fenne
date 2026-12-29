@@ -40,9 +40,11 @@ Tests use the existing Jest/Expo configuration. For a focused run, append the te
 - `data/<domain>.ts`: types, queries and changes of the API; `data/keys.ts`: query keys and what to refresh after a change.
 - `lib/changes.ts`: the queue of changes that work without a connection.
 - `i18n/{pl,en}/<domain>.ts`: texts; `i18n/error-messages.ts`: texts for the server's error codes.
-- `components/native/`: the elements every screen is built from, shown on the development screen `/elements`.
-- `components/<domain>/sheets.tsx`, `sheets.tsx`, `lib/sheet-context.tsx`: sheet registration and presentation.
-- `lib/session.ts`, `contexts/session.tsx`, `lib/family-data.ts`: session changes and scoped data refresh.
+- `components/ui/`: what every screen is built from; `components/native/`: text, touch, loading, errors and messages.
+- `components/<domain>/`: the parts of one domain.
+- `lib/navigation.ts`: the ways between screens and the one card of a product.
+- `components/account/sheets.tsx`, `lib/sheets.ts`: the account sheets, opened from anywhere by name, and a way to close every sheet.
+- `lib/session.ts`, `contexts/session.tsx`: session changes.
 - `hooks/`, `utils/`: workflow state and domain calculations/search.
 - `date-tools.ts`, `constants/colors.ts`: shared date behavior and color tokens.
 

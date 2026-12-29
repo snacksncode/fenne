@@ -3,7 +3,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import * as Notifications from 'expo-notifications';
 import { useEffect } from 'react';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
-import { useCooking } from '@/data/cooking';
+import { useCooking, useTimers } from '@/data/cooking';
+import { type Paragraph, recipeText } from '@/lib/recipe-text';
 
 const mockPermission = { granted: true };
 jest.mock('expo-notifications', () => ({
@@ -19,9 +20,9 @@ const leczo = { id: 7, name: 'Leczo ', notes: '<p>Pokrój.</p><p>Duś 10–12 mi
 
 let client: QueryClient;
 let app: ReactTestRenderer | undefined;
-let cooking: ReturnType<typeof useCooking>;
+let cooking: ReturnType<typeof useCooking> & ReturnType<typeof useTimers>;
 function Screen({ recipe }: { recipe: typeof leczo }) {
-  const current = useCooking(recipe);
+  const current = { ...useCooking(recipe), ...useTimers() };
   useEffect(() => {
     cooking = current;
   });
@@ -60,55 +61,29 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-it('goes step by step and stays between the first and the last one', async () => {
-  expect([cooking.step?.text, cooking.isLast]).toEqual(['Pokrój.', false]);
-  await run(() => cooking.goTo(-1));
-  expect(cooking.index).toBe(0);
-  await run(() => cooking.goTo(2));
-  expect([cooking.step?.text, cooking.isLast]).toEqual(['Piecz 1 godz.', true]);
-  await run(() => cooking.goTo(3));
-  expect(cooking.index).toBe(2);
-});
+const text = recipeText(leczo.notes);
+/** Starts the timer of a paragraph. */
+const start = (at: number) => cooking.start(text[at]!, text[at]!.timers[0]!);
 
-it('works without steps', async () => {
-  await open({ ...leczo, id: 8, notes: '<html>\n<p></p>\n</html>' });
-  expect(cooking).toMatchObject({ isReady: true, steps: [], step: null, isLast: true });
-  await run(() => cooking.toggle(1));
-  expect(cooking.checked).toEqual([1]);
-});
-
-it('remembers the place after the screen was left, for each recipe', async () => {
+it('starts again the next day, but not what is still in the oven', async () => {
   await run(() => {
-    cooking.goTo(1);
-    cooking.toggle(1);
-    cooking.toggle(2);
-    cooking.toggle(1);
+    start(1);
+    start(2);
   });
-  await open({ ...leczo, id: 8 });
-  expect([cooking.index, cooking.checked]).toEqual([0, []]);
-  await open();
-  expect([cooking.index, cooking.checked]).toEqual([1, [2]]);
-
-  await open({ ...leczo, notes: '<p>Pokrój.</p>' });
-  expect([cooking.index, cooking.step?.text]).toEqual([0, 'Pokrój.']);
-});
-
-it('starts again the next day', async () => {
-  await run(() => cooking.goTo(1));
+  client.setQueryData<{ timers: { endsAt: number }[] }>(['cooking', 7], (now) => ({ ...now!, timers: now!.timers.map((one, at) => (at ? { ...one, endsAt: Date.now() + 14 * HOUR } : one)) }));
   wait(11 * HOUR);
   await open();
-  expect(cooking.index).toBe(1);
+  expect(cooking.timers).toHaveLength(2);
   wait(2 * HOUR);
   await open();
-  expect(cooking.index).toBe(0);
+  expect(cooking.timers.map(({ name }) => name)).toEqual(['1 godz.']);
 });
 
 it('a timer rings after the shorter time, also outside the app', async () => {
-  await run(() => cooking.goTo(1));
   const endsAt = Date.now() + 600_000;
-  await run(() => cooking.start(cooking.step!.timers[0]));
+  await run(() => start(1));
 
-  expect(cooking.timers).toEqual([{ id: expect.any(String), step: 1, start: expect.any(Number), text: '10–12 min', endsAt }]);
+  expect(cooking.timers).toEqual([{ id: expect.any(String), recipe: { id: 7, name: 'Leczo ' }, paragraph: 'Duś 10–12 min.', start: expect.any(Number), name: '10–12 min', short: '10–12 min', endsAt }]);
   expect(Notifications.scheduleNotificationAsync).toHaveBeenCalledWith({
     identifier: cooking.timers[0].id,
     content: { title: 'Leczo', body: '10–12 min', sound: true, data: { type: 'timer', recipe_id: 7 } },
@@ -117,32 +92,47 @@ it('a timer rings after the shorter time, also outside the app', async () => {
 });
 
 it('a stopped timer does not ring', async () => {
-  await run(() => cooking.start(cooking.steps[1].timers[0]));
-  const [{ id }] = cooking.timers;
-  await run(() => cooking.stop(id));
+  await run(() => start(1));
+  const [timer] = cooking.timers;
+  await run(() => cooking.stop(timer!));
 
   expect(cooking.timers).toEqual([]);
-  expect(Notifications.cancelScheduledNotificationAsync).toHaveBeenCalledWith(id);
+  expect(Notifications.cancelScheduledNotificationAsync).toHaveBeenCalledWith(timer!.id);
 });
 
 it('there is one timer for one place in the text', async () => {
-  await run(() => cooking.goTo(1));
-  const start = () => run(() => cooking.start(cooking.step!.timers[0]));
-  await start();
+  await run(() => start(1));
   const [{ id }] = cooking.timers;
-  await start();
+  await run(() => start(1));
   expect(cooking.timers.map((timer) => timer.id)).toEqual([id]);
   wait(HOUR);
-  await start();
+  await run(() => start(1));
   expect(cooking.timers).toHaveLength(1);
   expect(cooking.timers[0].id).not.toBe(id);
+});
+
+it('a paused timer does not ring and goes on with the time it has left', async () => {
+  await run(() => start(1));
+  const [{ id }] = cooking.timers;
+  wait(400_000);
+  await run(() => cooking.pause(cooking.timers[0]));
+  expect(Notifications.cancelScheduledNotificationAsync).toHaveBeenCalledWith(id);
+  expect(cooking.timers[0].endsAt).toBeNull();
+  wait(HOUR);
+  const left = cooking.timers[0].left!;
+  expect(Math.round(left / 1000)).toBe(200);
+  const now = Date.now();
+  await run(() => start(1));
+  expect(cooking.timers).toHaveLength(1);
+  expect(cooking.timers[0].endsAt).toBe(now + left);
+  expect(Notifications.scheduleNotificationAsync).toHaveBeenCalledTimes(2);
 });
 
 it('a timer stopped before the answer about notifications does not ring either', async () => {
   let answer = (_: { granted: boolean }) => {};
   jest.mocked(Notifications.requestPermissionsAsync).mockReturnValueOnce(new Promise((resolve) => { answer = resolve as never; }));
-  await run(() => cooking.start(cooking.steps[1].timers[0]));
-  await run(() => cooking.stop(cooking.timers[0].id));
+  await run(() => start(1));
+  await run(() => cooking.stop(cooking.timers[0]));
   await run(() => answer({ granted: true }));
 
   expect(Notifications.scheduleNotificationAsync).not.toHaveBeenCalled();
@@ -150,22 +140,41 @@ it('a timer stopped before the answer about notifications does not ring either',
 
 it('a timer is on the screen also without the permission', async () => {
   mockPermission.granted = false;
-  await run(() => cooking.start(cooking.steps[1].timers[0]));
+  await run(() => start(1));
 
   expect(cooking.timers).toHaveLength(1);
   expect(Notifications.scheduleNotificationAsync).not.toHaveBeenCalled();
 });
 
-it('finishing forgets the place but not what is still in the oven', async () => {
+it('has any number of timers, the one that ends first before the others, each named after its part', async () => {
+  const notes = '<h2>Spód</h2><p>Piecz 10 min.</p><h2>Masa</h2><p>Piecz 10 min.</p><p>Gotuj 5 min, potem studź 20 min.</p>';
+  await open({ ...leczo, id: 9, notes });
+  const [base, filling, last] = recipeText(notes).filter(({ kind }) => kind === 'text') as [Paragraph, Paragraph, Paragraph];
   await run(() => {
-    cooking.goTo(2);
-    cooking.toggle(1);
-    cooking.start(cooking.steps[1].timers[0]);
-    cooking.start(cooking.steps[2].timers[0]);
+    cooking.start(base, { ...base.timers[0]!, name: 'Piecz 10 min' });
+    cooking.start(filling, { ...filling.timers[0]!, name: 'Odstaw na 10 min' });
+    last.timers.forEach((timer) => cooking.start(last, timer));
   });
-  wait(HOUR / 2);
-  await run(() => cooking.finish());
+  expect(cooking.timers.map(({ name }) => name)).toEqual(['Masa: 5 min', 'Spód: piecz 10 min', 'Masa: odstaw na 10 min', 'Masa: 20 min']);
+  expect(cooking.timers.map(({ short }) => short)).toEqual(['Masa: 5 min', 'Spód: piecz', 'Masa: odstaw', 'Masa: 20 min']);
+  expect(jest.mocked(Notifications.scheduleNotificationAsync).mock.calls.map(([{ content }]) => content.body)).toContain('Masa: odstaw na 10 min');
 
-  expect([cooking.index, cooking.checked]).toEqual([0, []]);
-  expect(cooking.timers.map(({ text }) => text)).toEqual(['1 godz.']);
+  await run(() => cooking.pause(cooking.timers[0]));
+  expect(cooking.timers.at(-1)?.name).toBe('Masa: 5 min');
+});
+
+it('knows the timers of all recipes on every screen, and drops the old ones', async () => {
+  await run(() => start(2));
+  await open({ ...leczo, id: 8, name: 'Zupa' });
+  await run(() => start(1));
+  expect(cooking.timers.map(({ recipe, name }) => [recipe.id, name])).toEqual([[8, '10–12 min'], [7, '1 godz.']]);
+
+  await run(() => cooking.stop(cooking.timers[1]!));
+  expect(cooking.timers.map(({ recipe }) => recipe.id)).toEqual([8]);
+  // Nobody has put it away since yesterday.
+  wait(13 * HOUR);
+  await open();
+  expect(cooking.timers).toEqual([]);
+  act(() => client.clear());
+  expect(cooking.timers).toEqual([]);
 });

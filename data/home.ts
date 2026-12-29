@@ -1,12 +1,13 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { nanoid } from 'nanoid/non-secure';
-import { pick } from 'remeda';
-import { keys, refresh, type Resource } from '@/data/keys';
+import { omit, pick } from 'remeda';
+import { keys, refresh, refreshFirst } from '@/data/keys';
+import type { ListUnit } from '@/data/list';
 import type { MealDTO } from '@/data/meals';
-import type { BaseUnit, ProductDTO } from '@/data/products';
+import { createProduct, updateProduct, type BaseUnit, type ProductDTO } from '@/data/products';
 import { shiftDay, toDay } from '@/date-tools';
 import { api, apiFor } from '@/lib/api';
-import { defineChange, useChange, useQueryWithChanges } from '@/lib/changes';
+import { defineChange, readWithChanges, useChange, useQueryWithChanges } from '@/lib/changes';
 import { createOnce } from '@/lib/create-once';
 
 export type HomeItemDTO = {
@@ -25,7 +26,6 @@ export type HomeItemDTO = {
   needed: number;
   /** What they need in measures that cannot be converted, e.g. { pęczek: 1 }. */
   loose: Record<string, number>;
-  free: number | null;
   /** The day from which the time in `expires_on` counts. */
   since: string | null;
   expires_on: string | null;
@@ -51,24 +51,27 @@ export type MovementDTO = {
   meal: MealDTO | null;
 };
 
-export type StockUnit = 'g' | 'kg' | 'ml' | 'l' | 'szt.';
-
 type StockAction = { request_id: string; at: string };
 /** `since` is the day it was bought, when it was not today. */
-type Correction = { amount: number; unit: StockUnit; frozen?: boolean; since?: string };
+type Correction = { amount: number; unit: ListUnit; frozen?: boolean; since?: string };
 /** `product` lets the phone show something that was not at home before. */
-type StockChange = { product_id: number; product?: HomeItemDTO['product'] } & StockAction &
-  (({ kind: 'set' } & Correction) | { kind: 'have'; since?: string });
+type StockChange = { product_id: number; product?: HomeItemDTO['product'] } & StockAction & StockStep;
+type StockStep =
+  | ({ kind: 'set' } & Correction)
+  | { kind: 'have'; since?: string }
+  /** `left` is what there will be afterwards, because moving once more what has already been moved would be wrong. */
+  | { kind: 'move'; frozen: boolean; amount?: number; unit?: ListUnit; left: Stock };
+export type Stock = Pick<HomeItemDTO, 'fresh' | 'frozen'>;
 
 // Chosen once, before sending, so that a repeated request changes nothing.
 const newAction = (): StockAction => ({ request_id: nanoid(), at: new Date().toISOString() });
 
-const act = ({ product_id, product: _, ...action }: StockChange, householdId?: number) =>
-  apiFor(householdId).post<MovementDTO>(`/home/${product_id}/actions`, action);
+const act = ({ product_id, ...change }: StockChange, householdId?: number) =>
+  apiFor(householdId).post<MovementDTO>(`/home/${product_id}/actions`, omit(change, ['product', 'left']));
 
 export const homeQuery = queryOptions({
   queryKey: keys.home,
-  queryFn: () => api.get<HomeItemDTO[]>('/home'),
+  queryFn: ({ signal }) => api.get<HomeItemDTO[]>('/home', signal),
   staleTime: Infinity,
 });
 
@@ -83,24 +86,24 @@ export function applyStockChange(items: HomeItemDTO[], change: StockChange) {
     if (item.product.id !== change.product_id) return item;
 
     let { fresh, frozen } = item;
-    if (change.kind === 'have') fresh = fresh === 0 ? null : fresh;
+    if (change.kind === 'have') fresh = fresh === 0 && frozen === 0 ? null : fresh;
+    else if (change.kind === 'move') ({ fresh, frozen } = change.left);
     else if (change.frozen) frozen = inProductUnit(item, change);
     else fresh = inProductUnit(item, change);
     if (fresh === 0 && frozen === 0) return [];
 
-    const known = fresh !== null && frozen !== null;
-    const next = { ...item, fresh, frozen, free: known ? Math.max(fresh! + frozen! - item.needed, 0) : null };
-    const isRenewed = change.kind === 'have' || (!change.frozen && change.amount > 0);
+    const next = { ...item, fresh, frozen };
+    const isRenewed = change.kind === 'have' || (!change.frozen && change.amount !== 0);
     if (!isRenewed) return fresh === 0 ? { ...next, expires_on: null } : next;
 
-    const since = change.since ?? toDay(change.at);
+    const since = ('since' in change && change.since) || toDay(change.at);
     const { expires_on } = item;
     return { ...next, since, expires_on: item.since && expires_on && shiftDay(expires_on, item.since, since) };
   });
 }
 
 const nothingOf = (product: HomeItemDTO['product']): HomeItemDTO => ({
-  product, fresh: 0, frozen: 0, needed: 0, loose: {}, free: 0, since: null, expires_on: null, last_bought_on: null, meals: [],
+  product, fresh: 0, frozen: 0, needed: 0, loose: {}, since: null, expires_on: null, last_bought_on: null, meals: [],
 });
 
 /** Empty when only the server can convert it. */
@@ -112,20 +115,20 @@ function inProductUnit({ product }: HomeItemDTO, { amount, unit }: Correction) {
 const stockChange = defineChange<HomeItemDTO[], StockChange>({
   name: 'home.stock',
   queryKey: keys.home,
-  changes: ['home'],
+  changes: () => ['home'],
   send: act,
   apply: applyStockChange,
+  nameOf: (items, { product_id, product }) => (product ?? items?.find((item) => item.product.id === product_id)?.product)?.name,
 });
 
 /** Works without a connection. */
 function useStockChange() {
   const client = useQueryClient();
-  const { data: items = [] } = useHome();
   const change = useChange(stockChange);
-  return (product_id: number, kind: ({ kind: 'set' } & Correction) | { kind: 'have'; since?: string }) => {
-    const known = items.find((item) => item.product.id === product_id)?.product;
+  return (product_id: number, step: StockStep) => {
+    const known = readWithChanges<HomeItemDTO[]>(client, keys.home)?.find((item) => item.product.id === product_id)?.product;
     const product = known ?? client.getQueryData<ProductDTO[]>(keys.products)?.find(({ id }) => id === product_id);
-    change({ product_id, product: product && pick(product, ['id', 'name', 'aisle', 'unit', 'remind', 'pack_size']), ...kind, ...newAction() });
+    change({ product_id, product: product && pick(product, ['id', 'name', 'aisle', 'unit', 'remind', 'pack_size']), ...step, ...newAction() });
   };
 }
 
@@ -140,38 +143,51 @@ export const isOnlyFrozen = (item: HomeItemDTO | undefined) => !!item && item.fr
 
 /** "Mamy": it is there and its time starts again. For the server it is about the fresh part, which it would make up. */
 export const useConfirmStock = () => {
+  const client = useQueryClient();
   const change = useStockChange();
-  const { data: items } = useHome();
   return (product_id: number, since?: string) => {
-    if (isOnlyFrozen(items?.find(({ product }) => product.id === product_id))) return;
+    if (isOnlyFrozen(readWithChanges<HomeItemDTO[]>(client, keys.home)?.find(({ product }) => product.id === product_id))) return;
     change(product_id, { kind: 'have', since });
   };
 };
 
-const useHomeChange = <Variables>(
-  send: (variables: Variables) => Promise<MovementDTO>,
-  changes: Resource = 'home'
-) => {
+/** Unknown plus known is known, as on the server. */
+const joined = (to: number | null, from: number | null) => (from === null ? null : (to ?? 0) + from);
+
+/** Into the freezer or out of it; without an amount, everything. The amount is in the unit of the product. */
+export const useMoveStock = () => {
   const client = useQueryClient();
-  return useMutation({ mutationFn: send, onSuccess: () => refresh(client, changes) });
+  const change = useStockChange();
+  return (product_id: number, { frozen, amount }: { frozen: boolean; amount?: number }) => {
+    const item = readWithChanges<HomeItemDTO[]>(client, keys.home)?.find(({ product }) => product.id === product_id);
+    if (!item) return;
+    const [from, to] = frozen ? [item.fresh, item.frozen] : [item.frozen, item.fresh];
+    const moved = amount === undefined ? from : Math.min(from ?? amount, amount);
+    const rest = amount === undefined ? 0 : from === null ? null : from - moved!;
+    const arrived = joined(to, moved);
+    const left = frozen ? { fresh: rest, frozen: arrived } : { fresh: arrived, frozen: rest };
+    change(product_id, { kind: 'move', frozen, left, ...(amount !== undefined && { amount, unit: item.product.unit }) });
+  };
 };
 
-/** For changes that need a connection. Sent again after a lost answer, one stays the same entry. */
-const actOnce = (product_id: number, action: object) =>
-  createOnce<MovementDTO>(`/home/${product_id}/actions`, action, { at: new Date().toISOString() });
+const undoOrRedo = ({ id, undone }: { id: number; undone: boolean }) => api.put<MovementDTO>(`/movements/${id}/undone`, { undone });
 
-/** Something that was not bought, e.g. apples from parents. Without an amount it is "some". */
-export const useAddStock = () =>
-  useHomeChange(({ product_id, ...added }: { product_id: number } & Partial<Omit<Correction, 'frozen'>>) =>
-    actOnce(product_id, { kind: 'added', ...added })
-  );
-
-/** Into the freezer or out of it; without an amount, everything. */
-export const useMoveStock = () =>
-  useHomeChange(
-    ({ product_id, ...move }: { product_id: number; frozen: boolean } & Partial<Pick<Correction, 'amount' | 'unit'>>) =>
-      actOnce(product_id, { kind: 'move', ...move })
-  );
+/**
+ * For something that was not bought, e.g. apples from parents. One touch can take a few of these, one after another, so
+ * they only send. `refresh` comes once, at the end, also when one of them has failed.
+ */
+export function useStockAdding() {
+  const client = useQueryClient();
+  return {
+    create: (name: string) => createProduct(client, name),
+    setUnit: (id: number, unit: BaseUnit) => updateProduct(client, { id, unit }),
+    /** Without an amount it is "some". `replaces` is an entry that it takes the place of. Sent again after a lost answer, it stays one entry. */
+    add: ({ product_id, ...added }: { product_id: number; replaces?: number } & Partial<Correction>) =>
+      createOnce<MovementDTO>(`/home/${product_id}/actions`, { kind: 'added', ...added }, { at: new Date().toISOString() }),
+    undo: (id: number) => undoOrRedo({ id, undone: true }),
+    refresh: (isNew: boolean) => void refresh(client, isNew ? 'products' : 'home'),
+  };
+}
 
 /** The history of a product without undone entries, the newest first. */
 export const useMovements = (productId: number) =>
@@ -182,8 +198,7 @@ export const useMovements = (productId: number) =>
   });
 
 /** Undoes an entry of the history or, with `undone: false`, brings it back. A purchase also unticks its row on the list. */
-export const useUndoMovement = () =>
-  useHomeChange(
-    ({ id, undone }: { id: number; undone: boolean }) => api.put<MovementDTO>(`/movements/${id}/undone`, { undone }),
-    'purchases'
-  );
+export const useUndoMovement = () => {
+  const client = useQueryClient();
+  return useMutation({ mutationFn: undoOrRedo, onSuccess: () => refreshFirst(client, 'purchases') });
+};

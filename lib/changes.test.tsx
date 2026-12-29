@@ -1,3 +1,4 @@
+'use no memo'; // Every start here has a React of its own, that the compiler does not know.
 /// <reference types="jest" />
 import type * as ReactQuery from '@tanstack/react-query';
 import type * as Persist from '@tanstack/react-query-persist-client';
@@ -9,24 +10,40 @@ import type * as List from '@/data/list';
 import type * as SavedChanges from '@/hooks/use-saved-changes';
 import type * as Changes from '@/lib/changes';
 import type * as Errors from '@/lib/errors';
+import type * as SavedCache from '@/lib/saved-cache';
 import type * as Session from '@/lib/session';
 import type * as Client from '@/query-client';
 
 // The disk of the phone outlives every restart of the app.
 const mockDisk = new Map<string, string>();
 const mockKeychain = new Map<string, string>();
+const mockWrites: string[] = [];
+/** What happens when the waiting changes are read from the disk. */
+const mockReading = { before: async () => {} };
 const mockStorage = (values: Map<string, string>) => ({
   get: async (key: string) => values.get(key) ?? null,
-  set: async (key: string, value: string) => void values.set(key, value),
+  set: async (key: string, value: string) => {
+    mockWrites.push(key);
+    values.set(key, value);
+  },
   remove: async (key: string) => void values.delete(key),
 });
 jest.mock('@react-native-async-storage/async-storage', () => {
   const { get, set, remove } = mockStorage(mockDisk);
-  return { getItem: get, setItem: set, removeItem: remove };
+  return {
+    getItem: async (key: string) => {
+      if (key === 'fenne-v2-changes-1-10') await mockReading.before();
+      return get(key);
+    },
+    setItem: set,
+    removeItem: remove,
+    getAllKeys: async () => [...mockDisk.keys()],
+    multiRemove: async (keys: string[]) => keys.forEach((key) => mockDisk.delete(key)),
+  };
 });
 jest.mock('expo-secure-store', () => {
   const { get, set, remove } = mockStorage(mockKeychain);
-  return { getItemAsync: get, setItemAsync: set, deleteItemAsync: remove };
+  return { getItem: () => null, getItemAsync: get, setItemAsync: set, deleteItemAsync: remove };
 });
 
 const mockNetwork = { isConnected: true };
@@ -48,6 +65,10 @@ class Server {
   outcomes: Outcome[] = [];
   received: Sent[] = [];
   written: Sent[] = [];
+  /** What was fetched, by the end of its address. */
+  read: string[] = [];
+  /** How long an answer to a GET takes. */
+  readTime = 20;
   running = 0;
   mostAtOnce = 0;
 
@@ -56,8 +77,9 @@ class Server {
     const user = this.tokens[headers.Authorization?.replace('Bearer ', '')];
     if (!user) return this.answer(401, { status: 'error', errors: { base: ['unauthorized'] } });
     if (method === 'GET') {
-      const data = this.read(url, user);
-      await new Promise((done) => setTimeout(done, 20));
+      this.read.push(url.split('/api/')[1]!);
+      const data = this.dataAt(url, user);
+      await new Promise((done) => setTimeout(done, this.readTime));
       return this.answer(200, { status: 'success', data });
     }
 
@@ -89,7 +111,7 @@ class Server {
     return this.answer(200, { status: 'success', data: {} });
   }
 
-  private read(url: string, user: number) {
+  private dataAt(url: string, user: number) {
     const household = this.households[user];
     if (url.endsWith('/api/me')) return { id: user };
     if (url.endsWith('/api/family')) return { id: household };
@@ -118,7 +140,8 @@ async function startApp({ online = true } = {}) {
   const { useSavedChanges } = jest.requireActual<typeof SavedChanges>('@/hooks/use-saved-changes');
   const changes = jest.requireActual<typeof Changes>('@/lib/changes');
   const session = jest.requireActual<typeof Session>('@/lib/session');
-  const { queryClient, WEEK_IN_MS } = jest.requireActual<typeof Client>('@/query-client');
+  const { queryClient } = jest.requireActual<typeof Client>('@/query-client');
+  const { flushSavedCache, savedCacheOptions } = jest.requireActual<typeof SavedCache>('@/lib/saved-cache');
 
   let screen!: ReturnType<typeof useScreen>;
   const seen: unknown[] = [];
@@ -126,6 +149,7 @@ async function startApp({ online = true } = {}) {
     useSavedChanges();
     return {
       amount: home.useHome().data?.[0]?.fresh,
+      rows: list.useList().data,
       setStock: home.useSetStock(),
       add: list.useAddToList(),
       remove: list.useRemoveFromList(),
@@ -152,7 +176,7 @@ async function startApp({ online = true } = {}) {
       <PersistQueryClientProvider
         key={cacheScope}
         client={queryClient}
-        persistOptions={{ persister, buster: cacheScope, maxAge: WEEK_IN_MS }}
+        persistOptions={{ persister, ...savedCacheOptions(cacheScope) }}
       >
         <Screen />
       </PersistQueryClientProvider>
@@ -185,6 +209,7 @@ async function startApp({ online = true } = {}) {
       await act(async () => onlineManager.setOnline(value));
       await wait();
     },
+    startRefetching: () => void queryClient.invalidateQueries(),
     refetch: async () => {
       await act(async () => void queryClient.invalidateQueries());
       await wait();
@@ -193,13 +218,27 @@ async function startApp({ online = true } = {}) {
       await act(async () => { await session.setSessionToken(token); });
       await wait();
     },
+    /** Closed and opened again for the same owner before the first opening has read the disk. */
+    reopen: async () => {
+      await act(async () => {
+        changes.closeChanges();
+        changes.forgetChanges(queryClient);
+        for (let i = 0; i < 2; i++) {
+          void changes.openChanges(queryClient, '1-10');
+          if (!i) changes.closeChanges();
+        }
+      });
+      await wait(10);
+    },
+    forgetAccount: () => act(async () => { await session.forgetAccount(); }),
     signOut: () => act(async () => { await session.signOut(); }),
     leave: async () => {
       await act(async () => screen.leave.mutate());
       await wait();
     },
-    /** The system ends the app: from now on nothing it does reaches the disk or the server. */
+    /** The system ends the app, after it went to the background: from now on nothing it does reaches the disk or the server. */
     kill: async () => {
+      await act(async () => flushSavedCache());
       const saved = [new Map(mockDisk), new Map(mockKeychain)];
       const { fetch } = globalThis;
       globalThis.fetch = (() => new Promise(() => {})) as never;
@@ -219,6 +258,7 @@ const amounts = (sent: Sent[]) => sent.map(({ amount }) => amount);
 
 beforeEach(async () => {
   jest.useFakeTimers();
+  mockReading.before = async () => {};
   mockDisk.clear();
   mockKeychain.clear();
   mockKeychain.set('ee3ad6fddfadb72', 'ola-token');
@@ -239,6 +279,49 @@ it('shows a change at once and keeps it after the answer', async () => {
   expect(app.screen()).toMatchObject({ amount: 3, waiting: 0 });
   expect(app.seen).toEqual([6, 3]);
   expect(amounts(server.written)).toEqual([3]);
+});
+
+it('fetches what a change touches once, and only that', async () => {
+  server.read = [];
+  await app.set(3);
+  await app.wait();
+  expect(server.read.sort()).toEqual(['home', 'list_items']);
+});
+
+it('fetches once after many changes, and the screen never goes back to an earlier one', async () => {
+  await app.setOnline(false);
+  for (const amount of [5, 4, 3, 2, 1]) await app.set(amount);
+  server.read = [];
+  app.seen.length = 0;
+  await app.setOnline(true);
+  await app.wait(1000);
+  expect(amounts(server.written)).toEqual([5, 4, 3, 2, 1]);
+  expect(server.read.filter((path) => path === 'home').length).toBe(1);
+  expect(app.seen).toEqual([1]);
+  expect(app.screen()).toMatchObject({ amount: 1, waiting: 0 });
+});
+
+it('does not show an answer from before a saved change while the next one is being saved', async () => {
+  server.readTime = 30;
+  await app.act(() => {
+    app.startRefetching();
+    app.screen().remove('row');
+    app.screen().setStock(5, { amount: 2, unit: 'szt.' });
+  });
+  await app.wait(25);
+  expect(app.screen()).toMatchObject({ rows: [], waiting: 1 });
+});
+
+it('shows what the saved changes touched also when the next one cannot be saved for long', async () => {
+  await app.setOnline(false);
+  await app.set(3);
+  await app.set(2);
+  server.outcomes = ['ok', ...Array(5).fill(503)];
+  server.read = [];
+  await app.setOnline(true);
+  await app.wait(500);
+  expect(app.screen()).toMatchObject({ amount: 2, waiting: 1 });
+  expect(server.read).toContain('list_items');
 });
 
 it('writes once when the connection breaks before or after the server got the change', async () => {
@@ -527,6 +610,89 @@ it('remembers the household of a change also after a restart', async () => {
   await app.setOnline(true);
   await app.wait(2000);
   expect(server.written).toEqual([]);
+});
+
+it('sends a waiting change once when the same person comes back while the disk is still being read', async () => {
+  await app.wait(2000);
+  await app.setOnline(false);
+  await app.set(3);
+  await app.kill();
+  app = await startApp({ online: false });
+  await app.reopen();
+  expect(app.screen()).toMatchObject({ amount: 3, waiting: 1 });
+  await app.setOnline(true);
+  expect(amounts(server.received)).toEqual([3]);
+});
+
+it('sends what was tapped during the start after what waited from before', async () => {
+  await app.wait(2000);
+  await app.setOnline(false);
+  await app.set(3);
+  await app.kill();
+
+  mockReading.before = () => new Promise((done) => setTimeout(done, 500));
+  app = await startApp();
+  await app.set(4);
+  await app.wait(300);
+  expect(app.screen().amount).toBe(4);
+  expect(server.received).toEqual([]);
+  await app.wait(1000);
+  expect(amounts(server.received)).toEqual([3, 4]);
+  expect(app.screen()).toMatchObject({ amount: 4, waiting: 0 });
+});
+
+it.each([
+  ['once', 1, [3, 4]],
+  ['every time', Infinity, [4]],
+])('does not lose the waiting changes when the disk refuses to be read %s', async (_, times, received) => {
+  await app.wait(2000);
+  await app.setOnline(false);
+  await app.set(3);
+  await app.kill();
+
+  let refusals = 0;
+  mockReading.before = async () => {
+    if (refusals++ < times) throw new Error('Disk busy');
+  };
+  app = await startApp();
+  await app.set(4);
+  await app.wait(5000);
+  expect(amounts(server.received)).toEqual(received);
+
+  mockReading.before = async () => {};
+  await app.kill();
+  app = await startApp();
+  await app.wait(5000);
+  expect(amounts(server.received).slice(0, 3).sort()).toEqual([3, 4]);
+});
+
+it('deletes only the changes of the person whose account is gone', async () => {
+  server.tokens = { ...server.tokens, 'kuba-token': 2, 'ola-again': 1 };
+  await app.setOnline(false);
+  await app.set(3);
+  await app.signOut();
+  await app.signIn('kuba-token');
+  await app.setOnline(true);
+  await app.setOnline(false);
+  await app.set(8);
+  await app.forgetAccount();
+  expect([...mockDisk.keys()].filter((key) => /changes|refused/.test(key)).sort()).toEqual(['fenne-v2-changes-1-10', 'fenne-v2-refused-1']);
+  await app.setOnline(true);
+  await app.signIn('ola-again');
+  await app.wait(2000);
+  expect(amounts(server.written)).toEqual([3]);
+});
+
+it('writes to the disk only what is different there', async () => {
+  await app.set(3);
+  await app.wait();
+  await app.kill();
+  mockWrites.length = 0;
+  app = await startApp();
+  await app.set(4);
+  await app.wait();
+  // The refused changes have not changed.
+  expect(new Set(mockWrites.filter((key) => /changes|refused/.test(key)))).toEqual(new Set(['fenne-v2-changes-1-10']));
 });
 
 it('does not leave the household while changes wait', async () => {

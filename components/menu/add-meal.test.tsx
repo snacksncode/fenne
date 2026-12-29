@@ -1,55 +1,69 @@
 /// <reference types="jest" />
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import AddMealScreen from '@/app/(app)/add-meal';
+import type { DishGroup, DishItem } from '@/components/recipes/recipe-groups';
 
 const mockAdd = jest.fn();
 const mockChangeDish = jest.fn();
 const mockBack = jest.fn();
 let mockLikely: string;
-let mockSuggested: { category: string; recipes: { id: number; name: string }[] };
-let mockParams: { date: string; meal?: string };
-const meal = { id: 5, name: 'Pizza', date: '2026-12-24', category: 'dinner', recipe_id: null };
+let mockSuggested: { category: string; recipes: { id: number; name: string }[] } | null;
+let mockParams: { date: string; replace?: string };
+const recipe = (id: number, name: string, meal_types: string[], product = 'Mąka') =>
+  ({ id, name, meal_types, ingredients: [{ label: null, product: { name: product } }] });
+const recipes = [recipe(1, 'Pizza', ['lunch']), recipe(2, 'Curry', ['lunch', 'dinner'], 'Papryka'), recipe(3, 'Tosty', ['breakfast']), recipe(4, 'Racuchy', [])];
+let mockRecipes: typeof recipes;
+const meal = { id: 5, name: 'Pizza u mamy', date: '2026-12-24', category: 'dinner', recipe_id: null };
 
-jest.mock('expo-router', () => ({ useLocalSearchParams: () => mockParams, useRouter: () => ({ back: mockBack }) }));
-jest.mock('@/components/menu/use-meal-changes', () => ({ useMealChanges: () => ({ add: mockAdd, changeDish: mockChangeDish }) }));
-const mockPresent = jest.fn();
-jest.mock('@/lib/sheet-context', () => ({ useSheets: () => ({ present: mockPresent }) }));
-jest.mock('@/components/menu/meal-place', () => ({ MealPlace: 'MealPlace' }));
-jest.mock('@/components/recipes/dish-picture', () => ({ DishPicture: () => null }));
-jest.mock('@/components/native/search-page', () => {
-  const { createElement } = jest.requireActual('react');
-  return { SearchPage: ({ children, top, ...props }: any) => createElement('SearchPage', props, top, children) };
-});
-jest.mock('@/components/native/section', () => ({ Section: 'Section' }));
-jest.mock('@/components/native/row', () => ({ Row: 'Row' }));
-jest.mock('@/components/native/states', () => ({ Pending: 'Pending', Empty: 'Empty', Failed: 'Failed' }));
-jest.mock('@/components/native/skeleton', () => ({ SkeletonRows: () => null }));
+jest.mock('expo-router', () => ({ useLocalSearchParams: () => mockParams, useNavigation: () => ({ addListener: () => () => {} }), Link: () => null }));
+jest.mock('@/lib/navigation', () => ({ go: { back: () => mockBack() } }));
+jest.mock('@/lib/haptics', () => ({ haptics: { select: () => {}, done: () => {} } }));
+jest.mock('@/hooks/use-meal-changes', () => ({ useMealChanges: () => ({ add: mockAdd, changeDish: mockChangeDish }) }));
+jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0 }) }));
+jest.mock('@/hooks/use-focus-on-open', () => ({ useFocusOnOpen: () => {} }));
+jest.mock('@/components/ui/bars', () => ({ Dock: 'View', GlassField: 'GlassField', useDockDrop: () => 0, useDockHeight: () => 0 }));
+jest.mock('@/components/ui/sheet-screen', () => ({ SheetHeader: 'SheetHeader' }));
+jest.mock('@/components/recipes/recipe-pages', () => ({
+  RecipePages: ({ children, ...props }: { times: object[]; chosen: number; children: (time: object, page: object, isInView: boolean) => object }) => {
+    const { createElement } = jest.requireActual<typeof import('react')>('react');
+    return createElement('RecipePages', props, children(props.times[props.chosen]!, {}, true) as never);
+  },
+}));
+jest.mock('@/components/recipes/time-strip', () => ({ TimeBar: 'TimeBar' }));
+jest.mock('expo-secure-store', () => ({ getItem: () => null }));
+jest.mock('@/components/recipes/skeletons', () => ({ CardsSkeleton: 'CardsSkeleton' }));
+jest.mock('@/components/recipes/recipe-list', () => ({
+  RecipeList: ({ empty, ...props }: { groups: DishGroup[]; empty?: object }) => {
+    const { createElement } = jest.requireActual<typeof import('react')>('react');
+    return createElement('RecipeList', props, props.groups.some(({ items }) => items.length > 0) ? null : (empty as never));
+  },
+}));
+jest.mock('@/components/native/states', () => ({ Pending: 'Pending' }));
 jest.mock('@/data/meals', () => ({
-  CATEGORIES: ['lunch', 'dinner'],
+  CATEGORIES: ['breakfast', 'lunch', 'dinner', 'snack', 'baking'],
   useMealOfDay: (date: string, id: number) => (id === meal.id ? meal : undefined),
   useLikelyCategory: () => mockLikely,
   useSuggestedRecipes: () => mockSuggested,
 }));
 jest.mock('@/data/products', () => ({ useProducts: () => ({}), useCatalog: () => ({}) }));
-jest.mock('@/data/recipes', () => ({
-  useRecipes: () => ({
-    data: [
-      { id: 1, name: 'Pizza', meal_types: ['lunch'], ingredients: [] },
-      { id: 2, name: 'Curry', meal_types: [], ingredients: [{ label: null, product: { name: 'Papryka' } }] },
-    ],
-  }),
-}));
+jest.mock('@/data/recipes', () => ({ useRecipes: () => ({ data: mockRecipes }) }));
+jest.mock('@/components/recipes/first-recipe', () => ({ FirstRecipe: 'FirstRecipe' }));
 jest.mock('@/hooks/use-today', () => ({ useToday: () => '2026-12-22' }));
 jest.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: (key: string, { name }: { name?: string } = {}) => (name ? `„${name}”` : key), i18n: { language: 'pl' } }),
+  useTranslation: () => ({ t: (key: string, { name }: { name?: string } = {}) => (name ? `${key} ${name}` : key), i18n: { language: 'pl' } }),
 }));
 
 let app: ReactTestRenderer;
-const page = () => app.root.findByType('SearchPage' as never).props;
-const rows = () => app.root.findAllByType('Row' as never).map(({ props }) => props.name);
-const type = (text: string) => act(async () => page().onQueryChange(text));
-const pick = (name: string) =>
-  act(async () => app.root.findAllByType('Row' as never).find(({ props }) => props.name === name)!.props.onPress());
+const all = (type: string) => app.root.findAll((node) => String(node.type) === type).map(({ props }) => props);
+const box = () => all('RecipeList')[0]!;
+const items = (): DishItem[] => box().groups.flatMap((group: DishGroup) => group.items);
+const nameOf = (item: DishItem) => ('recipe' in item ? [item.recipe.name, ...item.ingredients].join(', ') : box().pick.nameOf(item.name));
+const rows = () => items().map(nameOf);
+const field = () => app.root.findByType('GlassField' as never).props;
+const write = (text: string) => act(async () => field().onChange(text));
+const pick = (name: string) => act(async () => box().pick.onPick(items().find((item) => nameOf(item) === name)));
+const pages = () => all('RecipePages')[0]!;
+const chooseTime = (name: string) => act(async () => all('TimeBar')[0]!.onChoose(pages().times.findIndex(({ value }: { value: string }) => value === name)));
 const open = (params: typeof mockParams) =>
   act(async () => {
     mockParams = params;
@@ -58,38 +72,47 @@ const open = (params: typeof mockParams) =>
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockRecipes = recipes;
   mockLikely = 'lunch';
   mockSuggested = { category: 'lunch', recipes: [{ id: 2, name: 'Curry' }] };
 });
 afterEach(() => act(() => app.unmount()));
 
-it('begins with the best recipe and has what was typed after what was found', async () => {
+it('begins with the suggestions and has the rest for the time after them', async () => {
   await open({ date: '2026-12-24' });
-  expect(rows()).toEqual(['Curry', 'Pizza', 'new_recipe']);
-  await type('piz');
-  expect(rows()).toEqual(['Pizza', '„piz”', 'new_recipe']);
+  expect(rows()).toEqual(['Curry', 'Pizza', 'Racuchy']);
 });
 
-it('says by which ingredient a recipe was found, after the ones found by the name', async () => {
+it('has all recipes when none is for the time, and nothing until the suggestions are known', async () => {
+  mockSuggested = { category: 'baking', recipes: [] };
+  mockRecipes = recipes.slice(0, 3);
   await open({ date: '2026-12-24' });
-  await type('p');
-  const details = app.root.findAllByType('Row' as never).map(({ props }) => [props.name, props.detail]);
-  expect(details.slice(0, 2)).toEqual([
-    ['Pizza', ''],
-    ['Curry', 'Papryka'],
-  ]);
+  expect(rows()).toEqual(['Pizza', 'Curry', 'Tosty']);
+  act(() => app.unmount());
+  mockSuggested = null;
+  await open({ date: '2026-12-24' });
+  expect(rows()).toEqual([]);
+});
+
+it('finds every recipe, the ones for the time first, and adds what was written', async () => {
+  mockLikely = 'breakfast';
+  await open({ date: '2026-12-24' });
+  await write('p');
+  expect(rows()).toEqual(['Pizza', 'Curry, Papryka', 'common:add_named p']);
+  await write('pizza');
+  expect(rows()).toEqual(['Pizza']);
 });
 
 it('keeps what was typed when the server does not answer, and closes after a successful try', async () => {
   await open({ date: '2026-12-24' });
-  await type('Obiad u mamy');
+  await write('Obiad u mamy');
   mockAdd.mockResolvedValueOnce(false);
-  await pick('„Obiad u mamy”');
+  await pick('common:add_named Obiad u mamy');
   expect(mockBack).not.toHaveBeenCalled();
-  expect(page().query).toBe('Obiad u mamy');
+  expect(field().value).toBe('Obiad u mamy');
 
   mockAdd.mockResolvedValueOnce(true);
-  await pick('„Obiad u mamy”');
+  await pick('common:add_named Obiad u mamy');
   expect(mockAdd).toHaveBeenLastCalledWith('Obiad u mamy', { date: '2026-12-24', category: 'lunch', recipe_id: null });
   expect(mockBack).toHaveBeenCalledTimes(1);
 });
@@ -107,20 +130,24 @@ it('asks for the same meal again after a lost answer, also when another one is l
 
 it('keeps the order until there are suggestions for another time', async () => {
   await open({ date: '2026-12-24' });
-  await act(async () => app.root.findByType('MealPlace' as never).props.onCategoryChange('dinner'));
-  expect(rows()).toEqual(['Curry', 'Pizza', 'new_recipe']);
-  mockSuggested = { category: 'dinner', recipes: [{ id: 1, name: 'Pizza' }] };
+  await chooseTime('dinner');
+  expect(rows()).toEqual(['Curry', 'Pizza', 'Racuchy']);
+  mockSuggested = { category: 'dinner', recipes: [{ id: 4, name: 'Racuchy' }] };
   await act(async () => app.update(<AddMealScreen />));
-  expect(rows()).toEqual(['Pizza', 'Curry', 'new_recipe']);
+  expect(rows()).toEqual(['Racuchy', 'Curry']);
+  mockAdd.mockResolvedValueOnce(true);
+  await pick('Curry');
+  expect(mockAdd).toHaveBeenLastCalledWith('Curry', { date: '2026-12-24', category: 'dinner', recipe_id: 2 });
 });
 
 it('adds a meal once when touched twice before the screen is drawn again', async () => {
   await open({ date: '2026-12-24' });
   mockAdd.mockResolvedValue(true);
-  const { onPress } = app.root.findAllByType('Row' as never)[0].props;
+  const { onPick } = box().pick;
+  const [first] = items();
   await act(async () => {
-    onPress();
-    onPress();
+    onPick(first);
+    onPick(first);
   });
   expect(mockAdd).toHaveBeenCalledTimes(1);
 });
@@ -135,34 +162,21 @@ it('leaves other screens alone when it was closed while saving', async () => {
   expect(mockBack).not.toHaveBeenCalled();
 });
 
-it('adds a meal once when touched twice', async () => {
-  await open({ date: '2026-12-24' });
-  let save!: (isSaved: boolean) => void;
-  mockAdd.mockReturnValue(new Promise((resolve) => (save = resolve)));
+it('puts another dish in the place of a planned one', async () => {
+  await open({ date: '2026-12-24', replace: '5' });
+  mockChangeDish.mockResolvedValue(true);
+  await write('Pizza');
   await pick('Pizza');
-  await pick('Pizza');
-  await act(async () => save(true));
-  expect(mockAdd).toHaveBeenCalledTimes(1);
-});
-
-it('adds to another day and time when they are changed', async () => {
-  await open({ date: '2026-12-24' });
-  const place = () => app.root.findByType('MealPlace' as never).props;
-  mockPresent.mockResolvedValueOnce('2026-12-26');
-  await act(async () => place().onMove());
-  await act(async () => place().onCategoryChange('dinner'));
-  expect(place()).toMatchObject({ date: '2026-12-26', category: 'dinner' });
-  mockAdd.mockResolvedValueOnce(true);
-  await pick('Pizza');
-  expect(mockAdd).toHaveBeenLastCalledWith('Pizza', { date: '2026-12-26', category: 'dinner', recipe_id: 1 });
-});
-
-it('starts with the name of a meal written by hand and changes that meal', async () => {
-  await open({ date: '2026-12-24', meal: '5' });
-  expect(page().query).toBe('Pizza');
-  mockChangeDish.mockResolvedValueOnce(true);
-  await type('Pizza u mamy');
-  await pick('„Pizza u mamy”');
-  expect(mockChangeDish).toHaveBeenCalledWith(meal, 'Pizza u mamy', null);
+  expect(mockChangeDish).toHaveBeenCalledWith(meal, { name: 'Pizza', recipe_id: 1, category: 'dinner' });
   expect(mockBack).toHaveBeenCalled();
+});
+
+it('begins with the first recipe instead of a keyboard while there are none, and still takes a name', async () => {
+  mockRecipes = [];
+  await open({ date: '2026-12-24' });
+  expect(app.root.findAllByType('FirstRecipe' as never)).toHaveLength(1);
+  expect(field().isFocused).toBe(false);
+  await write('Obiad u mamy');
+  expect(app.root.findAllByType('FirstRecipe' as never)).toHaveLength(0);
+  expect(rows()).toEqual(['common:add_named Obiad u mamy']);
 });

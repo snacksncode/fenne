@@ -1,6 +1,6 @@
 /// <reference types="jest" />
 import type { ListItemDTO } from './list';
-import { addRow, checkRow, deleteRow, findRow, setPack, setQuantity, takeBack, withAnswer } from './list-rows';
+import { addRow, checkRow, deleteRow, findRow, listedAmount, restoreRow, setPack, setQuantity, takeBack, withAnswer } from './list-rows';
 
 const milk = { id: 1, name: 'Mleko', aisle: 'nabial-i-jajka', unit: 'ml', pack_size: 1000 } as const;
 const eggs = { id: 2, name: 'Jajka', aisle: 'nabial-i-jajka', unit: 'szt.', pack_size: null } as const;
@@ -107,12 +107,34 @@ it('deletes a row', () => {
   expect(left).toEqual([rows[1]]);
 });
 
+it('brings a deleted row back to its place as it was, or into the row that is there since then', () => {
+  const planned = row('a', milk, { from_menu: true, packs: 2, needed_amount: 1500 });
+  const last = row('b', eggs, { added_at: at });
+  expect(twice(restoreRow, deleteRow([planned, last], { id: 'a' }), { id: 'a', row: planned })).toEqual([planned, last]);
+  expect(twice(restoreRow, [row('c', milk, { packs: 1 })], { id: 'a', row: planned })).toMatchObject([{ id: 'c', packs: 3, from_menu: true }]);
+});
+
 it('fills the row up to full packs after the answer about their size', () => {
   const rows = [row('a', flour, { from_menu: true, needed_amount: 240, checked_at: at, ask_pack: true })];
   expect(twice(setPack, rows, { id: 'a', pack_size: 100 })[0]).toMatchObject({
     packs: 3, pack_size: 100, ask_pack: false, product: { pack_size: 100 },
   });
   expect(twice(setPack, rows, { id: 'a', ask_pack: false })[0]).toEqual({ ...rows[0], ask_pack: false });
+});
+
+describe('a size known only after the row was written from the Menu', () => {
+  const written = (pack_size: number | null) => row('a', { ...flour, pack_size }, { from_menu: true, from_hand: false, needed_amount: 1200 });
+
+  it('counts in full packs, anew for every size', () => {
+    expect([null, 500, 1000].map((size) => listedAmount(written(size)))).toEqual([1200, 1500, 2000]);
+    const hand = row('b', { ...flour, pack_size: 500 });
+    expect(addRow([written(500)], { id: 'b', product: hand.product, at })[0]).toMatchObject({ packs: 4, pack_size: 500, needed_amount: 1200 });
+  });
+
+  it('leaves the rest in packs', () => {
+    const rows = checkRow([written(500)], { id: 'a', checked: true, at, bought: { packs: 2 }, rest_id: 'rest' });
+    expect(rows).toMatchObject([{ packs: 2, checked_at: at }, { id: 'rest', packs: 1, amount: null, pack_size: 500 }]);
+  });
 });
 
 describe('the answer of the server', () => {

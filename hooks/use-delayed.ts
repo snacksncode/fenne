@@ -5,7 +5,7 @@ const WAIT = 500;
 /** What has appeared stays at least so long, or it would blink. */
 const LEAST = 200;
 
-/** For a skeleton or a spinner: true only when `isOn` lasts, and then never just for a blink. */
+/** For a spinner: true only when `isOn` lasts, and then never just for a blink. A skeleton has nothing to wait for. */
 export function useDelayed(isOn: boolean): boolean {
   const [isShown, setIsShown] = useState(false);
   const shownAt = useRef(0);

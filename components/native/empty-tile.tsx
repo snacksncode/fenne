@@ -1,28 +1,23 @@
 import { useIsFocused } from 'expo-router';
-import { useEffect, useRef } from 'react';
+import { type ReactNode, useEffect, useRef } from 'react';
 import { View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSpring } from 'react-native-reanimated';
-import { Mark } from '@/components/native/mark';
 import { SystemIcon, type IconName } from '@/components/native/system-icon';
 import { pop } from '@/constants/motion';
 import { createStyles, useColors } from '@/hooks/use-styles';
-import { haptics } from '@/lib/haptics';
 
 type Props = {
   symbol: IconName;
-  /** `new` when there is nothing yet, `quiet` when nothing fits, is gone or has failed. */
-  tone: 'new' | 'quiet';
   size?: number;
 };
 
-/** The symbol of a screen that has nothing to show, on a large tile like the ones of the aisles. */
-export function EmptyTile({ symbol, tone, size = TILE }: Props) {
+/** The symbol of what has failed, on a quiet tile like the ones of the aisles. */
+export function EmptyTile({ symbol, size = TILE }: Props) {
   const colors = useColors();
-  const [background, color] = tone === 'new' ? (['newTile', 'newSymbol'] as const) : (['quietTile', 'quietSymbol'] as const);
   return (
-    <Mark size={size} background={colors[background]}>
-      <SystemIcon of={symbol} isFixed size={size * SYMBOL} color={color} strokeWidth={2.2} />
-    </Mark>
+    <Tile size={size} color={colors.tile}>
+      <SystemIcon of={symbol} isFixed size={size * SYMBOL} color="onTile" strokeWidth={2.2} />
+    </Tile>
   );
 }
 
@@ -40,22 +35,25 @@ export function DoneTile({ symbol }: { symbol: IconName }) {
     // Without motion they are simply there.
     tile.set(withSpring(1, pop));
     tick.set(withDelay(120, withSpring(1, pop)));
-    haptics.check();
   }, [isSeen, tile, tick]);
   const tileStyle = useAnimatedStyle(() => ({ transform: [{ scale: tile.get() }] }));
   const tickStyle = useAnimatedStyle(() => ({ transform: [{ scale: tick.get() }] }));
   return (
     <View>
       <Animated.View style={tileStyle}>
-        <Mark size={TILE} background={colors.doneTile}>
-          <SystemIcon of={symbol} isFixed size={TILE * SYMBOL} color="good" strokeWidth={2.2} />
-        </Mark>
+        <Tile size={TILE} color={colors.tileDone}>
+          <SystemIcon of={symbol} isFixed size={TILE * SYMBOL} color="onTileDone" strokeWidth={2.2} />
+        </Tile>
       </Animated.View>
       <Animated.View style={[styles.badge, tickStyle]}>
-        <SystemIcon of="check" isFixed size={17} color="page" strokeWidth={3.2} />
+        <SystemIcon of="check" isFixed size={17} color="onDone" strokeWidth={3.2} />
       </Animated.View>
     </View>
   );
+}
+
+function Tile({ size, color, children }: { size: number; color: string; children: ReactNode }) {
+  return <View style={{ width: size, height: size, borderRadius: size * 0.3, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', backgroundColor: color }}>{children}</View>;
 }
 
 const TILE = 76;
@@ -75,6 +73,6 @@ const useStyles = createStyles((colors) => ({
     // Cut out of the tile.
     borderWidth: 4,
     borderColor: colors.page,
-    backgroundColor: colors.good,
+    backgroundColor: colors.done,
   },
 }));

@@ -1,94 +1,63 @@
-import { useEffect, useState } from 'react';
+import { StatusBar } from 'expo-status-bar';
+import { HousePlus, KeyRound, UserRound } from 'lucide-react-native';
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, View } from 'react-native';
-import Animated from 'react-native-reanimated';
+import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Button } from '@/components/native/button';
-import { Fox } from '@/components/native/states';
+import { DishWall, FenneName } from '@/components/account/dish-wall';
 import { Text } from '@/components/native/text';
-import { MessageBar } from '@/components/native/message-bar';
-import { MARGIN, type } from '@/constants/design';
-import { useSession } from '@/contexts/session';
+import { BigButton } from '@/components/ui/options';
+import { photoTopShade } from '@/constants/colors';
+import { MARGIN } from '@/constants/design';
+import { useSession } from '@/hooks/use-session';
 import { useStart } from '@/data/account';
-import { useLargeText } from '@/hooks/use-large-text';
-import { createStyles } from '@/hooks/use-styles';
+import { useColors } from '@/hooks/use-styles';
 import { hideMessage, showError } from '@/lib/message';
-import { useSheets } from '@/lib/sheet-context';
+import { openSheet } from '@/lib/sheets';
 
-/** Three ways into the app. */
+/** Three ways into the app. Somebody new is in it at once, and one recipe leads from there. */
 export default function WelcomeScreen() {
   const { t } = useTranslation('account');
-  const styles = useStyles();
-  const insets = useSafeAreaInsets();
-  const isLargeText = useLargeText();
-  const { hasEverLoggedIn } = useSession();
-  const { present } = useSheets();
+  const c = useColors();
+  const { top, bottom } = useSafeAreaInsets();
+  const { hasExpired } = useSession();
   const start = useStart();
-
-  // Under a sheet only the ears of the fox would stick out.
-  const [isCovered, setIsCovered] = useState(hasEverLoggedIn);
-  const open = async (sheet: 'log-in' | 'start-with-code') => {
-    setIsCovered(true);
-    await present(sheet);
-    setIsCovered(false);
-  };
 
   // "Cofnij" of the last session would have nobody to work for.
   useEffect(hideMessage, []);
+  // Nobody asked to leave, so it says at once why the app is gone.
   useEffect(() => {
-    if (hasEverLoggedIn) void present('log-in').then(() => setIsCovered(false));
-  }, [hasEverLoggedIn, present]);
+    if (hasExpired) void openSheet('log-in');
+  }, [hasExpired]);
 
   const begin = () => start.mutate({ name: t('default_name') }, { onError: (error) => showError(error, t) });
+  const open = (sheet: 'log-in' | 'start-with-code') => {
+    if (!start.isPending) void openSheet(sheet);
+  };
   return (
-    <ScrollView
-      alwaysBounceVertical={false}
-      style={styles.screen}
-      contentContainerStyle={[styles.content, { paddingTop: insets.top + 20, paddingBottom: insets.bottom + 12 }]}
-    >
-      <Animated.View style={[styles.brand, isCovered && styles.covered]}>
-        <Fox width={176} />
-        <Text accessibilityRole="header" maxFontSizeMultiplier={1.4} style={styles.name}>
-          Fenne
-        </Text>
-        <Text color="labelMuted" style={styles.words}>
-          {t('welcome')}
-        </Text>
-      </Animated.View>
-      <View style={styles.ways}>
-        <MessageBar />
-        <Button variant="main" title={t('start')} isLoading={start.isPending} onPress={begin} />
-        <View style={[styles.others, isLargeText && styles.stacked]}>
-          <Button title={t('have_account')} isDisabled={start.isPending} style={!isLargeText && styles.half} onPress={() => void open('log-in')} />
-          <Button
-            title={t('have_code')}
-            isDisabled={start.isPending}
-            style={!isLargeText && styles.half}
-            onPress={() => void open('start-with-code')}
-          />
+    <View style={{ flex: 1, backgroundColor: c.page, paddingBottom: bottom + 12 }}>
+      {/* The clock is readable also on a white plate. */}
+      <StatusBar style="light" />
+      <View style={{ flex: 1 }}>
+        <DishWall />
+        <View pointerEvents="none" style={[s.shade, { height: top + 44 }]} />
+      </View>
+      <View style={s.content}>
+        <View style={{ gap: 2 }}>
+          <FenneName />
+          <Text variant="title2" color="onSurfaceMuted" maxFontSizeMultiplier={1.4}>{t('welcome')}</Text>
+        </View>
+        <View style={{ gap: 8 }}>
+          <BigButton text={t('start')} Icon={HousePlus} isBusy={start.isPending} onPress={begin} />
+          <BigButton isQuiet text={t('have_account')} Icon={UserRound} onPress={() => open('log-in')} />
+          <BigButton isQuiet text={t('have_code')} Icon={KeyRound} onPress={() => open('start-with-code')} />
         </View>
       </View>
-    </ScrollView>
+    </View>
   );
 }
 
-const useStyles = createStyles((colors) => ({
-  screen: { flex: 1, backgroundColor: colors.page },
-  content: { flexGrow: 1, gap: 32, paddingHorizontal: MARGIN },
-  brand: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    opacity: 1,
-    transitionProperty: 'opacity',
-    transitionDuration: 200,
-  },
-  covered: { opacity: 0 },
-  // The only place with letters this large.
-  name: { ...type.title, fontSize: 44, lineHeight: 50, letterSpacing: -1, paddingTop: 12 },
-  words: { paddingTop: 4, textAlign: 'center' },
-  ways: { gap: 8 },
-  others: { flexDirection: 'row', gap: 8 },
-  stacked: { flexDirection: 'column' },
-  half: { flex: 1 },
-}));
+const s = StyleSheet.create({
+  shade: { position: 'absolute', top: 0, left: 0, right: 0, experimental_backgroundImage: photoTopShade },
+  content: { paddingHorizontal: MARGIN, gap: 24 },
+});

@@ -1,14 +1,12 @@
-import { useQueryClient } from '@tanstack/react-query';
-import { useRef } from 'react';
+import { type ReactNode, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { EmailCode } from '@/components/account/email-code';
-import { useFields } from '@/components/account/fields';
-import { formatJoinCode, useSayMoved } from '@/components/account/household';
-import { Step, StepNote } from '@/components/account/step';
-import { Sheet } from '@/components/native/sheet';
-import { useSession } from '@/contexts/session';
+import { EmailSteps } from '@/components/account/email-steps';
+import { HomeSteps } from '@/components/account/home-steps';
+import { SheetForm } from '@/components/account/sheet-form';
+import { useSayMoved } from '@/components/account/use-say-moved';
+import { SheetFrame } from '@/components/ui/sheet';
+import { useSession } from '@/hooks/use-session';
 import {
-  meQuery,
   useAddEmail,
   useChangePassword,
   useFamily,
@@ -16,90 +14,52 @@ import {
   useLogIn,
   useLogInWithCode,
   useMe,
+  useSavedEmail,
   useStart,
   useUpdateMe,
-  type HouseholdDTO,
 } from '@/data/account';
 import { ApiError } from '@/lib/errors';
-import { useSheets } from '@/lib/sheet-context';
+import { type AccountSheet, closeSheets, sheetClosed } from '@/lib/sheets';
 
-declare module '@/lib/sheet-context' {
-  interface Sheets {
-    'log-in': object;
-    'start-with-code': object;
-    name: object;
-    email: object;
-    password: object;
-    'join-household': object;
-  }
-}
-
-const joinCode = { autoFocus: true, autoCapitalize: 'characters', autoCorrect: false, autoComplete: 'off' } as const;
-
-function LogInSheet() {
+function LogIn() {
   const { t } = useTranslation(['account', 'errors']);
   const { hasExpired } = useSession();
   const withCode = useLogInWithCode();
   const withPassword = useLogIn();
   return (
-    <Sheet title={t('logging_in')}>
-      <EmailCode
-        note={hasExpired && t('errors:session_expired')}
-        verify={withCode.mutateAsync}
-        logIn={withPassword.mutateAsync}
-      />
-    </Sheet>
+    <EmailSteps
+      action={t('log_in')}
+      note={hasExpired ? t('errors:session_expired') : undefined}
+      verify={withCode.mutateAsync}
+      logIn={withPassword.mutateAsync}
+    />
   );
 }
 
-function StartWithCodeSheet() {
-  const { t } = useTranslation('account');
+function StartWithCode() {
   const start = useStart();
-  const fields = useFields({
-    fields: {
-      join_code: { ...joinCode, label: t('household_code') },
-      name: { label: t('your_name'), autoComplete: 'given-name' },
-    },
-    send: ({ name, join_code }) => start.mutateAsync({ name, join_code }),
-  });
+  return <HomeSteps hasName join={start.mutateAsync} />;
+}
+
+function JoinHousehold() {
+  const { t } = useTranslation('account');
+  const { data: household } = useFamily();
+  const join = useJoinFamily();
+  const sayMoved = useSayMoved();
   return (
-    <Sheet title={t('joining')}>
-      <Step {...fields} label={t('join')} />
-    </Sheet>
+    <HomeSteps
+      join={async ({ join_code }) => {
+        await join.mutateAsync(join_code);
+        if (household) sayMoved(t('joined'), household.join_code);
+      }}
+    />
   );
 }
 
-function NameSheet() {
+function Email() {
   const { t } = useTranslation('account');
-  const { dismiss } = useSheets();
-  const { data: me } = useMe();
-  const { mutateAsync: update } = useUpdateMe();
-  const { rows, submit, isSending, isFilled } = useFields({
-    fields: {
-      name: {
-        label: t('your_name'),
-        initial: me?.name === t('default_name') ? '' : me?.name,
-        autoFocus: true,
-        autoComplete: 'given-name',
-      },
-    },
-    send: async ({ name }) => {
-      await update({ name });
-      void dismiss('name');
-    },
-  });
-  return (
-    <Sheet title={t('your_name')} save={{ label: t('save'), onPress: submit, isSaving: isSending, isDisabled: !isFilled }}>
-      {rows}
-    </Sheet>
-  );
-}
-
-function EmailSheet() {
-  const { t } = useTranslation('account');
-  const { dismiss } = useSheets();
   const add = useAddEmail();
-  const client = useQueryClient();
+  const savedEmail = useSavedEmail();
   const isAnswerLost = useRef(false);
   const verify = async (answer: { email: string; code: string }) => {
     try {
@@ -108,80 +68,77 @@ function EmailSheet() {
       if (!(error instanceof ApiError)) isAnswerLost.current = true;
       if (!(error instanceof ApiError) || !isAnswerLost.current) throw error;
       // The code may be refused only because the first try did add the address.
-      const { email } = await client.fetchQuery({ ...meQuery, staleTime: 0, networkMode: 'always', retry: false });
-      if (email !== answer.email.toLowerCase()) throw error;
+      if ((await savedEmail()) !== answer.email.toLowerCase()) throw error;
     }
-    void dismiss('email');
+    void closeSheets();
   };
-  return (
-    <Sheet title={t('email')}>
-      <EmailCode verify={verify} />
-    </Sheet>
-  );
+  return <EmailSteps action={t('save')} verify={verify} />;
 }
 
-function PasswordSheet() {
-  const { t } = useTranslation(['account', 'errors']);
-  const { dismiss } = useSheets();
-  const change = useChangePassword();
-  const { rows, submit, isSending, isFilled } = useFields({
-    fields: {
-      current_password: { label: t('current_password'), autoFocus: true, secureTextEntry: true, autoComplete: 'current-password' },
-      new_password: {
-        label: t('new_password'),
-        secureTextEntry: true,
-        autoComplete: 'new-password',
-        check: (password) => {
-          if (password.length < 8) return t('errors:fields.new_password.invalid');
-          // The server counts bytes, and "ą" has two.
-          return new TextEncoder().encode(password).length > 72 ? t('password_too_long') : undefined;
-        },
-      },
-    },
-    send: async ({ current_password, new_password }) => {
-      await change.mutateAsync({ current_password, new_password });
-      void dismiss('password');
-    },
-  });
-  return (
-    <Sheet title={t('change_password')} save={{ label: t('save'), onPress: submit, isSaving: isSending, isDisabled: !isFilled }}>
-      {rows}
-    </Sheet>
-  );
-}
-
-function JoinHouseholdSheet() {
-  const { data: household } = useFamily();
-  return household ? <JoinHousehold household={household} /> : null;
-}
-
-function JoinHousehold({ household }: { household: HouseholdDTO }) {
+/** Asked on the way to an invitation, or changed in the settings. */
+function Name({ isInviting }: { isInviting?: boolean }) {
   const { t } = useTranslation('account');
-  const join = useJoinFamily();
-  const sayMoved = useSayMoved();
-  // With a dash that does not break a line.
-  const oldCode = formatJoinCode(household.join_code).replace('-', '\u2011');
-  const fields = useFields({
-    fields: { join_code: { ...joinCode, label: t('household_code') } },
-    send: async ({ join_code }) => {
-      await join.mutateAsync(join_code);
-      sayMoved(t('joined'), household.join_code);
-    },
-  });
+  const { data: me } = useMe();
+  const { mutateAsync: update } = useUpdateMe();
   return (
-    <Sheet title={t('other_household')}>
-      {/* Nothing here moves along, and without anybody left there only the code leads back. */}
-      {household.members.length === 1 && <StepNote>{t('way_back', { code: oldCode })}</StepNote>}
-      <Step {...fields} label={t('join')} />
-    </Sheet>
+    <SheetForm
+      title={t('your_name_question')}
+      action={isInviting ? t('next') : undefined}
+      fields={{
+        name: {
+          label: t('your_name'),
+          initial: me?.name === t('default_name') ? '' : me?.name,
+          autoCapitalize: 'words',
+          autoComplete: 'given-name',
+        },
+      }}
+      save={async ({ name }) => {
+        await update({ name: name?.trim() });
+        void closeSheets();
+      }}
+    />
   );
 }
 
-export const accountSheets = {
-  'log-in': LogInSheet,
-  'start-with-code': StartWithCodeSheet,
-  name: NameSheet,
-  email: EmailSheet,
-  password: PasswordSheet,
-  'join-household': JoinHouseholdSheet,
-};
+function Password() {
+  const { t } = useTranslation(['account', 'errors']);
+  const change = useChangePassword();
+  return (
+    <SheetForm
+      title={t('change_password')}
+      fields={{
+        current_password: { label: t('current_password'), secureTextEntry: true, autoCapitalize: 'none', autoComplete: 'current-password' },
+        new_password: {
+          label: t('new_password'),
+          secureTextEntry: true,
+          autoCapitalize: 'none',
+          autoComplete: 'new-password',
+          check: (password) => {
+            if (password.length < 8) return t('errors:fields.new_password.invalid');
+            // The server counts bytes, and "ą" has two.
+            return new TextEncoder().encode(password).length > 72 ? t('password_too_long') : undefined;
+          },
+        },
+      }}
+      save={async ({ current_password = '', new_password = '' }) => {
+        await change.mutateAsync({ current_password, new_password });
+        void closeSheets();
+      }}
+    />
+  );
+}
+
+const Sheet = ({ name, children }: { name: AccountSheet; children: ReactNode }) => <SheetFrame name={name} onDidDismiss={() => sheetClosed(name)}>{children}</SheetFrame>;
+
+/** Opened with `openSheet`. What is in a sheet is there only while it is open. */
+export const AccountSheets = () => (
+  <>
+    <Sheet name="log-in"><LogIn /></Sheet>
+    <Sheet name="start-with-code"><StartWithCode /></Sheet>
+    <Sheet name="join-household"><JoinHousehold /></Sheet>
+    <Sheet name="email"><Email /></Sheet>
+    <Sheet name="password"><Password /></Sheet>
+    <Sheet name="name"><Name /></Sheet>
+    <Sheet name="name-to-invite"><Name isInviting /></Sheet>
+  </>
+);

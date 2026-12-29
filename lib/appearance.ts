@@ -2,7 +2,7 @@ import * as SecureStore from 'expo-secure-store';
 import { Appearance } from 'react-native';
 
 /** `auto` follows the phone. */
-export type AppearanceChoice = 'auto' | 'light' | 'dark';
+type AppearanceChoice = 'auto' | 'light' | 'dark';
 
 const KEY = 'appearance';
 

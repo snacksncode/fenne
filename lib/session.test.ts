@@ -1,3 +1,4 @@
+import type * as SavedCacheModule from '@/lib/saved-cache';
 import type * as SessionModule from '@/lib/session';
 import type * as TransportModule from '@/lib/api';
 
@@ -6,15 +7,13 @@ jest.mock('expo-notifications', () => ({
   cancelAllScheduledNotificationsAsync: jest.fn(async () => {}),
   dismissAllNotificationsAsync: jest.fn(async () => {}),
 }));
-jest.mock('@react-native-async-storage/async-storage', () => ({ getItem: jest.fn(), setItem: jest.fn(), removeItem: jest.fn() }));
+jest.mock('@react-native-async-storage/async-storage', () => ({ getItem: jest.fn(), setItem: jest.fn(async () => {}), removeItem: jest.fn(async () => {}), getAllKeys: jest.fn(async () => []), multiRemove: jest.fn(async () => {}) }));
 jest.mock('@/query-client', () => ({
   queryClient: new (jest.requireActual('@tanstack/react-query').QueryClient)(),
-  asyncStoragePersister: { removeClient: jest.fn().mockResolvedValue(undefined) },
-  TANSTACK_QUERY_CACHE_KEY: 'query-cache',
-  V1_CACHE_KEY: 'v1-query-cache',
 }));
 
 let session: typeof SessionModule;
+let saved: typeof SavedCacheModule;
 let transport: typeof TransportModule;
 let storage: typeof import('expo-secure-store');
 let phone: { cancelAllScheduledNotificationsAsync: jest.Mock; dismissAllNotificationsAsync: jest.Mock };
@@ -29,6 +28,7 @@ beforeEach(() => {
   jest.mocked(storage.deleteItemAsync).mockImplementation(async (key) => { secure.delete(key); });
   phone = jest.requireMock('expo-notifications');
   session = jest.requireActual('@/lib/session');
+  saved = jest.requireActual('@/lib/saved-cache');
   transport = jest.requireActual('@/lib/api');
   globalThis.fetch = jest.fn();
 });
@@ -44,7 +44,7 @@ it('hydrates once and shares credentials with request transport without per-requ
 
 it('settles simultaneous unauthorized requests and clears both secure and query state', async () => {
   await session.hydrateSession();
-  const { queryClient, asyncStoragePersister } = jest.requireMock('@/query-client');
+  const { queryClient } = jest.requireMock('@/query-client');
   queryClient.setQueryData(['groceries'], ['old family']);
   jest.mocked(fetch).mockResolvedValue({ status: 401, ok: false, headers: new Headers(), json: async () => ({ status: 'error', errors: { base: ['unauthorized'] } }) } as Response);
   const results = await Promise.allSettled([transport.api.get('/products'), transport.api.get('/pantry_entries')]);
@@ -52,7 +52,7 @@ it('settles simultaneous unauthorized requests and clears both secure and query 
   expect(session.getSession().token).toBeNull();
   expect(secure.has(session.TOKEN_KEY)).toBe(false);
   expect(queryClient.getQueryData(['groceries'])).toBeUndefined();
-  expect(asyncStoragePersister.removeClient).toHaveBeenCalledTimes(1);
+  expect(jest.requireMock('@react-native-async-storage/async-storage').removeItem.mock.calls.filter(([key]: [string]) => key === 'fenne-v2-queries')).toHaveLength(1);
 });
 
 it.each([200, 401])('ignores an old request after signing into a different session (status %s)', async (status) => {
@@ -123,12 +123,15 @@ it('fails closed when secure storage cannot hydrate', async () => {
 it('does not restore an old cache if logout happens while storage is being read', async () => {
   await session.hydrateSession();
   const cache = jest.requireMock('@react-native-async-storage/async-storage');
-  let finish!: (value: string) => void;
-  cache.getItem.mockImplementation(() => new Promise((resolve) => { finish = resolve; }));
+  const reads: ((value: string) => void)[] = [];
+  cache.getItem.mockImplementation(() => new Promise((resolve) => { reads.push(resolve); }));
   const persister = session.createSessionPersister('old-scope');
+  // The first one gets what was read at the start.
+  await persister.restoreClient();
   const restoring = persister.restoreClient();
+  expect(reads).toHaveLength(2);
   await session.signOut();
-  finish(JSON.stringify({ timestamp: Date.now(), buster: 'old-scope', clientState: { queries: [], mutations: [] } }));
+  for (const finish of reads) finish(JSON.stringify({ timestamp: Date.now(), buster: 'old-scope', clientState: { queries: [], mutations: [] } }));
   await expect(restoring).resolves.toBeUndefined();
 });
 
@@ -145,7 +148,8 @@ it('does not save a cache through an old persister after logout', async () => {
   const cache = jest.requireMock('@react-native-async-storage/async-storage');
   const persister = session.createSessionPersister('old-scope');
   await session.signOut();
-  await persister.persistClient({ timestamp: Date.now(), buster: 'old-scope', clientState: { queries: [], mutations: [] } });
+  void persister.persistClient({ timestamp: Date.now(), buster: 'old-scope', clientState: { queries: [], mutations: [] } });
+  await saved.flushSavedCache();
   expect(cache.setItem).not.toHaveBeenCalled();
 });
 
@@ -154,7 +158,7 @@ it('keeps the V1 token but deletes the V1 cache', async () => {
   const cache = jest.requireMock('@react-native-async-storage/async-storage');
   await session.hydrateSession();
   expect(session.getSession().token).toBe('old-token');
-  expect(cache.removeItem).toHaveBeenCalledWith('v1-query-cache');
+  expect(cache.removeItem).toHaveBeenCalledWith('TANSTACK_QUERY_CACHE_KEY');
 });
 
 it('does not adopt an unauthenticated legacy cache', async () => {
@@ -165,21 +169,55 @@ it('does not adopt an unauthenticated legacy cache', async () => {
   await expect(persister.restoreClient()).resolves.toBeUndefined();
 });
 
+const useDisk = (...saved: [string, string][]) => {
+  const disk = new Map(saved);
+  const cache = jest.requireMock('@react-native-async-storage/async-storage');
+  cache.getItem.mockImplementation(async (key: string) => disk.get(key) ?? null);
+  cache.setItem.mockImplementation(async (key: string, value: string) => { disk.set(key, value); });
+  cache.removeItem.mockImplementation(async (key: string) => { disk.delete(key); });
+  return disk;
+};
+const copy = { timestamp: 1, buster: 'old-scope', clientState: { queries: [], mutations: [] } };
+
+it('reads the saved data together with the credentials, and uses it once', async () => {
+  useDisk(['fenne-v2-queries', JSON.stringify(copy)]);
+  const { getItem } = jest.requireMock('@react-native-async-storage/async-storage');
+  const readings = () => getItem.mock.calls.filter(([key]: [string]) => key === 'fenne-v2-queries').length;
+  const before = readings();
+  const hydrating = session.hydrateSession();
+  expect(readings()).toBe(before + 1);
+  await hydrating;
+  const persister = session.createSessionPersister('old-scope');
+  await expect(persister.restoreClient()).resolves.toEqual(copy);
+  expect(readings()).toBe(before + 1);
+  await persister.restoreClient();
+  expect(readings()).toBe(before + 2);
+});
+
+it('stays signed in when the saved data cannot be read', async () => {
+  useDisk();
+  jest.requireMock('@react-native-async-storage/async-storage').getItem.mockImplementation(async (key: string) => {
+    if (key !== 'fenne-v2-crashed') throw new Error('Broken');
+    return null;
+  });
+  await session.hydrateSession();
+  expect(session.getSession().token).toBe('old-token');
+  await expect(session.createSessionPersister('old-scope').restoreClient()).resolves.toBeUndefined();
+});
+
+it('never gives the data read at the start to somebody who has just signed in', async () => {
+  useDisk(['fenne-v2-queries', JSON.stringify(copy)]);
+  await session.hydrateSession();
+  await session.setSessionToken('new-token');
+  await expect(session.createSessionPersister(session.getSession().cacheScope).restoreClient()).resolves.toBeUndefined();
+});
+
 describe('after a crash', () => {
-  const useDisk = (...saved: [string, string][]) => {
-    const disk = new Map(saved);
-    const cache = jest.requireMock('@react-native-async-storage/async-storage');
-    cache.getItem.mockImplementation(async (key: string) => disk.get(key) ?? null);
-    cache.setItem.mockImplementation(async (key: string, value: string) => { disk.set(key, value); });
-    cache.removeItem.mockImplementation(async (key: string) => { disk.delete(key); });
-    jest.requireMock('@/query-client').asyncStoragePersister.removeClient.mockImplementation(async () => { disk.delete('query-cache'); });
-    return disk;
-  };
-  const broken = { timestamp: 1, buster: 'old-scope', clientState: { queries: [], mutations: [] } };
+  const broken = copy;
   const waiting: [string, string] = ['fenne-v2-changes-1-1', '[{}]'];
 
   it('forgets what came from the server, but neither the sign-in nor waiting changes', async () => {
-    const disk = useDisk(['query-cache', JSON.stringify(broken)], waiting);
+    const disk = useDisk(['fenne-v2-queries', JSON.stringify(broken)], waiting);
     const { queryClient } = jest.requireMock('@/query-client');
     await session.hydrateSession();
     const old = session.createSessionPersister('old-scope');
@@ -194,26 +232,40 @@ describe('after a crash', () => {
     expect(session.getSession()).toMatchObject({ token: 'old-token', cacheScope: 'old-scope', revision });
 
     // A save that was delayed until now.
-    await old.persistClient(broken);
-    expect(disk.has('query-cache')).toBe(false);
+    void old.persistClient(broken);
+    await saved.flushSavedCache();
+    expect(disk.has('fenne-v2-queries')).toBe(false);
     const next = session.createSessionPersister('old-scope');
-    await next.persistClient(broken);
-    expect(disk.has('query-cache')).toBe(true);
+    void next.persistClient(broken);
+    await saved.flushSavedCache();
+    expect(disk.has('fenne-v2-queries')).toBe(true);
   });
 
   it('starts again without the saved data, once', async () => {
-    const disk = useDisk(['query-cache', JSON.stringify(broken)], waiting);
+    const disk = useDisk(['fenne-v2-queries', JSON.stringify(broken)], waiting);
     await session.rememberCrash();
     await session.hydrateSession();
     expect([...disk]).toEqual([waiting]);
     expect(session.getSession().token).toBe('old-token');
   });
 
+  it('does not use the saved data also when it cannot be deleted, and tries again next time', async () => {
+    const disk = useDisk(['fenne-v2-queries', JSON.stringify(broken)], ['fenne-v2-crashed', 'true']);
+    jest.spyOn(console, 'error').mockImplementationOnce(() => {});
+    jest.requireMock('@react-native-async-storage/async-storage').removeItem.mockImplementation(async (key: string) => {
+      if (key.startsWith('fenne-v2')) throw new Error('Full');
+    });
+    await session.hydrateSession();
+    expect(session.getSession().token).toBe('old-token');
+    await expect(session.createSessionPersister('old-scope').restoreClient()).resolves.toBeUndefined();
+    expect(disk.has('fenne-v2-crashed')).toBe(true);
+  });
+
   it('keeps the saved data when the app has run well since then', async () => {
-    const disk = useDisk(['query-cache', JSON.stringify(broken)]);
+    const disk = useDisk(['fenne-v2-queries', JSON.stringify(broken)]);
     await session.rememberCrash();
     await session.forgetCrash();
     await session.hydrateSession();
-    expect(disk.has('query-cache')).toBe(true);
+    expect(disk.has('fenne-v2-queries')).toBe(true);
   });
 });

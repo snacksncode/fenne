@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect } from 'react';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { redirectSystemPath } from '@/app/+native-intent';
-import { forgetShared, useSharedText } from '@/lib/shared';
+import { forgetShared, useSharedThing } from '@/lib/shared';
 import { useShared } from './use-shared';
 
 const mockNative: { payloads: { value: string; shareType: string }[] } = { payloads: [] };
@@ -11,18 +11,31 @@ jest.mock('expo-sharing', () => ({
   getSharedPayloads: () => mockNative.payloads,
   clearSharedPayloads: () => { mockNative.payloads = []; },
 }));
-jest.mock('expo-router', () => ({ useRouter: () => ({ navigate: mockNavigate }) }));
-jest.mock('@/lib/sheet-context', () => ({ useSheets: () => ({ dismissAll: async () => {} }) }));
+const mockCopied: string[] = [];
+jest.mock('expo-file-system', () => ({
+  Paths: { cache: 'file://cache' },
+  File: class {
+    uri: string;
+    constructor(...parts: string[]) { this.uri = parts.join('/'); }
+    copySync() { mockCopied.push(this.uri); }
+  },
+}));
+jest.mock('expo-router', () => ({ router: { navigate: (to: string) => mockNavigate(to) } }));
+jest.mock('@/lib/sheets', () => ({ closeSheets: async () => {} }));
 
 const LINK = 'https://example.com/leczo';
 const PATH = 'fenne-meals://expo-sharing';
 
 let app: ReactTestRenderer | undefined;
 let text: string | undefined;
+let photos: string[] | undefined;
 function SignedIn() {
   useShared();
-  const shared = useSharedText();
-  useEffect(() => { text = shared?.text; });
+  const shared = useSharedThing();
+  useEffect(() => {
+    text = shared?.text;
+    photos = shared?.photos;
+  });
   return null;
 }
 const signIn = () => act(async () => { app = create(<SignedIn />); });
@@ -66,12 +79,17 @@ it('stays on the screen that is open, and opens the import for every link, also 
   }
 });
 
-it('takes a text with a link, and says so when it was a picture', async () => {
+it('takes a text with a link', async () => {
   share(`Zobacz!\n${LINK}`, 'text');
   await signIn();
-  expect(text).toBe(`Zobacz!\n${LINK}`);
-  await act(async () => { share('file://kartka.jpg', 'image', false); });
-  expect(text).toBe('');
+  expect([text, photos]).toEqual([`Zobacz!\n${LINK}`, []]);
+});
+
+it('takes a picture and keeps it after the shared one is gone', async () => {
+  share('file://kartka.jpg', 'image');
+  await signIn();
+  expect(mockCopied).toEqual(['file://kartka.jpg']);
+  expect([text, photos]).toEqual(['', [expect.stringMatching(/^file:\/\/cache\/shared-/)]]);
 });
 
 it('leaves other links alone', () => {

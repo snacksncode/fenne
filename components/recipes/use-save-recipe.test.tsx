@@ -23,9 +23,8 @@ function Screen() {
   useEffect(() => { saving = current; });
   return null;
 }
-/** The draft on the phone. */
 let draft: RecipeDraft;
-const add = () => saving.add(draft, async (request) => { draft = { ...draft, request }; });
+const add = () => saving.add(draft);
 
 beforeEach(() => {
   mockPost.mockReset().mockResolvedValue({ id: 7 });
@@ -44,20 +43,26 @@ it('sends nothing when only the photo is new', async () => {
   expect(mockPatch).not.toHaveBeenCalled();
 });
 
-it('makes one recipe when the answer was lost, also after closing the app', async () => {
+it('says also what was changed back after a lost answer, but not after a refusal', async () => {
+  mockPatch.mockRejectedValueOnce(lost);
+  await expect(saving.change(7, base, { ...base, name: 'Lecso' })).rejects.toThrow();
+  await saving.change(7, base, { ...base, effort: 'quick' });
+  expect(mockPatch.mock.calls[1]).toEqual([{ id: 7, name: 'Leczo', effort: 'quick' }]);
+  await saving.change(7, base, { ...base, effort: 'quick' });
+  expect(mockPatch.mock.calls[2]).toEqual([{ id: 7, effort: 'quick' }]);
+
+  mockPatch.mockRejectedValueOnce(new ApiError(422, { name: ['invalid'] }));
+  await expect(saving.change(7, base, { ...base, name: '-' })).rejects.toThrow();
+  await saving.change(7, base, { ...base, effort: 'quick' });
+  expect(mockPatch.mock.calls[4]).toEqual([{ id: 7, effort: 'quick' }]);
+});
+
+it('makes one recipe when the answer was lost', async () => {
   mockPost.mockRejectedValueOnce(lost);
   await expect(add()).rejects.toThrow();
-  draft = JSON.parse(JSON.stringify(draft));
   expect(await add()).toBe(7);
   expect(mockPost.mock.calls[1]).toEqual(mockPost.mock.calls[0]);
   expect(mockPatch).not.toHaveBeenCalled();
-});
-
-it('has the request on the phone before it is sent', async () => {
-  let kept: RecipeDraft['request'];
-  mockPost.mockImplementationOnce(async () => { kept = draft.request; return { id: 7 }; });
-  await add();
-  expect(kept).toEqual({ id: expect.any(String), sent: expect.objectContaining({ name: 'Leczo' }) });
 });
 
 it('does not lose what was changed after a lost answer', async () => {

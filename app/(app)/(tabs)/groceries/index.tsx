@@ -1,170 +1,184 @@
-import { useIsFocused, useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useIsFocused } from 'expo-router';
+import { ListChecks, ListX, PencilLine, Plus, ShoppingBasket, X } from 'lucide-react-native';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import Animated, { useAnimatedRef, useReducedMotion } from 'react-native-reanimated';
+import { MovingView } from '@/components/native/moving-view';
+import { EmailQuestion, useAsksForEmail } from '@/components/account/email-question';
 import { NotificationQuestion } from '@/components/account/notification-question';
+import { AisleCard, CARD_HEAD, LEAVING } from '@/components/list/aisle-card';
 import { arrange } from '@/components/list/arrange';
-import { ItemRow } from '@/components/list/item-row';
-import { useListVisit } from '@/components/list/list-top';
-import { PackQuestion } from '@/components/list/pack-question';
+import { setArrived, useArrived } from '@/components/list/arrived';
 import { ListSkeleton } from '@/components/list/list-skeleton';
-import { useAddSearch } from '@/components/list/use-add-search';
-import { useIsWaiting, WAITING_HEIGHT, WaitingSign } from '@/components/list/waiting-sign';
-import { Button } from '@/components/native/button';
-import { Page } from '@/components/native/page';
-import { Placed, SectionHeader } from '@/components/native/section';
-import { SteadyList } from '@/components/native/steady-list';
-import { Empty, Pending } from '@/components/native/states';
-import { PlanFirst, useIsNothingPlanned } from '@/components/shopping/plan-first';
-import { BAR_GAP } from '@/constants/design';
-import { useCheck, useClearBought, useList, useListSeen, useUncheck, type ListItemDTO } from '@/data/list';
-import { findRow, nameOf } from '@/data/list-rows';
-import { useCatalog, useProducts } from '@/data/products';
-import { useAisles } from '@/hooks/use-aisles';
-import { useDelayed } from '@/hooks/use-delayed';
-import { createStyles } from '@/hooks/use-styles';
+import { PackQuestion } from '@/components/list/pack-question';
+import { WaitingSign } from '@/components/list/waiting-sign';
+import { DoneTile } from '@/components/native/empty-tile';
+import { Pending } from '@/components/native/states';
+import { useIsNothingPlanned } from '@/components/shopping/use-is-nothing-planned';
+import { Dock, DockButton, FieldButton, useDockHeight } from '@/components/ui/bars';
+import { Empty } from '@/components/ui/empty';
+import { BigButton } from '@/components/ui/options';
+import { Notices, PageHeader, ProfileButton, usePagePull, usePageScroll, usePageTop } from '@/components/ui/page';
+import { PopMenu } from '@/components/ui/pop-menu';
+import { closeSwiped } from '@/components/ui/swipe';
+import { useTimersHeight } from '@/components/ui/timers';
+import { CARD_SPACE, MARGIN } from '@/constants/design';
+import { appear, moving, vanish } from '@/constants/motion';
+import { useClearBought, useLastChecked, useList, useListSeen } from '@/data/list';
+import { findRow } from '@/data/list-rows';
+import { useCatalog } from '@/data/products';
+import { useAisles, useAreAislesKnown } from '@/hooks/use-aisles';
+import { useGuide } from '@/hooks/use-guide';
+import { useColors } from '@/hooks/use-styles';
 import { useToday } from '@/hooks/use-today';
-import { errorMessage } from '@/i18n/error-messages';
-import { ApiError } from '@/lib/errors';
 import { showMessage } from '@/lib/message';
-import { useSheets } from '@/lib/sheet-context';
+import { go, goToTab } from '@/lib/navigation';
+import { useTabAgain } from '@/lib/tab-signals';
 
+/** What to buy, in the order of the shop. */
 export default function ListScreen() {
-  const { t } = useTranslation(['common', 'list']);
-  const styles = useStyles();
-  const router = useRouter();
-  const { present } = useSheets();
+  const { t } = useTranslation(['common', 'list', 'shopping']);
+  const c = useColors();
+  const pageTop = usePageTop();
+  const dock = useDockHeight({ hasDock: true, hasTabs: true }) + useTimersHeight();
+  const isStill = useReducedMotion();
+  const isFocused = useIsFocused();
+  const scroll = useAnimatedRef<Animated.ScrollView>();
+  const { scrolled, onScroll } = usePageScroll();
+  const { pot, refreshControl } = usePagePull(scrolled);
+  const cards = useRef<Record<string, number>>({});
+  const places = useRef<Record<string, number>>({});
+  const heights = useRef({ content: 0, visible: 0 });
+
   const list = useList();
   const catalog = useCatalog();
   const aisles = useAisles();
+  const areAislesKnown = useAreAislesKnown();
   const today = useToday();
-  useListSeen(useIsFocused());
-
-  const isUnsent = useIsWaiting();
-  const check = useCheck();
-  const uncheck = useUncheck();
+  useListSeen(isFocused);
   const clear = useClearBought();
-  // The thing whose pack is asked about: always the last one bought.
-  const [askedId, setAskedId] = useState('');
+  const arrived = useArrived();
+  const lastChecked = useLastChecked();
 
   const isNothingPlanned = useIsNothingPlanned();
-  const [isPlanFirst, setIsPlanFirst] = useState(false);
-  const openShopping = () => {
-    if (isNothingPlanned) setIsPlanFirst(true);
-    else router.push('/shopping');
+  const shop = () => {
+    if (isNothingPlanned) showMessage({ text: t('shopping:nothing_planned'), action: { label: t('tabs.menu'), onPress: () => goToTab('menu') } });
+    else go.shopping();
   };
+  const asksForEmail = useAsksForEmail();
+  const isGuided = !!useGuide();
+  const add = () => go.addItem('list');
+  /** What stands over the search, so that the last things to buy can be moved above it. */
+  const [notices, setNotices] = useState(0);
+  /** The bought thing whose question was closed without an answer. */
+  const [closed, setClosed] = useState<string>();
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const closeMenu = () => setIsMenuOpen(false);
 
   const rows = list.data ?? [];
-  // The names of the aisles come with the catalogue. When it fails, the things are there without them.
-  const isReady = !!list.data && (!rows.length || aisles.length > 0 || !catalog.isLoading || catalog.failureCount > 0);
-  const isLoading = useDelayed(!isReady) || !isReady;
-  const asked = findRow(rows, askedId);
-  const entries = arrange(rows, aisles, today);
+  const isReady = !!list.data && (!rows.length || areAislesKnown);
+  const bought = findRow(rows, lastChecked);
+  const groups = arrange(rows, aisles, today);
+  const items = groups.flatMap((group) => group.items.map((item) => ({ ...item, card: group.aisle?.id ?? '' })));
+  const isEmpty = isReady && items.length === 0;
+  const isAllBought = items.length > 0 && items.every(({ row }) => row.checked_at);
+  const isShoppingOver = items.some(({ row }) => row.checked_at) && items.every(({ row, days }) => row.checked_at || days > 0);
 
-  const toggle = ({ id, checked_at }: ListItemDTO) => {
-    setAskedId(checked_at ? '' : id);
-    if (checked_at) uncheck(id);
-    else check(id);
-  };
-  const open = async (row: ListItemDTO) => {
-    const boughtId = await present('list-item', { data: { id: row.id, name: nameOf(row) } });
-    if (boughtId) setAskedId(boughtId);
-  };
-  const visit = useListVisit();
-  const search = useAddSearch();
-  const clearBought = {
-    label: t('list:clear_bought'),
-    isLoading: clear.isPending,
-    onPress: () => {
-      if (clear.isPending) return;
-      clear.mutate(undefined, {
-        onError: (error) =>
-          showMessage({ text: `${t('list:not_cleared')} ${errorMessage(error, t)}`, isOffline: !(error instanceof ApiError) }),
-      });
-    },
-  };
-  const bought = rows.filter(({ checked_at }) => checked_at).length;
-  // Nothing to buy is something else after some shopping than at the very beginning.
-  const hasShopped = !!useProducts().data?.some(({ last_bought_at }) => last_bought_at);
+  const placeRow = (id: string, y: number) => { places.current[id] = y; };
+  const scrollTo = (y: number) => scroll.current?.scrollTo({ y, animated: !isStill });
+  useTabAgain('list', () => scrollTo(0));
+
+  const first = items.find(({ row }) => row.product.id !== null && arrived.includes(row.product.id));
+  const showArrived = useEffectEvent(() => {
+    setArrived([]);
+    if (!first) return;
+    const furthest = Math.max(heights.current.content - heights.current.visible, 0);
+    const place = (cards.current[first.card] ?? 0) + (places.current[first.row.id] ?? 0) - pageTop - CARD_HEAD;
+    // The first thing of all is already seen from the top.
+    scrollTo(first === items[0] ? 0 : Math.min(Math.max(place, 0), furthest));
+  });
+  // Once they are drawn and the screen above is gone.
+  const canShow = isFocused && isReady && !!first;
+  useEffect(() => {
+    if (!canShow) return;
+    const timer = setTimeout(showArrived, LEAVING);
+    return () => clearTimeout(timer);
+  }, [canShow]);
 
   return (
-    <Page
-      isTab
-      title={t('tabs.list')}
-      buttons={[{ label: t('list:shopping'), onPress: openShopping }]}
-      search={search}
-      add={{ label: t('list:add') }}
-      question={
-        <>
-          {isUnsent && <WaitingSign />}
-          {isPlanFirst && isNothingPlanned ? (
-            <PlanFirst onClose={() => setIsPlanFirst(false)} />
-          ) : asked?.checked_at && asked.ask_pack ? (
-            <PackQuestion row={asked} />
-          ) : (
-            <NotificationQuestion />
-          )}
-        </>
-      }
-    >
-      {(scroll, top) =>
-        isLoading ? (
-          <ScrollView {...scroll}>
-            <Pending query={list.data ? catalog : list} what={t('list:not_loaded')} skeleton={<ListSkeleton />} />
-          </ScrollView>
+    <View style={{ flex: 1, backgroundColor: c.page }}>
+      {pot}
+      <Animated.ScrollView
+        ref={scroll}
+        refreshControl={refreshControl}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        onTouchStart={closeSwiped}
+        showsVerticalScrollIndicator={false}
+        onLayout={(event) => { heights.current.visible = event.nativeEvent.layout.height; }}
+        onContentSizeChange={(_, height) => { heights.current.content = height; }}
+        contentContainerStyle={[s.content, { paddingTop: pageTop, paddingBottom: dock + notices }]}
+      >
+        {!isReady ? (
+          <Pending query={list.data ? catalog : list} what={t('list:not_loaded')} skeleton={<ListSkeleton />} />
         ) : (
-          <SteadyList
-            scroll={scroll}
-            top={top}
-            resetKey={visit}
-            data={entries}
-            keyExtractor={(entry) => (entry.type === 'aisle' ? entry.aisle.id : entry.row.id)}
-            getItemType={({ type }) => type}
-            renderItem={({ item: entry, index }) =>
-              entry.type === 'aisle' ? (
-                <SectionHeader aisle={entry.aisle.id} title={entry.aisle.name} />
-              ) : (
-                <Placed isFirst={entries[index - 1]?.type !== 'row'} isLast={entries[index + 1]?.type !== 'row'}>
-                  {/* The key keeps a reused row from showing the tick and the swipe of the previous one. */}
-                  <ItemRow
-                    key={entry.row.id}
-                    row={entry.row}
-                    onToggle={() => toggle(entry.row)}
-                    onOpen={() => void open(entry.row)}
-                    onPart={() => setAskedId(entry.row.id)}
-                  />
-                </Placed>
-              )
-            }
-            ListEmptyComponent={
-              hasShopped ? (
-                <Empty isDone symbol="list" text={t('list:all_bought')} detail={t('list:all_bought_detail')} />
-              ) : (
-                <Empty symbol="list" text={t('list:empty')} detail={t('list:empty_detail')} />
-              )
-            }
-            ListFooterComponent={
-              <>
-                {bought > 0 && bought === rows.length && (
-                  <Empty isDone isAfterList symbol="list" text={t('list:done')} detail={t('list:done_detail')} action={clearBought} />
-                )}
-                {bought > 0 && bought < rows.length && (
-                  <View style={styles.clear}>
-                    <Button title={clearBought.label} isLoading={clearBought.isLoading} onPress={clearBought.onPress} />
-                  </View>
-                )}
-                {/* The last row can also be moved above the sign. */}
-                {isUnsent && <View style={styles.aboveSign} />}
-              </>
-            }
-          />
-        )
-      }
-    </Page>
+          groups.map((group) => {
+            const id = group.aisle?.id ?? '';
+            return (
+              <AisleCard
+                key={id}
+                group={group}
+                arrived={arrived}
+                onPlace={(y) => { cards.current[id] = y; }}
+                onRowPlace={placeRow}
+              />
+            );
+          })
+        )}
+        {isReady && isShoppingOver && (
+          <MovingView entering={appear} exiting={vanish} layout={moving} style={s.over}>
+            {isAllBought && <View accessible accessibilityRole="image" accessibilityLabel={t('list:all_bought')} style={s.done}><DoneTile symbol="list" /></View>}
+            <BigButton isQuiet text={t('list:clear_bought')} Icon={ListX} onPress={clear} />
+          </MovingView>
+        )}
+        {isEmpty && (
+          <MovingView entering={appear} style={{ flexGrow: 1 }}>
+            <Empty isNew Icon={ShoppingBasket} text={t('list:empty')}>
+              {/* Somebody new has something else to do first. */}
+              {!(isGuided && isNothingPlanned) && <BigButton text={t('shopping:buy')} Icon={ListChecks} onPress={shop} />}
+            </Empty>
+          </MovingView>
+        )}
+      </Animated.ScrollView>
+      <PageHeader title={t('tabs.list')} scrolled={scrolled} right={<><WaitingSign /><ProfileButton /></>} />
+      <Notices bottom={dock - 12} onHeight={setNotices}>
+        {isGuided ? null : bought?.checked_at && bought.ask_pack ? (
+          closed !== bought.id && <PackQuestion row={bought} onClose={() => setClosed(bought.id)} />
+        ) : (
+          asksForEmail ? <EmailQuestion /> : <NotificationQuestion />
+        )}
+      </Notices>
+      <Dock hasTabs isDimmed={isMenuOpen}>
+        <FieldButton placeholder={t('list:add_example')} onPress={add} />
+        {/* On an empty List shopping has its own big button. */}
+        <DockButton isRaised label={t(isMenuOpen ? 'close' : 'list:add')} Icon={isMenuOpen ? X : Plus} isMain={!isEmpty} onPress={isMenuOpen ? closeMenu : isEmpty ? add : () => setIsMenuOpen(true)} />
+      </Dock>
+      <PopMenu
+        hasTabs
+        isOpen={isMenuOpen}
+        onClose={closeMenu}
+        options={[
+          { name: t('list:add'), Icon: PencilLine, onPress: add },
+          { name: t('shopping:buy'), Icon: ListChecks, onPress: shop },
+        ]}
+      />
+    </View>
   );
 }
 
-const useStyles = createStyles(() => ({
-  clear: { alignItems: 'center', paddingTop: 28 },
-  aboveSign: { height: WAITING_HEIGHT + BAR_GAP },
-}));
+const s = StyleSheet.create({
+  content: { flexGrow: 1, paddingHorizontal: MARGIN, gap: CARD_SPACE },
+  over: { alignItems: 'center', gap: 28, paddingVertical: 12 },
+  done: { paddingTop: 12 },
+});

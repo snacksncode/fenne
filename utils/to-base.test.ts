@@ -26,6 +26,7 @@ it.each([
   ['a spoon, knowing a glass', base(1, 'łyżka', 'g', [1, 'szklanka', 200, 'g']), 12],
   ['cups through pieces', base(1, 'szklanka', 'g', [110, 'g', 1, 'szt.'], [1, 'szklanka', 1.5, 'szt.']), 165],
   ['a bunch that nobody weighed', base(1, 'pęczek', 'g'), null],
+  ['nothing of a bunch that nobody weighed', base(0, 'pęczek', 'g'), 0],
   ['no amount', base(null, 'g', 'g'), null],
   ['no unit', base(2, null, 'g'), null],
 ])('converts %s', (_, found, expected) => {

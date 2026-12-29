@@ -9,19 +9,17 @@ type TextLine = { x: number; y: number; width: number; height: number };
 type Props = {
   /** From 0 to 1, the same as in `Check`. */
   progress: SharedValue<number>;
-  isMuted?: boolean;
   numberOfLines?: number;
   children: ReactNode;
 };
 
 /** A name that a line crosses out from the left, one line of text after another. */
-export function Strike({ progress, isMuted, numberOfLines, children }: Props) {
+export function Strike({ progress, numberOfLines, children }: Props) {
   const [lines, setLines] = useState<TextLine[]>([]);
   return (
     <View>
       <Text
         variant="headline"
-        color={isMuted ? 'labelMuted' : 'label'}
         numberOfLines={numberOfLines}
         onTextLayout={({ nativeEvent }) => setLines(nativeEvent.lines)}
       >
@@ -48,6 +46,6 @@ const useStyles = createStyles((colors) => ({
     height: 1.5,
     borderRadius: 1,
     transformOrigin: 'left',
-    backgroundColor: colors.labelMuted,
+    backgroundColor: colors.onSurfaceMuted,
   },
 }));

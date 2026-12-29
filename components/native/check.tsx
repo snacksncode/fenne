@@ -7,7 +7,9 @@ import { useColors } from '@/hooks/use-styles';
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 
-const TICK_LENGTH = 18;
+/** In a square of 28. */
+export const TICK = 'm9 14.4 3.4 3.4 6.6-7';
+export const TICK_LENGTH = 18;
 
 /** Only a picture. The row with `isChecked` is the checkbox. */
 export function Check({ isChecked }: { isChecked: boolean }) {
@@ -28,12 +30,12 @@ function Drawing({ progress }: { progress: SharedValue<number> }) {
   return (
     <Animated.View style={swell}>
       <Svg width={MARK} height={MARK} viewBox="0 0 28 28">
-        <Circle cx={14} cy={14} r={11} fill="none" stroke={colors.labelFaint} strokeWidth={1.8} />
-        <AnimatedCircle cx={14} cy={14} fill={colors.primary} animatedProps={disc} />
+        <Circle cx={14} cy={14} r={11} fill="none" stroke={colors.onSurfaceFaint} strokeWidth={1.8} />
+        <AnimatedCircle cx={14} cy={14} fill={colors.pill} animatedProps={disc} />
         <AnimatedPath
-          d="m9 14.4 3.4 3.4 6.6-7"
+          d={TICK}
           fill="none"
-          stroke={colors.onPrimary}
+          stroke={colors.onPill}
           strokeWidth={2.6}
           strokeLinecap="round"
           strokeLinejoin="round"

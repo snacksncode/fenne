@@ -27,7 +27,7 @@ export class RepeatedCrashError extends ApiError {
 }
 
 /** Sending the same request again would not help. Everything else, such as a lost connection or a 5xx, may pass. */
-export const isFinalError = (error: Error) =>
+export const isFinalError = (error: unknown) =>
   error instanceof SessionChangedError ||
   error instanceof RepeatedCrashError ||
   (error instanceof ApiError && error.status < 500 && error.status !== 408 && error.status !== 429);

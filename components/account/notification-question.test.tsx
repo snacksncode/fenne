@@ -13,7 +13,7 @@ jest.mock('expo-secure-store', () => ({
   setItem: (key: string, value: string) => mockSaved.set(key, value),
 }));
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
-jest.mock('@/contexts/session', () => ({ useSession: () => mockSession }));
+jest.mock('@/hooks/use-session', () => ({ useSession: () => mockSession }));
 jest.mock('@/data/account', () => ({ useFamily: () => ({ data: { members: mockMembers } }) }));
 jest.mock('@/data/recipes', () => ({ useRecipes: () => ({ data: mockRecipes }) }));
 jest.mock('@/hooks/use-notifications', () => ({

@@ -1,5 +1,5 @@
 /// <reference types="jest" />
-import { createRecipeSearch, matchingParts } from '@/components/recipes/search';
+import { createRecipeSearch } from '@/components/recipes/search';
 import type { CatalogDTO, ProductDTO } from '@/data/products';
 import type { RecipeDTO } from '@/data/recipes';
 
@@ -86,12 +86,4 @@ it.each([
 
 it.each(['resztki', 'pizza u mamy', 'xyz'])('does not make up results for "%s"', (query) => {
   expect(names(query)).toEqual([]);
-});
-
-it('marks what was typed, also without accents', () => {
-  expect(matchingParts('Placki z mąką', 'mak')).toEqual([
-    { text: 'Placki z ', isMatch: false },
-    { text: 'mąk', isMatch: true },
-    { text: 'ą', isMatch: false },
-  ]);
 });

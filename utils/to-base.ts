@@ -12,7 +12,8 @@ export function toBase(
   measures: CatalogDTO['miary']
 ) {
   if (amount === null || unit === null) return null;
-  if (unit === product.unit) return amount;
+  // Nothing is nothing in every measure.
+  if (unit === product.unit || amount === 0) return amount;
 
   /** Spoons are always ml and kilos are g. */
   const standard = (written: Measured): Measured => {

@@ -2,16 +2,18 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
+import { keys } from '@/data/keys';
 import type { MealCategory } from '@/data/recipes';
 import { api } from '@/lib/api';
 import {
+  mealKey,
   useCreateMeal,
   useDayMeals,
   useDeleteMeal,
   useMealOfDay,
   useMonthsMeals,
+  useMoveMeals,
   useSuggestedRecipes,
-  useSwapMeals,
   useUpdateMeal,
   type MealDTO,
 } from './meals';
@@ -34,7 +36,7 @@ const useScreen = () => ({
   create: useCreateMeal(),
   update: useUpdateMeal(),
   remove: useDeleteMeal(),
-  swap: useSwapMeals(),
+  move: useMoveMeals(),
 });
 let screen: ReturnType<typeof useScreen>;
 let client: QueryClient;
@@ -80,21 +82,23 @@ it('shows a moved meal before the server answers and keeps it after', async () =
   const answer = later();
   jest.mocked(api.patch).mockReturnValue(answer.promise);
   await open();
-  void screen.update.mutateAsync({ meal: curry, changes: { date: '2026-12-23' } });
+  void screen.move.mutateAsync([{ meal: curry, date: '2026-12-23' }]);
   await wait();
   expect([screen.tuesday, screen.wednesday]).toEqual([[], ['Zupa', 'Curry']]);
 
-  saved = [{ ...curry, date: '2026-12-23' }, soup];
+  saved = [soup, { ...curry, date: '2026-12-23' }];
   answer.resolve();
   await wait();
   expect([screen.tuesday, screen.wednesday]).toEqual([[], ['Zupa', 'Curry']]);
 });
 
+const change = [{ meal: curry, date: soup.date }, { meal: soup, date: curry.date }];
+
 it('takes a refused change back', async () => {
   const answer = later();
-  jest.mocked(api.post).mockReturnValue(answer.promise);
+  jest.mocked(api.patch).mockReturnValue(answer.promise);
   await open();
-  const refused = expect(screen.swap.mutateAsync([curry, soup])).rejects.toThrow('refused');
+  const refused = expect(screen.move.mutateAsync(change)).rejects.toThrow('refused');
   await wait();
   expect([screen.tuesday, screen.wednesday]).toEqual([['Zupa'], ['Curry']]);
 
@@ -102,6 +106,25 @@ it('takes a refused change back', async () => {
   await wait();
   await refused;
   expect([screen.tuesday, screen.wednesday]).toEqual([['Curry'], ['Zupa']]);
+});
+
+it('shows what the server has when only some of the moved meals were saved', async () => {
+  jest.mocked(api.patch).mockImplementation((path) => (path === '/meals/1' ? Promise.resolve({}) : Promise.reject(new Error('refused'))) as never);
+  await open();
+  saved = [soup, { ...curry, date: soup.date }];
+  const refused = expect(screen.move.mutateAsync(change)).rejects.toThrow('refused');
+  await wait();
+  await refused;
+  expect([screen.tuesday, screen.wednesday]).toEqual([[], ['Zupa', 'Curry']]);
+});
+
+it('changes the dish together with its time', async () => {
+  jest.mocked(api.patch).mockReset().mockReturnValue(later().promise);
+  await open();
+  void screen.update.mutateAsync({ meal: curry, changes: { name: 'Placki', recipe_id: null, category: 'breakfast' } });
+  await wait();
+  expect(screen.meals).toEqual([{ ...curry, name: 'Placki', recipe_id: null, category: 'breakfast' }]);
+  expect(api.patch).toHaveBeenCalledWith('/meals/1', { title: 'Placki', category: 'breakfast' });
 });
 
 it('adds and removes at once', async () => {
@@ -116,6 +139,37 @@ it('adds and removes at once', async () => {
 
 const pizza = { name: 'Pizza u mamy', date: '2026-12-22', category: 'lunch', recipe_id: null } as const;
 
+it('keeps saved changes when fresh meals cannot be fetched after them', async () => {
+  jest.mocked(api.post).mockResolvedValue({ ...pizza, id: 9 });
+  jest.mocked(api.patch).mockResolvedValue({});
+  jest.mocked(api.delete).mockResolvedValue(undefined);
+  await open();
+  jest.mocked(api.get).mockRejectedValue(new Error('No connection'));
+
+  await act(async () => { await screen.create.mutateAsync(pizza); });
+  await wait();
+  expect(screen.meals).toEqual([{ ...pizza, id: 9 }, curry]);
+
+  await act(async () => { await screen.move.mutateAsync([{ meal: curry, date: '2026-12-23' }]); });
+  await act(async () => { await screen.update.mutateAsync({ meal: { ...pizza, id: 9 }, changes: { category: 'snack' } }); });
+  await act(async () => { await screen.remove.mutateAsync(soup); });
+  await wait();
+  expect([screen.meals, screen.wednesday]).toEqual([[{ ...pizza, id: 9, category: 'snack' }], ['Curry']]);
+});
+
+it('does not make saved meals look freshly fetched, so that old ones leave the disk', async () => {
+  jest.mocked(api.patch).mockResolvedValue({});
+  await open();
+  const ages = () => client.getQueriesData({ queryKey: keys.meals('2026-12-01', '2026-12-31') }).map(([key]) => client.getQueryState(key)!.dataUpdatedAt);
+  const before = ages();
+  expect(before).toHaveLength(1);
+  jest.mocked(api.get).mockRejectedValue(new Error('No connection'));
+  await wait(60_000);
+  await act(async () => { await screen.update.mutateAsync({ meal: curry, changes: { category: 'snack' } }); });
+  await wait();
+  expect(ages()).toEqual(before);
+});
+
 it('changes a meal that is still being added as soon as it has its real id', async () => {
   const added = later();
   jest.mocked(api.post).mockReturnValue(added.promise);
@@ -125,7 +179,7 @@ it('changes a meal that is still being added as soon as it has its real id', asy
   await wait();
   const isNew = screen.meals!.find(({ name }) => name === pizza.name)!;
   expect(isNew.id).toBeLessThan(0);
-  void screen.update.mutateAsync({ meal: isNew, changes: { date: '2026-12-23' } });
+  void screen.move.mutateAsync([{ meal: isNew, date: '2026-12-23' }]);
   await wait();
   expect([screen.tuesday, screen.wednesday]).toEqual([['Curry'], ['Zupa', 'Pizza u mamy']]);
   expect(api.patch).not.toHaveBeenCalled();
@@ -138,20 +192,10 @@ it('changes a meal that is still being added as soon as it has its real id', asy
   expect([screen.tuesday, screen.wednesday]).toEqual([['Curry'], ['Zupa', 'Pizza u mamy']]);
 });
 
-it('swaps and removes a meal that is still being added, and fails with it', async () => {
-  const [added, lost] = [later(), later()];
-  jest.mocked(api.post).mockReset().mockReturnValueOnce(added.promise).mockReturnValue(later().promise);
+it('fails to remove a meal that could not be added', async () => {
+  const lost = later();
   jest.mocked(api.delete).mockReset();
   await open();
-  void screen.create.mutateAsync(pizza);
-  await wait();
-  void screen.swap.mutateAsync([screen.meals!.find(({ id }) => id < 0)!, soup]);
-  await wait();
-  expect(api.post).toHaveBeenCalledTimes(1);
-  added.resolve({ ...pizza, id: 9 });
-  await wait();
-  expect(api.post).toHaveBeenLastCalledWith('/meals/swap', { meal_ids: [9, 2] });
-
   jest.mocked(api.post).mockReturnValue(lost.promise);
   const refusedAdd = expect(screen.create.mutateAsync({ ...pizza, name: 'Placki' })).rejects.toThrow('lost');
   await wait();
@@ -173,13 +217,14 @@ it('finds a meal by the id it had before the server answered, and has it only on
   act(() => app.update(<QueryClientProvider client={client}><Screen /></QueryClientProvider>));
   expect(screen.opened).toMatchObject(pizza);
   added.resolve({ ...pizza, id: 9 });
-  saved = [curry, soup, { ...pizza, id: 9 }];
+  saved = [{ ...pizza, id: 9 }, curry, soup];
   await wait();
   expect(screen.opened).toMatchObject({ ...pizza, id: 9 });
+  expect(mealKey(9)).toBe(openedId);
   expect(screen.tuesday).toEqual(['Pizza u mamy', 'Curry']);
 });
 
-it('keeps the suggestions until the ones for another time are here', async () => {
+it('keeps the suggestions for a moment, until the ones for another time are here', async () => {
   await open();
   const forLunch = { category: 'lunch', recipes: [{ id: 7, name: 'Curry' }] };
   expect(screen.suggested).toEqual(forLunch);
@@ -187,11 +232,24 @@ it('keeps the suggestions until the ones for another time are here', async () =>
   suggestion = answer.promise;
   suggestFor = 'dinner';
   act(() => app.update(<QueryClientProvider client={client}><Screen /></QueryClientProvider>));
-  await wait(1000);
+  await wait(200);
   expect(screen.suggested).toEqual(forLunch);
   answer.resolve([{ id: 8, name: 'Tosty' }]);
   await wait();
   expect(screen.suggested).toEqual({ category: 'dinner', recipes: [{ id: 8, name: 'Tosty' }] });
+});
+
+it('leaves out the suggestions for another time when they are late, so that nothing moves under the finger', async () => {
+  await open();
+  const answer = later();
+  suggestion = answer.promise;
+  suggestFor = 'dinner';
+  act(() => app.update(<QueryClientProvider client={client}><Screen /></QueryClientProvider>));
+  await wait(1000);
+  expect(screen.suggested).toEqual({ category: 'dinner', recipes: [] });
+  answer.resolve([{ id: 8, name: 'Tosty' }]);
+  await wait();
+  expect(screen.suggested).toEqual({ category: 'dinner', recipes: [] });
 });
 
 it('remembers why a month is missing while it is tried again', async () => {

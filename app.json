@@ -14,22 +14,45 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.snacksncode.fenne",
+      "icon": {
+        "light": "./assets/images/icon.png",
+        "dark": "./assets/images/icon-dark.png",
+        "tinted": "./assets/images/icon-tinted.png"
+      },
       "config": {
         "usesNonExemptEncryption": false
       }
     },
     "android": {
-      "package": "com.snacksncode.fenne"
+      "package": "com.snacksncode.fenne",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/images/icon-android.png",
+        "monochromeImage": "./assets/images/icon-android-mono.png",
+        "backgroundColor": "#FDD492"
+      }
     },
     "plugins": [
       "expo-router",
       [
         "expo-splash-screen",
         {
-          "image": "./assets/images/splash-icon.png",
-          "imageWidth": 200,
-          "resizeMode": "contain",
-          "backgroundColor": "#F7CF94"
+          "backgroundColor": "#fef7ea",
+          "dark": {
+            "backgroundColor": "#1b140d"
+          },
+          "ios": {
+            "image": "./assets/images/splash.png",
+            "dark": {
+              "image": "./assets/images/splash-dark.png",
+              "backgroundColor": "#1b140d"
+            },
+            "enableFullScreenImage_legacy": true,
+            "resizeMode": "cover"
+          },
+          "android": {
+            "image": "./assets/images/splash-icon.png",
+            "imageWidth": 190
+          }
         }
       ],
       [
@@ -37,13 +60,10 @@
         {
           "fonts": [
             "./assets/fonts/Satoshi-Black.otf",
-            "./assets/fonts/Satoshi-BlackItalic.otf",
             "./assets/fonts/Satoshi-Bold.otf",
             "./assets/fonts/Satoshi-BoldItalic.otf",
-            "./assets/fonts/Satoshi-Italic.otf",
             "./assets/fonts/Satoshi-Medium.otf",
-            "./assets/fonts/Satoshi-MediumItalic.otf",
-            "./assets/fonts/Satoshi-Regular.otf"
+            "./assets/fonts/Satoshi-MediumItalic.otf"
           ]
         }
       ],
@@ -78,7 +98,7 @@
               "supportsText": true,
               "supportsWebUrlWithMaxCount": 1,
               "supportsWebPageWithMaxCount": 1,
-              "supportsImageWithMaxCount": 1
+              "supportsImageWithMaxCount": 6
             }
           },
           "android": {
@@ -86,8 +106,19 @@
             "singleShareMimeTypes": [
               "text/plain",
               "image/*"
+            ],
+            "multipleShareMimeTypes": [
+              "image/*"
             ]
           }
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "enableBackgroundPlayback": false
         }
       ]
     ],

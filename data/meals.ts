@@ -6,10 +6,11 @@ import {
   useQueries,
   useQuery,
   useQueryClient,
+  type QueryClient,
 } from '@tanstack/react-query';
 import { atom, getDefaultStore, useAtomValue } from 'jotai';
-import { useEffect, useRef, useState } from 'react';
-import { sortBy } from 'remeda';
+import { useEffect, useState } from 'react';
+import { isDeepEqual, sortBy } from 'remeda';
 import { keys, refresh } from '@/data/keys';
 import type { MealCategory } from '@/data/recipes';
 import { getMonthRange, shiftMonth } from '@/date-tools';
@@ -33,12 +34,23 @@ export const CATEGORIES: MealCategory[] = ['breakfast', 'lunch', 'dinner', 'snac
 const mealsQuery = (from: string, to: string) =>
   queryOptions({
     queryKey: keys.meals(from, to),
+    // Without `signal`: a month that was only passed on the way still comes.
     queryFn: () => api.get<MealDTO[]>(`/meals?from=${from}&to=${to}`),
     staleTime: Infinity,
   });
 
-/** Everything planned from today on. */
-export const mealsAheadQuery = (today: string) => mealsQuery(today, shiftMonth(today, 3));
+/** Everything planned from today on. Nobody plans further than a year. */
+export const mealsAheadQuery = (today: string) => mealsQuery(today, shiftMonth(today, 12));
+export const useMealsAhead = (today: string) => useQuery(mealsAheadQuery(today));
+
+/** The recipe of a meal ahead, e.g. the one that a notification is about. It may have been moved, changed or deleted since then. */
+export function useFindRecipeOfMeal() {
+  const client = useQueryClient();
+  return async (id: unknown, today: string) => {
+    const meals = await client.ensureQueryData(mealsAheadQuery(today)).catch(() => []);
+    return meals.find((meal) => meal.id === id)?.recipe_id;
+  };
+}
 
 /** The whole month of `day`, so that the days of the Menu share a few requests. */
 export const monthMealsQuery = (day: string) => {
@@ -54,42 +66,44 @@ export const useMeals = (from: string, to: string) =>
  * A new meal is on the screen before the server gives it an id. Until then it has a negative one, which screens opened in
  * the meantime keep using, so it can always be turned into the real one.
  */
-const realIdsAtom = atom<Record<number, number>>({});
+type NewMealId = { first: number; real?: number; arrival: Promise<number> };
+const newIdsAtom = atom<NewMealId[]>([]);
 const store = getDefaultStore();
-const arriving = new Map<number, Promise<number>>();
 let lastNewId = 0;
+const newId = () => --lastNewId;
+
+const realIdIn = (newIds: NewMealId[], id: number) => newIds.find(({ first }) => first === id)?.real ?? id;
+
+/** The same for a meal before and after the server gives it an id, so that nothing on the screen starts again. */
+export const mealKey = (id: number) => store.get(newIdsAtom).find(({ real }) => real === id)?.first ?? id;
 
 /** Waits for the server to save a new meal. When it does not, whatever was to be done with the meal fails too. */
-const realId = async (id: number) => arriving.get(id) ?? id;
+const realId = async (id: number) => store.get(newIdsAtom).find(({ first }) => first === id)?.arrival ?? id;
 
-/** Adds the changes that the server has yet to confirm, and puts the meals in the order of a day. */
+/** Adds the changes that the server has yet to confirm, to all the meals or only those of a `date`. Saved ones are already in the order of a day. */
 function usePlanned() {
   const changes = useMutationState({
     filters: { mutationKey: CHANGE, status: 'pending' },
     select: ({ state }) => state.context as Preview | undefined,
   });
-  const realIds = useAtomValue(realIdsAtom, { store });
-  const withRealIds = ({ meals, ...change }: Preview) => ({
-    ...change,
-    meals: meals.map((meal) => ({ ...meal, id: realIds[meal.id] ?? meal.id })),
-  });
-  return (saved: MealDTO[]) =>
-    sortBy(
-      changes.reduce((result, change) => (change ? applyPreview(result, withRealIds(change)) : result), saved),
-      ({ category }) => CATEGORIES.indexOf(category)
-    );
+  const newIds = useAtomValue(newIdsAtom, { store });
+  return (saved: MealDTO[], date?: string) => {
+    const planned = changes.reduce((result, change) => (change ? applyPreview(result, withRealIds(change, newIds)) : result), saved);
+    const wanted = date ? planned.filter((meal) => meal.date === date) : planned;
+    return planned === saved ? wanted : sortBy(wanted, ({ category }) => CATEGORIES.indexOf(category));
+  };
 }
 
 /** Meals of one day. */
 export function useDayMeals(date: string) {
   const planned = usePlanned();
-  return useQuery({ ...monthMealsQuery(date), select: (saved) => planned(saved).filter((meal) => meal.date === date) });
+  return useQuery({ ...monthMealsQuery(date), select: (saved) => planned(saved, date) });
 }
 
 /** One meal, also when it was named before the server gave it an id. */
 export function useMealOfDay(date: string, id: number) {
-  const realIds = useAtomValue(realIdsAtom, { store });
-  return useDayMeals(date).data?.find((meal) => meal.id === (realIds[id] ?? id));
+  const known = realIdIn(useAtomValue(newIdsAtom, { store }), id);
+  return useDayMeals(date).data?.find((meal) => meal.id === known);
 }
 
 /**
@@ -124,7 +138,7 @@ const NO_CONNECTION = new Error('No connection');
 
 /** What a new meal of a day most likely is: the kind planned most often of those that the day does not have yet. */
 export function useLikelyCategory(date: string, today: string) {
-  const { data: ahead = [] } = useQuery(mealsAheadQuery(today));
+  const { data: ahead = [] } = useMealsAhead(today);
   const { data: planned = [] } = useDayMeals(date);
   const byUse = sortBy(
     CATEGORIES,
@@ -137,29 +151,48 @@ export function useLikelyCategory(date: string, today: string) {
 
 const LONGEST_WAIT_MS = 400;
 
+const suggestionQuery = (date: string, category: MealCategory) => ({
+  queryKey: keys.mealSuggestion(date, category),
+  queryFn: () => api.get<SuggestedRecipeDTO[]>(`/meal_suggestion?date=${date}&category=${category}`),
+  // Without an answer there are simply none, and nobody waits for that.
+  retry: false,
+  networkMode: 'always' as const,
+  // A change in the Menu makes them old at once. What is at home changes them only a bit.
+  staleTime: 5 * 60_000,
+});
+
+/** Asks for the suggestions of the day that is looked at, so that they are there when a dish is added to it. */
+export function usePrepareSuggestions(date: string, today: string) {
+  const client = useQueryClient();
+  const category = useLikelyCategory(date, today);
+  useEffect(() => {
+    // Not for every day that is only passed on the way.
+    const timer = setTimeout(() => void client.prefetchQuery(suggestionQuery(date, category)), 600);
+    return () => clearTimeout(timer);
+  }, [client, date, category]);
+}
+
 /**
  * Up to three recipes worth planning, with the time of the day they are for. Null for a moment, until they are known:
- * the first ones that come later are left out, so that they never move a list which is already on the screen. After a
- * change of the day or time the previous ones stay until the new ones are here.
+ * what comes later is left out, so that it never moves a list which is already on the screen. Known ones are there at
+ * once. After a change of the day or time the previous ones stay for that moment.
  */
 export function useSuggestedRecipes(date: string, category: MealCategory) {
   const client = useQueryClient();
-  const [suggested, setSuggested] = useState<{ category: MealCategory; recipes: SuggestedRecipeDTO[] } | null>(null);
-  const isFirst = useRef(true);
+  const [suggested, setSuggested] = useState<{ category: MealCategory; recipes: SuggestedRecipeDTO[] } | null>(() => {
+    const { data, isInvalidated } = client.getQueryState<SuggestedRecipeDTO[]>(keys.mealSuggestion(date, category)) ?? {};
+    return data && !isInvalidated ? { category, recipes: data } : null;
+  });
   useEffect(() => {
     let isWaiting = true;
     const settle = (recipes: SuggestedRecipeDTO[]) => {
       if (!isWaiting) return;
       isWaiting = false;
-      isFirst.current = false;
-      setSuggested({ category, recipes });
+      setSuggested((known) => (known?.category === category && isDeepEqual(known.recipes, recipes) ? known : { category, recipes }));
     };
-    const timer = isFirst.current ? setTimeout(() => settle([]), LONGEST_WAIT_MS) : undefined;
+    const timer = setTimeout(() => settle([]), LONGEST_WAIT_MS);
     client
-      .fetchQuery({
-        queryKey: keys.mealSuggestion(date, category),
-        queryFn: () => api.get<SuggestedRecipeDTO[]>(`/meal_suggestion?date=${date}&category=${category}`),
-      })
+      .fetchQuery(suggestionQuery(date, category))
       .then(settle, () => settle([]));
     return () => {
       isWaiting = false;
@@ -179,7 +212,25 @@ const applyPreview = (saved: MealDTO[], { meals, isDeleted }: Preview) => [
   ...(isDeleted ? [] : meals),
 ];
 
-/** The change ends only when fresh data is here, so its preview gives way to the same meals. */
+const withRealIds = ({ meals, ...change }: Preview, newIds: NewMealId[]): Preview => ({
+  ...change,
+  meals: meals.map((meal) => ({ ...meal, id: realIdIn(newIds, meal.id) })),
+});
+
+/** What the server has just saved, so that it stays also when fresh meals cannot be fetched. */
+function keep(client: QueryClient, saved: Preview) {
+  const change = withRealIds(saved, store.get(newIdsAtom));
+  for (const [key, meals] of client.getQueriesData<MealDTO[]>({ queryKey: [...keys.all, 'meals'] })) {
+    const [, , from, to] = key as string[];
+    if (!meals || from === 'suggestion') continue;
+    const inRange = applyPreview(meals, change).filter(({ date }) => date >= from && date <= to);
+    // Still as old as the server's answer, because the saved cache drops old ranges by that.
+    const updatedAt = client.getQueryState(key)?.dataUpdatedAt;
+    client.setQueryData(key, sortBy(inRange, ({ date }) => date, ({ category }) => CATEGORIES.indexOf(category)), { updatedAt });
+  }
+}
+
+/** When the change ends, its preview gives way to the same meals in the cache. */
 const useMealChange = <Variables, Result>(
   send: (variables: Variables) => Promise<Result>,
   preview: (variables: Variables) => Preview
@@ -187,63 +238,70 @@ const useMealChange = <Variables, Result>(
   const client = useQueryClient();
   return useMutation({
     mutationKey: CHANGE,
+    // One after another, so that of two quick moves of a dish the last one stays.
+    scope: { id: 'meals' },
     mutationFn: send,
     onMutate: preview,
-    onSuccess: () => refresh(client, 'meals'),
+    onSuccess: (_answer, variables) => {
+      keep(client, preview(variables));
+      void refresh(client, 'meals');
+    },
   });
 };
 
 /** A meal has either a recipe or a text. */
 const contentOf = ({ recipe_id, name }: Pick<MealDTO, 'recipe_id' | 'name'>) => (recipe_id ? { recipe_id } : { title: name });
 
-export type NewMeal = Omit<MealDTO, 'id'>;
+type NewMeal = Omit<MealDTO, 'id'>;
 
 export function useCreateMeal() {
   const { mutateAsync } = useMealChange(
-    ({ id: newId, date, category, ...content }: MealDTO) => {
+    ({ id: first, date, category, ...content }: MealDTO) => {
       const created = createOnce<MealDTO>('/meals', { date, category, ...contentOf(content) });
-      const arrival = created.then(({ id }) => {
+      const arrival = created.then(({ id: real }) => {
         // From now on the preview stands for the same meal as the answer, so the meal is never there twice.
-        store.set(realIdsAtom, (ids) => ({ ...ids, [newId]: id }));
-        return id;
+        store.set(newIdsAtom, (ids) => ids.map((one) => (one.first === first ? { ...one, real } : one)));
+        return real;
       });
       // Its failure is told by the mutation, also when nobody waits for the id.
       arrival.catch(() => {});
-      arriving.set(newId, arrival);
+      store.set(newIdsAtom, (ids) => [{ first, arrival }, ...ids]);
       return created;
     },
     (meal) => ({ meals: [meal] })
   );
-  return { mutateAsync: (meal: NewMeal) => mutateAsync({ ...meal, id: --lastNewId }) };
+  return { mutateAsync: (meal: NewMeal) => mutateAsync({ ...meal, id: newId() }) };
 }
 
-type MealChanges = { date: string } | { category: MealCategory } | Pick<MealDTO, 'recipe_id' | 'name'>;
+type MealChanges = { category: MealCategory } | Pick<MealDTO, 'recipe_id' | 'name' | 'category'>;
 
-/** Moves a meal or changes what it is. To undo, send the previous values. */
+/** Changes what a meal is or its time of the day. */
 export const useUpdateMeal = () =>
   useMealChange(
     async ({ meal, changes }: { meal: MealDTO; changes: MealChanges }) =>
-      api.patch<MealDTO>(`/meals/${await realId(meal.id)}`, 'name' in changes ? contentOf(changes) : changes),
+      api.patch<MealDTO>(`/meals/${await realId(meal.id)}`, 'name' in changes ? { category: changes.category, ...contentOf(changes) } : changes),
     ({ meal, changes }) => ({ meals: [{ ...meal, ...changes }] })
   );
 
 export const useDeleteMeal = () =>
   useMealChange(async ({ id }: MealDTO) => api.delete(`/meals/${await realId(id)}`), (meal) => ({ meals: [meal], isDeleted: true }));
 
-export const useRestoreMeal = () =>
-  useMealChange(async ({ id }: MealDTO) => api.post<MealDTO>(`/meals/${await realId(id)}/restore`), (meal) => ({ meals: [meal] }));
+export type MealMove = { meal: MealDTO; date: string };
 
-type Pair = [MealDTO, MealDTO];
-
-/** Two meals in each other's place. */
-export const swapPlaces = ([one, other]: Pair): Pair => [
-  { ...one, date: other.date, category: other.category },
-  { ...other, date: one.date, category: one.category },
-];
-
-export const useSwapMeals = () =>
-  useMealChange(
-    async ([one, other]: Pair) =>
-      api.post<Pair>('/meals/swap', { meal_ids: [await realId(one.id), await realId(other.id)] }),
-    (pair) => ({ meals: swapPlaces(pair) })
+/** Puts meals on other days, all at once. Every one is sent with its day, so after a failure the same can be sent again. */
+export function useMoveMeals() {
+  const client = useQueryClient();
+  return useMealChange(
+    async (moves: MealMove[]) => {
+      const answers = await Promise.allSettled(
+        moves.map(async ({ meal, date }) => api.patch<MealDTO>(`/meals/${await realId(meal.id)}`, { date }))
+      );
+      const refused = answers.find((answer) => answer.status === 'rejected');
+      if (!refused) return;
+      // The others are already on their new days.
+      void refresh(client, 'meals');
+      throw refused.reason;
+    },
+    (moves) => ({ meals: moves.map(({ meal, date }) => ({ ...meal, date })) })
   );
+}

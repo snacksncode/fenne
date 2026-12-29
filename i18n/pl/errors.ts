@@ -15,6 +15,7 @@ export default {
   too_many_requests: 'Za dużo prób. Spróbuj później.',
   invalid_credentials: 'E-mail albo hasło się nie zgadza.',
   last_person: 'Nikogo więcej tu nie ma, więc nie możesz opuścić tego domu.',
+  not_host: 'Osoby z domu usuwa tylko ten, kto nim zarządza.',
   other_household: 'Ta zmiana była dla domu, w którym już nie jesteś.',
   waiting_changes: 'Ostatnie zmiany jeszcze się wysyłają. Spróbuj za chwilę.',
 

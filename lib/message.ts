@@ -9,6 +9,8 @@ type Message = {
   text: string;
   /** Adds "Cofnij". Give it `mutateAsync`, so that a failure can be shown. */
   undo?: () => unknown;
+  /** Where it leads, when it is more than words. */
+  action?: { label: string; onPress: () => void };
   /** The screen the person is just being taken to. Without it, the message belongs to the current one. */
   path?: string;
   /** Goes away by itself when the connection is back. */
@@ -23,7 +25,7 @@ const messageAtom = atom<Message | null>(null);
 const store = getDefaultStore();
 
 /**
- * Says what has just happened, in the bar at the bottom, for five seconds. Only for what is hard to
+ * Says what has just happened, in the bar at the top, for five seconds or until "OK". Only for what is hard to
  * make again, like a deleted recipe, and for what failed. Everything else is seen on the screen itself.
  */
 export function showMessage(message: Message) {
@@ -35,9 +37,9 @@ export function showMessage(message: Message) {
     if (store.get(messageAtom) === message) hideMessage();
   }, VISIBLE_FOR);
 }
-/** Says why something has failed. */
-export const showError = (error: Error, t: AnyT) =>
-  showMessage({ text: errorMessage(error, t), isOffline: !(error instanceof ApiError) });
+/** Says why something has failed, after `what` has. */
+export const showError = (error: unknown, t: AnyT, { what, ...more }: { what?: string } & Pick<Message, 'stays' | 'path'> = {}) =>
+  showMessage({ ...more, text: [what, errorMessage(error, t)].filter(Boolean).join(' '), isOffline: !(error instanceof ApiError) });
 export const hideMessage = () => store.set(messageAtom, null);
 
 export const useMessage = () => useAtomValue(messageAtom, { store });

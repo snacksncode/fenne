@@ -9,10 +9,10 @@ import { useLogOut, useStart, useUpdateMe } from './account';
 
 const mockSetSessionToken = jest.fn();
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ i18n: { language: 'pl' } }) }));
-jest.mock('@/contexts/session', () => ({ useSession: () => ({ token: null, setSessionToken: mockSetSessionToken }) }));
+jest.mock('@/hooks/use-session', () => ({ useSession: () => ({ token: null }) }));
 jest.mock('@/lib/api', () => ({ api: { post: jest.fn(), patch: jest.fn(async () => ({})) }, apiFor: jest.fn() }));
 jest.mock('@/lib/notifications', () => ({ removePushToken: jest.fn() }));
-jest.mock('@/lib/session', () => ({ signOut: jest.fn(async () => {}) }));
+jest.mock('@/lib/session', () => ({ signOut: jest.fn(async () => {}), setSessionToken: (token: string) => mockSetSessionToken(token) }));
 
 const post = jest.mocked(api.post);
 const never = () => new Promise<never>(() => {});

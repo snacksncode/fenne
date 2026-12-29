@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
-import { useAttempt } from '@/components/products/use-changes';
 import { useDeleteRecipe, useRestoreRecipe, type RecipeDTO } from '@/data/recipes';
+import { useAttempt } from '@/hooks/use-attempt';
 import { showMessage } from '@/lib/message';
 
 export function useRemoveRecipe() {

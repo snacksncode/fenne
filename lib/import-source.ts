@@ -14,3 +14,10 @@ export function importSource(text: string): { url: string } | { text: string } |
   // A recipe has more than one line, and a link in it is only a link.
   return link && written.split('\n').filter((line) => line.trim()).length <= 2 ? { url: link } : { text: written };
 }
+
+/** The first link of a text apart from the rest of it. */
+export function takeLink(text: string): { text: string; link?: string } {
+  const found = text.match(/https?:\/\/\S+|(?:[\p{L}\d-]+\.)+\p{L}{2,}\/\S*/iu)?.[0];
+  if (!found) return { text };
+  return { text: text.replace(found, '').trim(), link: /^https?:/i.test(found) ? found : `https://${found}` };
+}

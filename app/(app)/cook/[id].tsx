@@ -1,236 +1,168 @@
 import { useKeepAwake } from 'expo-keep-awake';
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { openBrowserAsync } from 'expo-web-browser';
-import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { useLocalSearchParams } from 'expo-router';
+import { CookingPot, Pencil, SearchX } from 'lucide-react-native';
+import { Fragment, type ReactNode, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform, ScrollView, View, type LayoutChangeEvent, type ScrollViewInstance } from 'react-native';
-import { useReducedMotion } from 'react-native-reanimated';
+import { StyleSheet, View, type ViewInstance } from 'react-native';
+import Animated, { type SharedValue, useAnimatedRef, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { CookSkeleton } from '@/components/cook/cook-skeleton';
-import { CookIngredients } from '@/components/cook/ingredients';
-import { Step } from '@/components/cook/step';
-import { TimerPill } from '@/components/cook/timer-pill';
-import { Button } from '@/components/native/button';
-import { Page, type PageScroll } from '@/components/native/page';
-import { Row } from '@/components/native/row';
-import { Section } from '@/components/native/section';
-import { Empty, Pending } from '@/components/native/states';
-import { BAR_GAP } from '@/constants/design';
+import { CookParagraph, CookTips } from '@/components/cook/cook-text';
+import { Pending } from '@/components/native/states';
+import { Text } from '@/components/native/text';
+import { IngredientLines } from '@/components/recipes/ingredient-lines';
+import { LinesSkeleton } from '@/components/recipes/skeletons';
+import { SourceLink } from '@/components/recipes/source-link';
+import { TextPicture } from '@/components/recipes/text-picture';
+import { CloseButton, useTabsBottom } from '@/components/ui/bars';
+import { Empty } from '@/components/ui/empty';
+import { BigButton } from '@/components/ui/options';
+import { PageHeader, usePageScroll, usePageTop } from '@/components/ui/page';
+import { Timers, useTimersHeight } from '@/components/ui/timers';
+import { MARGIN } from '@/constants/design';
 import { useCooking } from '@/data/cooking';
-import { useRecipe, useRecipes, type RecipeDTO } from '@/data/recipes';
-import { useDelayed } from '@/hooks/use-delayed';
-import { useLargeText } from '@/hooks/use-large-text';
-import { createStyles } from '@/hooks/use-styles';
-import { linkInNotes } from '@/lib/recipe-steps';
-import { useSheets } from '@/lib/sheet-context';
+import { type RecipeDTO, recipePicture, useRecipe, useRecipes } from '@/data/recipes';
+import { useColors } from '@/hooks/use-styles';
+import { haptics } from '@/lib/haptics';
+import { go } from '@/lib/navigation';
+import { linkInNotes, type Paragraph, recipeText } from '@/lib/recipe-text';
+import { tied } from '@/utils/tied';
 
+/** The recipe to cook from, all on one page like in a cookbook: what it needs and how to make it. */
 export default function CookScreen() {
   const { t } = useTranslation(['recipes', 'shopping']);
-  const styles = useStyles();
-  const isLargeText = useLargeText();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, timer } = useLocalSearchParams<{ id: string; timer?: string }>();
+  const pageTop = usePageTop();
   const recipes = useRecipes();
   const { data: recipe } = useRecipe(Number(id));
   // A recipe that the other person has just added comes with the next answer.
   const isUnknown = !recipe && (!recipes.data || recipes.isFetching);
-  const isWaiting = useDelayed(isUnknown);
-  if (recipe && !isWaiting) return <Cook key={recipe.id} recipe={recipe} />;
-  const isPending = isUnknown || isWaiting;
+  if (recipe) return <Cook key={recipe.id} recipe={recipe} touched={timer} />;
   return (
-    <Page
-      title={t('cook')}
-      footer={
-        isPending && (
-          <View style={[styles.buttons, isLargeText && styles.stacked]}>
-            <Button variant="glass" title={t('ingredients')} isDisabled onPress={() => {}} style={!isLargeText && styles.button} />
-            <Button variant="main" title={t('step_next')} isDisabled onPress={() => {}} style={!isLargeText && styles.button} />
-          </View>
-        )
-      }
-    >
-      {isPending ? (
-        <Pending query={recipes} what={t('shopping:cook.not_loaded')} skeleton={<CookSkeleton />} />
-      ) : (
-        <Empty isQuiet symbol="recipe" text={t('gone')} />
-      )}
-    </Page>
-  );
-}
-
-function Cook({ recipe }: { recipe: RecipeDTO }) {
-  useKeepAwake();
-  const { t } = useTranslation(['recipes', 'shopping']);
-  const styles = useStyles();
-  const router = useRouter();
-  const { present } = useSheets();
-  const isLargeText = useLargeText();
-  const cooking = useCooking(recipe);
-  const { isReady, steps, index, isLast, timers } = cooking;
-  const link = recipe.source_url ?? linkInNotes(recipe.notes);
-  // How high are the things that float at the bottom. A step ends above them instead of going under.
-  const [timersHeight, setTimersHeight] = useState(0);
-  const [buttonsHeight, setButtonsHeight] = useState(0);
-  const floating = buttonsHeight + (timers.length ? timersHeight + BAR_GAP : 0);
-  // A second touch would also close the screen under this one.
-  const isFinished = useRef(false);
-  const finish = () => {
-    if (isFinished.current) return;
-    isFinished.current = true;
-    cooking.finish();
-    router.back();
-  };
-  return (
-    <Page
-      title={recipe.name.trim()}
-      question={
-        timers.length > 0 && (
-          <View onLayout={heightTo(setTimersHeight)} style={styles.timers}>
-            {timers.map((timer) => (
-              <TimerPill
-                key={timer.id}
-                timer={timer}
-                number={timers.length > 1 && steps.length > 1 ? timer.step + 1 : null}
-                onPress={() => cooking.goTo(timer.step)}
-                onStop={() => cooking.stop(timer.id)}
-              />
-            ))}
-          </View>
-        )
-      }
-      footer={
-        <View onLayout={heightTo(setButtonsHeight)} style={[styles.buttons, isLargeText && styles.stacked]}>
-          {steps.length > 0 && recipe.ingredients.length > 0 && (
-            <Button
-              title={t('ingredients')}
-              variant="glass"
-              onPress={() => void present('cook-ingredients', { data: { recipe } })}
-              style={!isLargeText && styles.button}
-            />
-          )}
-          <Button
-            title={t(isLast ? 'done' : 'step_next')}
-            variant="main"
-            onPress={() => (isLast ? finish() : cooking.goTo(index + 1))}
-            style={!isLargeText && styles.button}
-          />
-        </View>
-      }
-    >
-      {(scroll) =>
-        isReady && steps.length ? (
-          <Steps scroll={scroll} cooking={cooking} floating={floating} />
+    <Frame>
+      <View style={{ flex: 1, paddingHorizontal: MARGIN, paddingTop: pageTop }}>
+        {isUnknown ? (
+          <Pending query={recipes} what={t('shopping:cook.not_loaded')} skeleton={<LinesSkeleton />} />
         ) : (
-          <ScrollView {...scroll}>
-            {isReady && <CookIngredients recipe={recipe} checked={cooking.checked} toggle={cooking.toggle} />}
-            {isReady && !recipe.ingredients.length && !link && (
-              <Empty
-                symbol="recipe"
-                text={t('shopping:cook.empty')}
-                action={{ label: t('fill_in'), onPress: () => router.push(`/edit-recipe/${recipe.id}`) }}
-              />
-            )}
-            {link && (
-              <Section>
-                <Row name={t('source')} tone="tint" onPress={() => void openBrowserAsync(link)} />
-              </Section>
-            )}
-          </ScrollView>
-        )
-      }
-    </Page>
+          <Empty Icon={SearchX} text={t('gone')} />
+        )}
+      </View>
+    </Frame>
   );
 }
 
-const heightTo =
-  (set: (height: number) => void) =>
-  ({ nativeEvent: { layout } }: LayoutChangeEvent) =>
-    set(layout.height);
-
-type StepsProps = { scroll: PageScroll; cooking: ReturnType<typeof useCooking>; floating: number };
-
-/** The current step stands at the top, below the end of the previous one. */
-function Steps({ scroll, cooking, floating }: StepsProps) {
-  const { steps, index, goTo, start } = cooking;
-  const styles = useStyles();
-  const insets = useSafeAreaInsets();
-  const isStill = useReducedMotion();
-  // Larger letters need all the room for the current step.
-  const above = useLargeText() ? FADE : PREVIOUS;
-  const list = useRef<ScrollViewInstance>(null);
-  const tops = useRef<number[]>([]);
-  const [height, setHeight] = useState(0);
-  const show = (step: number, animated: boolean) =>
-    list.current?.scrollTo({ y: Math.max((tops.current[step] ?? 0) - above, 0), animated });
-
-  const isOpened = useRef(false);
-  const follow = useEffectEvent(() => {
-    if (isOpened.current) show(index, !isStill);
-  });
-  useEffect(() => follow(), [index]);
+function Frame({ name = '', nameHeight = 0, scrolled, children }: { name?: string; nameHeight?: number; scrolled?: SharedValue<number>; children: ReactNode }) {
+  const c = useColors();
+  const still = useSharedValue(0);
   return (
-    <View
-      style={{
-        flex: 1,
-        // On iOS the screen starts under the bar.
-        marginTop: Platform.OS === 'ios' ? insets.top + BAR : 0,
-        marginBottom: floating + Math.max(insets.bottom, 16),
-      }}
-    >
-      <ScrollView
-        {...scroll}
-        ref={list}
-        contentInsetAdjustmentBehavior="never"
-        onLayout={heightTo(setHeight)}
-        onContentSizeChange={() => {
-          if (isOpened.current || !height) return;
-          isOpened.current = true;
-          // The places of the steps come right after it.
-          requestAnimationFrame(() => show(index, false));
-        }}
-        // Also the last step can be at the top.
-        contentContainerStyle={{ paddingTop: FADE, paddingBottom: Math.max(height - above - SHORTEST, FADE) }}
-      >
-        {steps.map((step, place) => (
-          <Step
-            key={place}
-            step={step}
-            number={steps.length > 1 ? place + 1 : null}
-            isWide={steps.length > 9}
-            title={step.section !== steps[place - 1]?.section ? step.section : null}
-            isCurrent={place === index}
-            onSelect={() => goTo(place)}
-            onTimer={start}
-            onLayout={({ nativeEvent: { layout } }) => {
-              tops.current[place] = layout.y;
-            }}
-          />
-        ))}
-      </ScrollView>
-      <View pointerEvents="none" style={styles.fade} />
+    <View style={{ flex: 1, backgroundColor: c.page }}>
+      {children}
+      {/* The large name is on the page, because it has to be seen whole. */}
+      <PageHeader title="" smallTitle={name} largeHeight={nameHeight} scrolled={scrolled ?? still} right={<CloseButton />} />
     </View>
   );
 }
 
-/** The navigation bar. */
-const BAR = 44;
-/** The words disappear before they reach the name of the recipe. */
-const FADE = 16;
-/** The height of a step of two lines. */
-const SHORTEST = 92;
-/** The last line of the previous step, which stays on the screen. */
-const PREVIOUS = 52;
+type CookProps = { recipe: RecipeDTO; /** The timer that led here. */ touched?: string };
 
-const useStyles = createStyles((colors) => ({
-  timers: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  buttons: { flex: 1, flexDirection: 'row', gap: BAR_GAP },
-  stacked: { flexDirection: 'column' },
-  button: { flex: 1 },
-  fade: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    top: 0,
-    height: FADE,
-    experimental_backgroundImage: `linear-gradient(to bottom, ${colors.page} 40%, ${colors.page}00)`,
-  },
-}));
+function Cook({ recipe, touched }: CookProps) {
+  useKeepAwake();
+  const cooking = useCooking(recipe);
+  return cooking.isReady ? <CookPage recipe={recipe} touched={touched} cooking={cooking} /> : <Frame>{null}</Frame>;
+}
+
+function CookPage({ recipe, touched, cooking }: CookProps & { cooking: ReturnType<typeof useCooking> }) {
+  const { t } = useTranslation(['recipes', 'shopping']);
+  const { top } = useSafeAreaInsets();
+  const bottom = useTabsBottom();
+  const { timers, start } = cooking;
+  const scroll = useAnimatedRef<Animated.ScrollView>();
+  const content = useRef<ViewInstance>(null);
+  const places = useRef(new Map<string, ViewInstance | null>());
+  const { scrolled, onScroll } = usePageScroll();
+  const [nameHeight, setNameHeight] = useState(0);
+  const name = recipe.name.trim();
+  const source = recipe.source_url ?? linkInNotes(recipe.notes);
+  const paragraphs = recipeText(recipe.notes, source);
+  const timersHeight = useTimersHeight();
+  const isBare = paragraphs.length === 0 && recipe.ingredients.length === 0;
+
+  /** To the paragraph of a timer, with a bit of what is before it. */
+  const show = (key: string, animated: boolean) => {
+    if (!content.current) return;
+    places.current.get(key)?.measureLayout(content.current, (_x, y) => scroll.current?.scrollTo({ y: Math.max(0, y - 80), animated }));
+  };
+  // Everything else opens the page at its top. Before the first frame, so that nothing is seen moving.
+  const showTouched = useEffectEvent(() => {
+    const timer = timers.find(({ id }) => id === touched);
+    if (timer) show(timer.paragraph, false);
+  });
+  useLayoutEffect(() => showTouched(), [touched]);
+  const write = (paragraph: Paragraph) => (
+    <CookParagraph
+      key={paragraph.key}
+      ref={(view) => void places.current.set(paragraph.key, view)}
+      paragraph={paragraph}
+      clockOf={(at) => {
+        const own = timers.find((timer) => timer.paragraph === paragraph.key && timer.start === at);
+        return !own ? 'ready' : own.endsAt === null ? 'paused' : 'running';
+      }}
+      onTimer={(timer) => {
+        // One that counts is left alone.
+        if (start(paragraph, timer)) haptics.tap();
+      }}
+    />
+  );
+
+  return (
+    <Frame name={name} nameHeight={nameHeight} scrolled={scrolled}>
+      <Animated.ScrollView
+        ref={scroll}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ flexGrow: 1, paddingHorizontal: MARGIN, paddingTop: top + 4 + NAME_DROP, paddingBottom: bottom + timersHeight + 24 }}
+      >
+        <View ref={content} collapsable={false} style={{ flexGrow: 1 }}>
+          <Text accessibilityRole="header" variant="title" onLayout={(event) => setNameHeight(event.nativeEvent.layout.height)} style={s.name}>{tied(name)}</Text>
+          <IngredientLines recipe={recipe} />
+          {blocksOf(paragraphs).map((block, index) => {
+            const [first] = block;
+            const before = paragraphs[paragraphs.indexOf(first!) - 1];
+            return (
+              <Fragment key={first!.key}>
+                {/* A text that begins with the name of its part needs no other one. */}
+                {index === 0 && first!.kind !== 'heading' && <Text accessibilityRole="header" variant="dish" style={{ marginTop: PART_SPACE }}>{t('preparation')}</Text>}
+                <View style={{ marginTop: first!.kind === 'heading' ? PART_SPACE : !before || before.kind === 'heading' ? 8 : first!.kind === 'tip' ? 14 : 22 }}>
+                  {first!.kind === 'picture' ? <TextPicture source={recipePicture(recipe.id, first!.text)} size={first!.size} /> : first!.kind === 'tip' ? <CookTips>{block.map(write)}</CookTips> : write(first!)}
+                </View>
+              </Fragment>
+            );
+          })}
+          {isBare && (
+            <Empty isNew Icon={CookingPot} text={t('shopping:cook.empty')}>
+              <BigButton isQuiet text={t('fill_in')} Icon={Pencil} onPress={() => go.editRecipe(recipe.id)} />
+            </Empty>
+          )}
+          {source && <SourceLink url={source} />}
+        </View>
+      </Animated.ScrollView>
+      <Timers bottom={bottom} onOpen={(timer) => (timer.recipe.id === recipe.id ? show(timer.paragraph, true) : go.otherTimer(timer))} />
+    </Frame>
+  );
+}
+
+/** Every paragraph by itself, and tips that follow each other together. */
+const blocksOf = (paragraphs: Paragraph[]) =>
+  paragraphs.reduce<Paragraph[][]>((blocks, paragraph) => {
+    const last = blocks.at(-1);
+    if (paragraph.kind === 'tip' && last?.[0]!.kind === 'tip') last.push(paragraph);
+    else blocks.push([paragraph]);
+    return blocks;
+  }, []);
+
+/** So that the first line of the name is in the middle of the button beside it. */
+const NAME_DROP = 4;
+const PART_SPACE = 40;
+const s = StyleSheet.create({
+  name: { paddingRight: 56 },
+});

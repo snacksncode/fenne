@@ -19,6 +19,12 @@ export const findRow = (rows: ListItemDTO[], id: string) =>
 export const findOpenRow = (rows: ListItemDTO[], product: ProductOption) =>
   rows.find((row) => !row.checked_at && isSameProduct(row.product, product));
 
+/** Meals still ahead, the nearest first and each only once. */
+export const mealsAhead = ({ meals }: Pick<ListItemDTO, 'meals'>, today: string) =>
+  meals.filter(
+    ({ name, date }, index) => date >= today && meals.findIndex((meal) => meal.name === name && meal.date === date) === index
+  );
+
 export type AddRow = { id: string; product: ProductOption; at: string; quantity?: Quantity };
 
 export function addRow(rows: ListItemDTO[], { id, product, at, quantity }: AddRow) {
@@ -55,6 +61,15 @@ export const deleteRow = (rows: ListItemDTO[], { id }: { id: string }) => {
   const deleted = findRow(rows, id);
   return rows.filter((row) => row !== deleted);
 };
+
+/** Rows without those bought until `at`. */
+export const clearBought = (rows: ListItemDTO[], { at }: { at: string }) =>
+  rows.filter(({ checked_at }) => !checked_at || new Date(checked_at) > new Date(at));
+
+export type RestoreRow = { id: string; row: ListItemDTO };
+
+/** Brings back a row that was deleted here. */
+export const restoreRow = (rows: ListItemDTO[], { id, row }: RestoreRow) => (findRow(rows, id) ? rows : open(rows, row));
 
 /** `previous` is what the row had before the addition, when it was already on this phone. */
 export type TakeBack = { id: string; previous?: Quantity };
@@ -135,14 +150,23 @@ function withQuantity(row: ListItemDTO, quantity: Quantity): ListItemDTO {
 }
 
 /** In the product's unit. Empty when it is unknown or only the server can convert it. */
-const inProductUnit = ({ unit, product }: ListItemDTO, value: number | null) => (unit === product.unit ? value : null);
+const inProductUnit = ({ unit, product }: Pick<ListItemDTO, 'unit' | 'product'>, value: number | null) => (unit === product.unit ? value : null);
 
-const packOf = (row: ListItemDTO) => (row.pack_size ? inProductUnit(row, row.pack_size) : row.product.pack_size);
+const packOf = (row: Pick<ListItemDTO, 'unit' | 'product' | 'pack_size'>) =>
+  row.pack_size ? inProductUnit(row, row.pack_size) : row.product.pack_size;
 
-function listedAmount(row: ListItemDTO) {
+/** Full packs of a row that was written from the Menu before anybody knew their size. Another size counts them anew. */
+export function packsNeeded(row: Pick<ListItemDTO, 'unit' | 'product' | 'pack_size' | 'needed_amount'>) {
+  const pack = packOf(row);
+  const needed = inProductUnit(row, row.needed_amount);
+  return pack && needed ? Math.ceil(needed / pack) : null;
+}
+
+export function listedAmount(row: ListItemDTO) {
   if (row.amount !== null) return inProductUnit(row, row.amount);
   const pack = packOf(row);
-  if (row.packs && pack) return row.packs * pack;
+  const packs = row.packs ?? packsNeeded(row);
+  if (packs && pack) return packs * pack;
   return row.from_menu ? inProductUnit(row, row.needed_amount) : pack;
 }
 
@@ -168,7 +192,7 @@ function join(row: ListItemDTO, added: ListItemDTO): ListItemDTO {
     loose,
     joined_ids: [...(row.joined_ids ?? []), added.id, ...(added.joined_ids ?? [])],
     ...(areSamePacks
-      ? { amount: null, packs: isOnlyNeeded ? null : sum(({ packs }) => packs ?? 1), pack_size: pack }
+      ? { amount: null, packs: isOnlyNeeded ? null : sum((part) => part.packs ?? packsNeeded(part) ?? 1), pack_size: pack }
       : { amount: sum((part) => listedAmount(part) ?? (isPiece(part) ? (part.packs ?? 1) : null)), packs: null, pack_size: null }),
   };
 }
@@ -179,12 +203,13 @@ const isPiece = ({ product, amount, from_menu }: ListItemDTO) => product.unit ==
 /** What stays on the list when only `taken` was bought, or null. */
 function restOf(row: ListItemDTO, taken: ListItemDTO): ListItemDTO | null {
   const rest = { ...row, unit: row.product.unit, amount: null, pack_size: null, needed_amount: null, loose: {}, joined_ids: undefined };
-  if (row.packs && taken.packs) {
-    const packs = row.packs - taken.packs;
+  const whole = row.packs ?? packsNeeded(row);
+  if (whole && taken.packs) {
+    const packs = whole - taken.packs;
     if (packs <= 0) return null;
     const pack_size = packOf(row);
     const needed = pack_size ? null : inProductUnit(row, row.needed_amount);
-    return { ...rest, packs, pack_size, needed_amount: needed && round((needed * packs) / row.packs) };
+    return { ...rest, packs, pack_size, needed_amount: needed && round((needed * packs) / whole) };
   }
   const amount = round((listedAmount(row) ?? 0) - (listedAmount(taken) ?? Infinity));
   return amount > 0 ? { ...rest, amount, packs: null } : null;

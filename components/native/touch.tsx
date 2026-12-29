@@ -1,36 +1,26 @@
 import { useState } from 'react';
-import {
-  Pressable,
-  type GestureResponderEvent,
-  type PressableProps,
-  type StyleProp,
-  type ViewStyle,
-} from 'react-native';
+import { Pressable, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
-import { press, PRESSED_SCALE } from '@/constants/motion';
+import { press, PRESS_SLIP, PRESSED_SCALE } from '@/constants/motion';
 
-type Props = Omit<PressableProps, 'style' | 'onPressIn'> & {
+type Props = Omit<PressableProps, 'style' | 'onPressIn' | 'onPressOut'> & {
   /** Of what gets smaller under the finger. */
   style?: StyleProp<ViewStyle>;
   /** Of what takes its place among others. */
   containerStyle?: StyleProp<ViewStyle>;
-  onPress?: (event: GestureResponderEvent) => void;
 };
 
 /** A button that gives way under the finger. */
-export function Touch({ style, containerStyle, children, onPressOut, ...props }: Props) {
+export function Touch({ style, containerStyle, children, ...props }: Props) {
   const [isPressed, setIsPressed] = useState(false);
   const isStill = useReducedMotion();
   return (
     <Pressable
       accessibilityRole="button"
-      pressRetentionOffset={16}
+      pressRetentionOffset={PRESS_SLIP}
       {...props}
       onPressIn={() => setIsPressed(true)}
-      onPressOut={(event) => {
-        setIsPressed(false);
-        onPressOut?.(event);
-      }}
+      onPressOut={() => setIsPressed(false)}
       style={containerStyle}
     >
       {(state) => (

@@ -1,5 +1,5 @@
 /// <reference types="jest" />
-import { importSource } from './import-source';
+import { importSource, takeLink } from './import-source';
 
 const LINK = 'https://example.com/leczo?a=1';
 
@@ -13,3 +13,9 @@ it.each([
   ['amounts that look like an address', '1/2 papryki', { text: '1/2 papryki' }],
   ['nothing', ' \n', null],
 ])('reads %s', (_, text, source) => expect(importSource(text)).toEqual(source));
+
+it.each([
+  ['a link in words', `Zobacz ten przepis!\n${LINK}`, { text: 'Zobacz ten przepis!', link: LINK }],
+  ['a link without its beginning', 'www.example.com/leczo', { text: '', link: 'https://www.example.com/leczo' }],
+  ['no link', '1/2 papryki, ok. 0.5/1 kg', { text: '1/2 papryki, ok. 0.5/1 kg' }],
+])('takes %s out of a text', (_, text, taken) => expect(takeLink(text)).toEqual(taken));

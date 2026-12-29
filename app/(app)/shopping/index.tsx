@@ -1,106 +1,221 @@
-import { useRouter } from 'expo-router';
+import { useNavigation } from 'expo-router';
+import { CalendarDays, ChevronDown, ShoppingBasket, Utensils } from 'lucide-react-native';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet } from 'react-native';
-import { sortBy } from 'remeda';
-import { Button } from '@/components/native/button';
-import { Page } from '@/components/native/page';
-import { Row } from '@/components/native/row';
-import { Section } from '@/components/native/section';
-import { Empty, Pending } from '@/components/native/states';
-import { BuyPage } from '@/components/shopping/buy-page';
-import { CheckRow, CheckSkeleton } from '@/components/shopping/check-row';
-import { useDayButton } from '@/components/shopping/use-day-button';
+import { Keyboard, StyleSheet, useWindowDimensions, View } from 'react-native';
+import Animated, { useAnimatedRef, useReducedMotion } from 'react-native-reanimated';
+import { setArrived } from '@/components/list/arrived';
+import { DoneTile } from '@/components/native/empty-tile';
+import { GlassTouch } from '@/components/native/glass-touch';
+import { Pending } from '@/components/native/states';
+import { Text } from '@/components/native/text';
+import { useOnce } from '@/components/native/use-once';
+import { inGroups } from '@/components/shopping/amounts';
+import { type RowView, ShoppingRow, ShoppingSkeleton } from '@/components/shopping/shopping-row';
+import { Until } from '@/components/shopping/until';
+import { BackButton, useTabsBottom } from '@/components/ui/bars';
+import { Empty } from '@/components/ui/empty';
+import { Footer, useFooterHeight } from '@/components/ui/footer';
+import { GroupTitle } from '@/components/ui/group-title';
+import { KeyboardScroll } from '@/components/ui/keyboard-scroll';
+import { BigButton } from '@/components/ui/options';
+import { PageHeader, usePageScroll, usePageTop } from '@/components/ui/page';
+import { BottomSheet } from '@/components/ui/sheet';
+import { SheetTitle } from '@/components/ui/sheet-title';
+import { Timers, useTimersHeight } from '@/components/ui/timers';
+import { MARGIN, TITLED_SPACE } from '@/constants/design';
 import { useCatalog } from '@/data/products';
-import { useShopping, type CheckItem } from '@/data/shopping';
-import { useAisles } from '@/hooks/use-aisles';
-import { useDelayed } from '@/hooks/use-delayed';
+import { useSaveShopping, useShopping, useShoppingChanges } from '@/data/shopping';
+import type { ShoppingLine } from '@/data/shopping-lines';
+import { formatDayRange, formatShortDayRange } from '@/date-tools';
+import { useAisles, useAreAislesKnown } from '@/hooks/use-aisles';
+import { useInParts } from '@/hooks/use-in-parts';
+import { useColors } from '@/hooks/use-styles';
+import { useToday } from '@/hooks/use-today';
+import { finishGuide } from '@/lib/guide';
+import { haptics } from '@/lib/haptics';
+import { hideMessage, showError } from '@/lib/message';
+import { backToTab } from '@/lib/navigation';
 
-const keyOf = ({ product, frozen }: CheckItem) => `${product.id}-${frozen}`;
+/** How long a row unfolds, and a moment more. */
+const UNFOLDED = 280;
+/** Rows, a bit more than one screen of them. */
+const PART = 8;
 
-/** The first step: a look at what Fenne is not sure about. Without such things it is already the second one. */
-export default function ShoppingScreen() {
-  const { t } = useTranslation(['shopping', 'common']);
-  const router = useRouter();
-  const catalog = useCatalog();
-  const aisles = useAisles().map(({ id }) => id);
-  const shopping = useShopping();
-  const { until, planned, check, buy, canSave, query, count } = shopping;
-  const days = useDayButton(until);
-  const [isHaveOpen, setIsHaveOpen] = useState(false);
-
-  // Decided once for the chosen days, so that the screen does not change under a finger when something is counted again.
-  const [step, setStep] = useState<{ until?: string | null; isCheck: boolean }>();
-  // Also not while it is being saved, because that starts a new shopping.
-  const [isSaving, setIsSaving] = useState(false);
-  if (check && canSave && !isSaving && step?.until !== until)
-    setStep({ until, isCheck: check.review.length + check.spices.length > 0 });
-
-  const isReady = !!check && !!step && aisles.length > 0;
-  const isWaiting = useDelayed(!isReady);
-  // Something with "przypomnij" can be here also without meals.
-  const isNoMeals = !!check && planned !== 'here' && !buy?.length && !check.review.length && !check.spices.length;
-  // It also waits for another day by itself, so that the title stays.
-  if (isSaving || (step && !step.isCheck && !isNoMeals)) {
-    return <BuyPage shopping={shopping} isFirst onSaving={setIsSaving} />;
-  }
-
-  const byAisle = (items: CheckItem[]) => sortBy(items, ({ product }) => aisles.indexOf(product.aisle));
-  const next = () => {
-    void count();
-    router.push('/shopping/buy');
-  };
+function PeriodPill({ until, onPress }: { until: string; onPress: () => void }) {
+  const { t, i18n } = useTranslation('shopping');
+  const c = useColors();
+  const today = useToday();
   return (
-    <Page
-      hasLargeTitle
-      title={isNoMeals ? t('buy') : t('check')}
-      barTitle={isNoMeals ? undefined : t('check_bar')}
-      buttons={days}
-      footer={
-        !isNoMeals && (
-          <Button variant="main" title={t('next')} isDisabled={!isReady} onPress={next} style={styles.main} />
-        )
-      }
-    >
-      {!isNoMeals && (!isReady || isWaiting) && (
-        <Pending
-          // Another day starts without the failure of the previous one.
-          key={until}
-          query={check ? catalog : query}
-          what={t('not_loaded')}
-          skeleton={<CheckSkeleton />}
-        />
-      )}
-      {isNoMeals && (
-        <Empty
-          symbol="calendar"
-          text={t(planned === 'later' ? 'no_meals' : 'nothing_planned')}
-          detail={planned === 'later' ? undefined : t('nothing_planned_more')}
-          action={{ label: t('common:tabs.menu'), onPress: () => router.dismissTo('/') }}
-        />
-      )}
-      {isReady && !isWaiting && !isNoMeals && (
-        <>
-          <Section>
-            {byAisle(check.review).map((item) => (
-              <CheckRow key={keyOf(item)} item={item} />
-            ))}
-          </Section>
-          <Section title={t('spices')}>
-            {check.spices.map((item) => (
-              <CheckRow key={keyOf(item)} item={item} isSure />
-            ))}
-          </Section>
-          {check.have.length > 0 && (
-            <Section>
-              <Row name={t('have')} isExpanded={isHaveOpen} onPress={() => setIsHaveOpen(!isHaveOpen)} />
-              {isHaveOpen && byAisle(check.have).map((item) => <CheckRow key={keyOf(item)} item={item} isSure />)}
-            </Section>
-          )}
-        </>
-      )}
-    </Page>
+    <GlassTouch accessibilityLabel={t('until', { days: formatDayRange(today, until, i18n.language) })} onPress={onPress} style={s.period}>
+      <Text variant="section" maxFontSizeMultiplier={1.2}>{formatShortDayRange(today, until, i18n.language)}</Text>
+      <ChevronDown size={14} color={c.onSurface} strokeWidth={2.6} />
+    </GlassTouch>
   );
 }
 
-const styles = StyleSheet.create({ main: { flex: 1 } });
+/** What the planned meals need: what is missing and what is already at home. Nothing is saved before "Dodaj na Listę". */
+export default function ShoppingScreen() {
+  const { t } = useTranslation(['shopping', 'common']);
+  const c = useColors();
+  const navigation = useNavigation();
+  const pageTop = usePageTop();
+  const bottom = useTabsBottom();
+  const footer = useFooterHeight();
+  const timers = useTimersHeight();
+  const { height } = useWindowDimensions();
+  const isStill = useReducedMotion();
+  const scroll = useAnimatedRef<Animated.ScrollView>();
+  const { scrolled, onScroll } = usePageScroll();
+
+  const catalog = useCatalog();
+  const aisles = useAisles().map(({ id }) => id);
+  const areAislesKnown = useAreAislesKnown();
+  const live = useShopping();
+  const { setUntil, toggle, setHome, setBuy } = useShoppingChanges();
+  const save = useSaveShopping();
+  const { isUnfinished } = live;
+  const [isSending, setIsSending] = useState(false);
+  // Saving counts everything again and starts a new shopping, which must not flash on the way out. It also stays after a
+  // lost answer, because then the same has to be sent once more.
+  const [saved, setSaved] = useState<typeof live>();
+  const { until, planned, items, hasAnswers, canSave, query } = ((isSending || isUnfinished) && saved) || live;
+  const [isChoosing, setIsChoosing] = useState(false);
+  const [opened, setOpened] = useState<number>();
+
+  const isReady = !!items && areAislesKnown;
+  const { missing, reminded, atHome } = inGroups(items ?? [], aisles);
+  const lines = [...missing, ...reminded, ...atHome];
+  const drawn = useInParts(lines.length, PART);
+  const isNoMeals = isReady && lines.length === 0 && planned !== 'here';
+
+  const open = (id: number | undefined, row: RowView | null) => {
+    // A number that is being written is saved first.
+    Keyboard.dismiss();
+    setOpened(id);
+    if (id === undefined) return;
+    setTimeout(() => {
+      row?.measureInWindow((_x: number, y: number, _width: number, rowHeight: number) => {
+        const hidden = y + rowHeight - (height - footer - timers - 16);
+        if (hidden > 0) scroll.current?.scrollTo({ y: scrolled.get() + hidden, animated: !isStill });
+      });
+    }, UNFOLDED);
+  };
+  const tick = (line: ShoppingLine) => {
+    haptics.check();
+    Keyboard.dismiss();
+    toggle(line);
+  };
+  const choosePeriod = () => {
+    if (isSending) return;
+    Keyboard.dismiss();
+    setIsChoosing(true);
+  };
+
+  const addToList = useOnce(async () => {
+    Keyboard.dismiss();
+    hideMessage();
+    setSaved((last) => (isUnfinished && last) || live);
+    setIsSending(true);
+    setArrived(lines.filter(({ isChosen, row }) => isChosen && !row).map(({ product }) => product.id));
+    try {
+      await save.mutateAsync();
+      haptics.done();
+      finishGuide();
+      // Somebody who has gone elsewhere in the meantime stays there.
+      if (navigation.isFocused()) return backToTab('list');
+    } catch (error) {
+      setArrived([]);
+      showError(error, t, { what: t('not_saved') });
+    }
+    setIsSending(false);
+  });
+
+  /** `from` is how many rows stand before it. */
+  const group = (kind: 'list' | 'reminder' | 'home', title: string, inGroup: ShoppingLine[], from: number) =>
+    inGroup.length > 0 && from < drawn && (
+      <View>
+        <GroupTitle kind={kind}>{title}</GroupTitle>
+        {/* What is touched during the saving would be saved without being seen. */}
+        <View pointerEvents={isSending ? 'none' : 'auto'} style={{ gap: 12 }}>
+          {inGroup.slice(0, drawn - from).map((line) => (
+            <ShoppingRow key={line.product.id} line={line} isOpen={opened === line.product.id} onToggle={tick} onOpen={open} onHome={setHome} onBuy={setBuy} />
+          ))}
+        </View>
+      </View>
+    );
+
+  const hasButton = !isNoMeals && (!isReady || lines.length > 0 || isUnfinished);
+  const under = hasButton ? footer : bottom;
+  return (
+    <View style={{ flex: 1, backgroundColor: c.page }}>
+      <KeyboardScroll
+        ref={scroll}
+        onScroll={onScroll}
+        // The button stays under the keyboard.
+        covered={under}
+        contentContainerStyle={[s.content, { paddingTop: pageTop, paddingBottom: under + timers + (hasButton ? 24 : 0) }]}
+      >
+        {!isReady ? (
+          <Pending
+            // Another day starts without the failure of the previous one.
+            key={until}
+            query={items ? catalog : query}
+            what={t('not_loaded')}
+            skeleton={<ShoppingSkeleton />}
+          />
+        ) : isNoMeals ? (
+          <Empty isNew Icon={planned === 'later' ? CalendarDays : Utensils} text={t(planned === 'later' ? 'no_meals' : 'nothing_planned')}>
+            {planned === 'later' ? (
+              <BigButton text={t('choose_days')} Icon={CalendarDays} onPress={choosePeriod} />
+            ) : (
+              <BigButton text={t('common:tabs.menu')} Icon={Utensils} onPress={() => backToTab('menu')} />
+            )}
+          </Empty>
+        ) : (
+          <>
+            {group('list', t('for_meals'), missing, 0)}
+            {missing.length + reminded.length === 0 && (
+              <View accessible accessibilityRole="image" accessibilityLabel={t('nothing_to_buy')} style={[s.done, atHome.length === 0 && s.alone]}><DoneTile symbol="list" /></View>
+            )}
+            {group('reminder', t('reminders'), reminded, missing.length)}
+            {group('home', t('at_home'), atHome, missing.length + reminded.length)}
+          </>
+        )}
+      </KeyboardScroll>
+      <PageHeader isCompact title={t('buy')} scrolled={scrolled} left={<BackButton />} right={until && <PeriodPill until={until} onPress={choosePeriod} />} />
+      {hasButton && (
+        <Footer>
+          <BigButton
+            text={t('add')}
+            Icon={ShoppingBasket}
+            isOff={!isReady || !(isUnfinished || hasAnswers || lines.some(({ isChosen }) => isChosen))}
+            isBusy={isSending || (isReady && !canSave)}
+            onPress={addToList}
+            style={{ flex: 1 }}
+          />
+        </Footer>
+      )}
+      <Timers bottom={under} />
+      <BottomSheet isOpen={isChoosing} onClose={() => setIsChoosing(false)} header={<SheetTitle>{t('until_when')}</SheetTitle>}>
+        {until && (
+          <Until
+            until={until}
+            onChange={(day) => {
+              setUntil(day);
+              setOpened(undefined);
+              setIsChoosing(false);
+            }}
+          />
+        )}
+      </BottomSheet>
+    </View>
+  );
+}
+
+const s = StyleSheet.create({
+  content: { flexGrow: 1, gap: TITLED_SPACE, paddingHorizontal: MARGIN },
+  done: { alignItems: 'center', justifyContent: 'center', paddingVertical: 28 },
+  alone: { flex: 1 },
+  period: { minHeight: 44, borderRadius: 22, paddingLeft: 13, paddingRight: 9, flexDirection: 'row', alignItems: 'center', gap: 3 },
+});

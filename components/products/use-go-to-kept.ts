@@ -1,11 +1,12 @@
-import { useRouter } from 'expo-router';
+import { forgetProduct } from '@/components/products/left-cards';
+import { go, leave } from '@/lib/navigation';
 
 /** After a merge the product of this screen can be gone, and nothing may lead back to it. */
 export function useGoToKept() {
-  const router = useRouter();
-  /** `above` is how many screens lie on the product's own one. */
-  return (keptId: number, above: number) => {
-    if (above) router.dismiss(above);
-    router.replace({ pathname: '/product/[id]', params: { id: keptId } });
+  /** `above` is how many screens lie on the one that changes its product. */
+  return (id: number, keptId: number, screen: 'settings' | 'history', above = 0) => {
+    forgetProduct(id, keptId);
+    if (above) leave(above);
+    go.keptProduct(keptId, screen);
   };
 }

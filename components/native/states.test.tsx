@@ -34,9 +34,7 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-it('shows the skeleton only after a while', () => {
-  expect(app.toJSON()).toBeNull();
-  act(() => { jest.advanceTimersByTime(500); });
+it('shows the skeleton at once', () => {
   expect(app.toJSON()).toBe('skeleton');
 });
 

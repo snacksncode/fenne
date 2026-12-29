@@ -1,22 +1,36 @@
-import { groupBy } from 'remeda';
-import type { MealDTO } from '@/data/meals';
+import { sortBy } from 'remeda';
+import { CATEGORIES, type MealDTO } from '@/data/meals';
+import { fromDayNumber, getDays, toDayNumber } from '@/date-tools';
 
-export type Day = {
-  date: string;
-  /** Missing until they are known. An empty list is a day without meals. */
-  meals?: MealDTO[];
-  /** They could not be fetched. */
-  isFailed?: boolean;
-};
+/** Dishes on one day, in its order. */
+export const dishesOf = (plan: MealDTO[], date: string) =>
+  sortBy(plan.filter((dish) => dish.date === date), ({ category }) => CATEGORIES.indexOf(category));
 
-const monthOf = (day: string) => day.slice(0, 7);
-
-/** The Menu, day by day. `loaded` and `failed` are months, each named by any of its days. */
-export const arrange = (days: string[], meals: MealDTO[], loaded: string[], failed: string[]): Day[] => {
-  const byDay = groupBy(meals, ({ date }) => date);
-  const [known, broken] = [loaded, failed].map((months) => new Set(months.map(monthOf)));
-  return days.map((date) => {
-    if (known.has(monthOf(date))) return { date, meals: byDay[date] ?? [] };
-    return broken.has(monthOf(date)) ? { date, isFailed: true } : { date };
+/** The dish keeps its time of the day. If that time is taken, the two dishes change places. */
+export function moveTo(plan: MealDTO[], id: number, date: string): MealDTO[] {
+  const moved = plan.find((dish) => dish.id === id)!;
+  if (moved.date === date) return plan;
+  const other = plan.find((dish) => dish.date === date && dish.category === moved.category);
+  return plan.map((dish) => {
+    if (dish === moved) return { ...dish, date };
+    return dish === other ? { ...dish, date: moved.date } : dish;
   });
-};
+}
+
+/** Two weeks before the day that it was opened from, and two weeks after it. */
+const AROUND = 14;
+export const daysToArrange = (date: string) => getDays(fromDayNumber(toDayNumber(date) - AROUND), fromDayNumber(toDayNumber(date) + AROUND));
+
+/** Between the cards of two days. */
+export const BETWEEN = 18;
+
+/** Where the card of every day is, when a dish is `row` high. An empty day is as high as one dish. */
+export function layOut(plan: MealDTO[], days: string[], row: number) {
+  let y = 0;
+  return days.map((date) => {
+    const dishes = dishesOf(plan, date);
+    const card = { y, height: Math.max(1, dishes.length) * row, dishes };
+    y += card.height + BETWEEN;
+    return card;
+  });
+}

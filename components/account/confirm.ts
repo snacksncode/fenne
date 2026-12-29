@@ -1,5 +1,5 @@
 import type { TFunction } from 'i18next';
-import { Alert, type AlertButton } from 'react-native';
+import { type Answer, ask } from '@/lib/ask';
 
 type Question = {
   title: string;
@@ -7,14 +7,16 @@ type Question = {
   /** What will happen. */
   action: string;
   onConfirm: () => void;
+  /** It takes nothing away. */
+  isSafe?: boolean;
   /** Something better to do first. */
-  instead?: AlertButton;
+  instead?: Omit<Answer, 'kind'>;
 };
 
 /** Only for what "Cofnij" cannot take back or what others will notice. */
-export const confirm = (t: TFunction<'account'>, { title, text, action, onConfirm, instead }: Question) =>
-  Alert.alert(title, text, [
-    ...(instead ? [instead] : []),
-    { text: action, style: 'destructive', onPress: onConfirm },
-    { text: t('cancel'), style: 'cancel' },
+export const confirm = (t: TFunction<'account'>, { title, text, action, onConfirm, isSafe, instead }: Question) =>
+  ask(title, text, [
+    ...(instead ? [{ ...instead, kind: 'main' as const }] : []),
+    { text: t('cancel'), kind: 'cancel' },
+    { text: action, kind: isSafe ? 'main' : 'destructive', onPress: onConfirm },
   ]);

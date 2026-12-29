@@ -1,11 +1,11 @@
 import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { useState } from 'react';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { keys } from '@/data/keys';
 import { api, request } from '@/lib/api';
 import type { DraftIngredient } from '@/lib/recipe-draft';
 import { IngredientSheet } from './ingredient-sheet';
 
-const mockDismiss = jest.fn();
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({
     // "3 łyżka", and words of the interface as their keys.
@@ -14,19 +14,18 @@ jest.mock('react-i18next', () => ({
   }),
 }));
 jest.mock('@/lib/api', () => ({ api: { get: jest.fn() }, request: jest.fn() }));
-jest.mock('@/lib/haptics', () => ({ haptics: { refuse: () => {} } }));
-jest.mock('@/lib/sheet-context', () => ({ useSheets: () => ({ dismiss: mockDismiss }) }));
-jest.mock('@/components/native/sheet', () => ({ Sheet: 'Sheet' }));
-jest.mock('@/components/native/section', () => ({ Section: 'Section' }));
-jest.mock('@/components/native/row', () => ({ Row: 'Row' }));
-jest.mock('@/components/native/pills', () => ({ Pills: 'Pills' }));
-jest.mock('@/components/native/amount-dial', () => ({ AmountDial: 'AmountDial' }));
-jest.mock('@/components/native/text', () => ({ Text: 'Text' }));
+jest.mock('@/hooks/use-styles', () => ({ useColors: () => ({}) }));
+jest.mock('@/components/ui/aisle-icon', () => ({ AisleIcon: 'AisleIcon' }));
+jest.mock('@/components/ui/bars', () => ({ CloseButton: 'CloseButton', TopButton: 'TopButton' }));
+jest.mock('@/components/ui/options', () => ({ OptionRows: 'OptionRows' }));
+jest.mock('@/components/ui/rows', () => ({ Chips: 'Chips' }));
+jest.mock('@/components/products/amount-stepper', () => ({ AmountStepper: 'AmountStepper' }));
+jest.mock('@/components/native/text', () => ({ Text: 'Text', MOST: {} }));
 
-const milk = { id: 1, name: 'Mleko', aisle: 'nabial-i-jajka', unit: 'ml', conversions: [], catalog_id: 'mleko' };
+const milk = { id: 1, name: 'Mleko', names: ['Mleko'], picks_count: 0, aisle: 'nabial-i-jajka', unit: 'ml', conversions: [], catalog_id: 'mleko' };
 const catalog = {
   miary: [
-    { id: 'łyżka', en: 'tablespoon' },
+    { id: 'łyżka', en: 'tablespoon', ml: 15 },
     { id: 'kubek', en: 'mug' },
   ],
   produkty: [
@@ -36,6 +35,8 @@ const catalog = {
       en: 'Milk',
       dzial: 'nabial-i-jajka',
       baza: 'ml',
+      synonimy_pl: [],
+      synonimy_en: [],
       przeliczniki: [{ ile: 100, miara: 'g', na: 97, zrodlo: 'USDA' }],
     },
   ],
@@ -46,7 +47,9 @@ const RIGHT = ['ml', 'g', 'łyżka', 'łyżeczka', 'szklanka', 'garść', 'other
 let client: QueryClient;
 let screen: ReactTestRenderer;
 let answer: { products: () => void; catalog: () => void };
-/** What the pills said in every render, to catch also what is there only for a moment. */
+/** What the sheet has made of the ingredient. */
+let now: DraftIngredient;
+/** What the chips said in every render, to catch also what is there only for a moment. */
 let seen: string[][];
 
 const wait = () =>
@@ -54,15 +57,26 @@ const wait = () =>
     await jest.advanceTimersByTimeAsync(10);
   });
 const find = (type: string) => screen.root.findByType(type as never).props;
-const pills = (): string[] => find('Pills').pills.map(({ label }: { label: string }) => label);
+const units = (): string[] => find('Chips').options.map(find('Chips').nameOf);
+const chosen = () => find('Chips').chosen;
+const choose = (unit: string) => act(() => find('Chips').onChoose(unit));
+const rename = (name: string) => act(() => screen.root.findAll(({ props }) => props.accessibilityLabel === 'ingredient_name')[0]!.props.onChangeText(name));
 const look = () => {
-  if (seen.at(-1)?.join() !== pills().join()) seen.push(pills());
+  if (seen.at(-1)?.join() !== units().join()) seen.push(units());
 };
-const open = (data: { ingredient: DraftIngredient; isNew?: boolean } = { ingredient }) => {
+function Sheet({ first }: { first: DraftIngredient }) {
+  const [shown, setShown] = useState(first);
+  const change = (next: DraftIngredient) => {
+    now = next;
+    setShown(next);
+  };
+  return <IngredientSheet ingredient={shown} onChange={change} onRemove={() => {}} onClose={() => {}} />;
+}
+const open = (first = ingredient) => {
   act(() => {
     screen = create(
       <QueryClientProvider client={client}>
-        <IngredientSheet sheetId="recipe-ingredient" data={data} />
+        <Sheet first={first} />
       </QueryClientProvider>
     );
   });
@@ -85,7 +99,6 @@ beforeEach(() => {
       new Promise((done) => (answer.catalog = () => done({ data: catalog, status: 200, etag: null }))) as never
     );
   client = new QueryClient({ defaultOptions: { queries: { gcTime: Infinity, retry: false } } });
-  mockDismiss.mockClear();
 });
 afterEach(() => {
   act(() => screen.unmount());
@@ -133,20 +146,48 @@ it('keeps the units it showed when the products change', async () => {
   expect(seen).toEqual([RIGHT]);
 });
 
-it('takes the unit of the product for an ingredient without one, and never a piece before', async () => {
-  open({ ingredient: { ...ingredient, quantity: null, unit: null }, isNew: true });
-  expect(seen).toEqual([[]]);
-  expect(find('Sheet').save.isDisabled).toBe(true);
-  await load('products');
-  await load('catalog');
-  expect(seen).toEqual([[], RIGHT]);
-  act(() => find('AmountDial').onType(200));
-  act(() => find('Sheet').save.onPress());
-  expect(mockDismiss).toHaveBeenCalledWith('recipe-ingredient', expect.objectContaining({ quantity: 200, unit: 'ml' }));
+const known = () => {
+  client.setQueryData(keys.products, [milk]);
+  client.setQueryData(keys.catalog, { ...catalog, etag: null });
+};
+
+it('keeps the amount in another unit when it can be counted', () => {
+  known();
+  open();
+  choose('łyżka');
+  expect(now).toMatchObject({ quantity: 16.67, unit: 'łyżka' });
+  choose('garść');
+  expect(now).toMatchObject({ quantity: 1, unit: 'garść' });
+  // Back to what was there.
+  choose('ml');
+  expect(now).toMatchObject({ quantity: 250, unit: 'ml' });
+});
+
+it('has no number for an ingredient "do smaku" or without an amount', () => {
+  known();
+  open({ ...ingredient, quantity: null, unit: null });
+  expect(screen.root.findAllByType('AmountStepper' as never)).toHaveLength(0);
+  expect(chosen()).toBeUndefined();
+  choose('ml');
+  expect(now).toMatchObject({ quantity: 100, unit: 'ml' });
+  choose('other');
+  choose('do smaku');
+  expect(now).toMatchObject({ quantity: null, unit: 'do smaku' });
+  expect(screen.root.findAllByType('AmountStepper' as never)).toHaveLength(0);
+});
+
+it('changes the name without the amount that was changed before', () => {
+  known();
+  open();
+  act(() => find('AmountStepper').onChange({ count: 300, unit: 'ml' }));
+  rename('Mleko bez laktozy');
+  expect(now).toMatchObject({ product_id: 1, label: 'Mleko bez laktozy', quantity: 300 });
+  rename('');
+  expect(now).toMatchObject({ product_id: 1, label: null, quantity: 300 });
 });
 
 it('offers the units from the kitchen without a connection', () => {
   onlineManager.setOnline(false);
   open();
-  expect(pills()).toEqual(['ml', 'szt.', 'łyżka', 'łyżeczka', 'szklanka', 'garść', 'other_unit']);
+  expect(units()).toEqual(['ml', 'szt.', 'łyżka', 'łyżeczka', 'szklanka', 'garść', 'other_unit']);
 });

@@ -7,6 +7,8 @@ import { useColors } from '@/hooks/use-styles';
 const ramps = {
   title: 'title1',
   amount: 'largeTitle',
+  dish: 'title1',
+  cardDish: 'title3',
   title2: 'title2',
   day: 'title1',
   date: 'title3',
@@ -21,6 +23,8 @@ const ramps = {
 export const MOST = {
   title: 1.4,
   amount: 1.4,
+  dish: 1.4,
+  cardDish: 1.7,
   title2: 1.7,
   day: 1.2,
   date: 2,
@@ -31,9 +35,9 @@ export const MOST = {
   footnote: 2,
 } as const;
 
-export type NativeTextProps = TextProps & { variant?: keyof typeof type; color?: keyof Colors };
+type Props = TextProps & { variant?: keyof typeof type; color?: keyof Colors };
 
-export function Text({ variant = 'body', color = 'label', style, children, ...props }: NativeTextProps) {
+export function Text({ variant = 'body', color = 'onSurface', style, children, ...props }: Props) {
   const colors = useColors();
   return (
     <NativeText

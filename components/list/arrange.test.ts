@@ -1,6 +1,7 @@
 /// <reference types="jest" />
 import type { ListItemDTO } from '@/data/list';
-import { arrange, daysToWait, mealsAhead } from './arrange';
+import { mealsAhead } from '@/data/list-rows';
+import { arrange, daysToWait } from './arrange';
 
 const today = '2026-11-14';
 const aisles = [{ id: 'warzywa-i-owoce', name: 'Warzywa i owoce' }, { id: 'makarony', name: 'Makarony' }];
@@ -9,7 +10,7 @@ const row = (id: string, aisle: string, days: string[] = [], checked_at: string 
   ({ id, product: { aisle }, checked_at, meals: days.map((date) => ({ name: 'Curry', date })) }) as unknown as ListItemDTO;
 
 const shown = (rows: ListItemDTO[]) =>
-  arrange(rows, aisles, today).map((entry) => (entry.type === 'aisle' ? entry.aisle.id : entry.row.id));
+  arrange(rows, aisles, today).flatMap(({ aisle, items }) => [aisle!.id, ...items.map(({ row: { id } }) => id)]);
 
 const rows = [
   row('pasta', 'makarony', ['2026-11-18']),
@@ -31,4 +32,9 @@ it('keeps every row in its place when something is ticked or added by somebody e
   const ticked = rows.map((one) => ({ ...one, checked_at: '2026-11-14T10:00:00Z' }));
   expect(shown(ticked)).toEqual(shown(rows));
   expect(shown([...rows, row('onion', 'warzywa-i-owoce')]).filter((id) => id !== 'onion')).toEqual(shown(rows));
+});
+
+it('shows everything also without the names of the aisles', () => {
+  expect(arrange(rows, [], today)).toEqual([{ items: [{ row: rows[0], days: 0 }, { row: rows[1], days: 4 }, { row: rows[2], days: 0 }] }]);
+  expect(arrange([], [], today)).toEqual([]);
 });

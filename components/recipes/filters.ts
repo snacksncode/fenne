@@ -1,27 +1,28 @@
+import { LayoutGrid, type LucideIcon } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
-import { capitalize } from 'remeda';
-import { useKitchen } from '@/components/recipes/kitchen';
-import type { MealCategory, RecipeDTO } from '@/data/recipes';
+import { mealIcons } from '@/components/ui/meal-icons';
+import { CATEGORIES } from '@/data/meals';
+import type { MealCategory } from '@/data/recipes';
+import { useColors, useMealColors } from '@/hooks/use-styles';
 
-export type RecipeFilter = 'all' | 'home' | 'quick' | MealCategory;
+/** What the recipes can be narrowed to: one time of the day, or none. */
+export type RecipeTime = {
+  value: MealCategory | null;
+  name: string;
+  Icon: LucideIcon;
+  /** Of the symbol, and of what lies under the name in a bar. */
+  color: string;
+  fill: string;
+};
 
-const MEALS: MealCategory[] = ['breakfast', 'lunch', 'dinner', 'snack', 'baking'];
-
-/** `chosen` stays among them also when nothing fits it any more. */
-export function useRecipeFilters(recipes: RecipeDTO[], chosen: RecipeFilter) {
+/** All of them after each other. `hasAll` is for where nothing has to be chosen. */
+export function useRecipeTimes({ hasAll }: { hasAll: boolean }): RecipeTime[] {
   const { t } = useTranslation(['recipes', 'meals']);
-  const isAtHome = useKitchen();
-  const only = (filter: RecipeFilter) => {
-    if (filter === 'all') return recipes;
-    if (filter === 'quick') return recipes.filter(({ effort }) => effort === 'quick');
-    if (filter === 'home') return isAtHome ? recipes.filter(isAtHome) : [];
-    return recipes.filter(({ meal_types }) => meal_types.includes(filter));
-  };
-  const labels = { all: t('filter_all'), home: t('filter_home'), quick: capitalize(t('effort.quick')) };
-  const filters = (['all', 'home', 'quick', ...MEALS] as const)
-    // A filter that would show nothing is not offered.
-    .filter((filter) => filter === 'all' || filter === chosen || only(filter).length > 0)
-    .map((value) => ({ value, label: value in labels ? labels[value as keyof typeof labels] : capitalize(t(`meals:categories.${value as MealCategory}`)) }));
-
-  return { filters, only };
+  const c = useColors();
+  const meals = useMealColors();
+  const times = CATEGORIES.map((value) => {
+    const { onTile, selected } = meals[value];
+    return { value, name: t(hasAll ? `many.${value}` : `meals:categories.${value}`), Icon: mealIcons[value], color: onTile, fill: selected };
+  });
+  return hasAll ? [{ value: null, name: t('filter_all'), Icon: LayoutGrid, color: c.onSurfaceMuted, fill: c.tile }, ...times] : times;
 }

@@ -2,7 +2,9 @@ import { SplashScreen } from 'expo-router';
 import { Component, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import { Empty } from '@/components/native/states';
+import { Button } from '@/components/native/button';
+import { EmptyTile } from '@/components/native/empty-tile';
+import { Text } from '@/components/native/text';
 import { createStyles } from '@/hooks/use-styles';
 import { forgetCrash, forgetServerData, rememberCrash } from '@/lib/session';
 
@@ -51,11 +53,18 @@ function CrashScreen({ onRetry }: { onRetry: () => void }) {
   const styles = useStyles();
   return (
     <View style={styles.screen}>
-      <Empty isQuiet symbol="warning" text={t('crashed')} detail={t('crashed_detail')} action={{ label: t('try_again'), onPress: onRetry }} />
+      <EmptyTile symbol="warning" />
+      <View style={styles.words}>
+        <Text variant="title2" style={styles.text}>{t('crashed')}</Text>
+        <Text color="onSurfaceMuted" style={styles.text}>{t('crashed_detail')}</Text>
+      </View>
+      <Button title={t('try_again')} onPress={onRetry} />
     </View>
   );
 }
 
 const useStyles = createStyles((colors) => ({
-  screen: { flex: 1, backgroundColor: colors.page },
+  screen: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, paddingHorizontal: 40, backgroundColor: colors.page },
+  words: { alignItems: 'center', gap: 6 },
+  text: { textAlign: 'center' },
 }));

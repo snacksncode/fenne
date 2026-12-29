@@ -1,1 +1,1 @@
-export { default } from '@/components/native/tab-stack';
+export { TabStack as default } from '@/components/ui/tab-stack';

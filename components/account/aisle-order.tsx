@@ -1,96 +1,112 @@
-import { useState, type ComponentProps } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, View } from 'react-native';
-import Animated, { useAnimatedRef } from 'react-native-reanimated';
-import Sortable from 'react-native-sortables';
-import { sortBy } from 'remeda';
-import { hasFailed } from '@/components/account/busy-row';
-import { AisleTile } from '@/components/native/aisle-tile';
-import { DragHandle, handleSpace } from '@/components/native/drag-handle';
-import { PageTitle } from '@/components/native/page';
-import { Row } from '@/components/native/row';
-import { Placed } from '@/components/native/section';
-import { SkeletonRows } from '@/components/native/skeleton';
-import { Pending } from '@/components/native/states';
-import { useAttempt } from '@/components/products/use-changes';
-import { useFamily, useUpdateFamily } from '@/data/account';
-import { useCatalog } from '@/data/products';
+import { useWindowDimensions, View } from 'react-native';
+import { GestureDetector, useNativeGesture } from 'react-native-gesture-handler';
+import Animated, { useAnimatedRef, useScrollOffset, useSharedValue } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AisleRow, type Drag, follow } from '@/components/account/aisle-row';
+import { BackButton } from '@/components/ui/bars';
+import { PageHeader, usePageTop } from '@/components/ui/page';
+import { Card, SwitchRow } from '@/components/ui/rows';
+import { GROUP_SPACE, MARGIN } from '@/constants/design';
+import { useUpdateFamily } from '@/data/account';
 import { useAisles } from '@/hooks/use-aisles';
-import { useDelayed } from '@/hooks/use-delayed';
+import { useAttempt } from '@/hooks/use-attempt';
+import { useEdgeScroll } from '@/hooks/use-edge-scroll';
+import { useColors } from '@/hooks/use-styles';
 import { haptics } from '@/lib/haptics';
 
-export function AisleOrder({ scroll }: { scroll: ComponentProps<typeof Animated.ScrollView> }) {
+/** How close to the edge of the list the finger starts to scroll it. */
+const EDGE = 90;
+
+/** The aisles in the order of the shop, each dragged by its handle. A change is saved at once. */
+export function AisleOrder({ saved }: { saved: string[] }) {
   const { t } = useTranslation('account');
-  const scrollRef = useAnimatedRef<Animated.ScrollView>();
-  const catalog = useCatalog();
-  const household = useFamily();
-  // Without the household it would be the usual order, and moving one aisle would save it over the real one.
-  const isLoaded = !!catalog.data && !!household.data;
-  const missing = catalog.data ? household : catalog;
-  const isLate = useDelayed(!isLoaded);
+  const c = useColors();
+  const { bottom } = useSafeAreaInsets();
+  const { height, fontScale } = useWindowDimensions();
+  const pageTop = usePageTop();
+  const list = useAnimatedRef<Animated.ScrollView>();
+  const scroll = useNativeGesture({});
+  const [content, setContent] = useState(0);
+
   const attempt = useAttempt();
   const update = useUpdateFamily();
-  const saved = useAisles();
-  const saving = update.isPending ? update.variables.aisle_order : undefined;
-  const aisles = saving ? sortBy(saved, ({ id }) => saving.indexOf(id)) : saved;
-  /** While a row is being dragged, so that the card keeps its round corners. */
-  const [dragged, setDragged] = useState<string[] | null>(null);
-  const order = dragged ?? aisles.map(({ id }) => id);
+  const chosen = (update.isPending && update.variables.aisle_order) || saved;
+  const aisles = useAisles(chosen);
+  const ids = aisles.map(({ id }) => id);
+  const isAutomatic = !chosen.length;
+  /** Nothing chosen is the automatic order. */
+  const save = (next: string[]) => void attempt(() => update.mutateAsync({ aisle_order: next }), t('order_not_saved'));
 
-  const save = (order: string[]) => void attempt(() => update.mutateAsync({ aisle_order: order }), t('order_not_saved'));
-  const move = (index: number, by: 1 | -1) => {
-    const moved = aisles.map(({ id }) => id);
-    const [id] = moved.splice(index, 1);
-    moved.splice(index + by, 0, id);
-    save(moved);
+  const order = useSharedValue(ids);
+  const active = useSharedValue<string | null>(null);
+  const latest = useSharedValue<string | null>(null);
+  const y = useSharedValue(0);
+  const finger = useSharedValue<number | null>(null);
+  const grip = useSharedValue(0);
+  const offset = useScrollOffset(list);
+  const row = Math.round(60 * Math.min(Math.max(fontScale, 1), 1.6));
+  const drag: Drag = { row, last: ids.length - 1, order, active, latest, y, finger, grip, offset };
+
+  // Changed by the switch, by somebody else, or back after a change that was refused. Not under a finger.
+  const current = ids.join();
+  useEffect(() => {
+    if (active.get() === null && order.get().join() !== current) order.set(current.split(','));
+  }, [active, current, order]);
+
+  const edge = useEdgeScroll({
+    list, offset, finger, slowness: 9, end: Math.max(content - height, 0),
+    top: pageTop + EDGE - 16,
+    bottom: height - EDGE,
+    onScroll: (next) => {
+      'worklet';
+      follow(drag, next);
+    },
+  });
+  const grab = () => {
+    haptics.tap();
+    edge.start();
+  };
+  const drop = (next: string[]) => {
+    edge.stop();
+    if (next.join() !== current) save(next);
   };
 
   return (
-    <Animated.ScrollView {...scroll} ref={scrollRef}>
-      <PageTitle>{t('aisle_order')}</PageTitle>
-      {!hasFailed(missing) && <View style={styles.space} />}
-      {isLoaded && !isLate ? (
-        <Sortable.Grid
-          columns={1}
-          data={aisles}
-          keyExtractor={({ id }) => id}
-          scrollableRef={scrollRef}
-          customHandle
-          dragActivationDelay={120}
-          overDrag="vertical"
-          activeItemScale={1.02}
-          inactiveItemOpacity={1}
-          onDragStart={haptics.check}
-          onOrderChange={({ indexToKey }) => {
-            haptics.select();
-            setDragged([...indexToKey]);
-          }}
-          onDragEnd={({ data, fromIndex, toIndex }) => {
-            setDragged(null);
-            if (fromIndex !== toIndex) save(data.map(({ id }) => id));
-          }}
-          renderItem={({ item: { id, name }, index }) => (
-            <Placed isFirst={order[0] === id} isLast={order.at(-1) === id}>
-              <Row name={name} leading={<AisleTile aisle={id} />} trailing={handleSpace} />
-              <DragHandle
-                label={name}
-                value={`${index + 1}`}
-                moves={{ up: t('move_up'), down: t('move_down') }}
-                onMoveUp={index > 0 ? () => move(index, -1) : undefined}
-                onMoveDown={index < aisles.length - 1 ? () => move(index, 1) : undefined}
+    <View style={{ flex: 1, backgroundColor: c.page }}>
+      <GestureDetector gesture={scroll}>
+        <Animated.ScrollView
+          ref={list}
+          onContentSizeChange={(_, next) => setContent(next)}
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={{ paddingTop: pageTop, paddingBottom: bottom + 16 }}
+        >
+          <View style={{ marginBottom: GROUP_SPACE, marginHorizontal: MARGIN }}>
+            <Card><SwitchRow name={t('automatic')} isOn={isAutomatic} onChange={(isOn) => save(isOn ? [] : ids)} /></Card>
+          </View>
+          <View style={{ height: aisles.length * row }}>
+            {aisles.map(({ id, name }, index) => (
+              <AisleRow
+                key={id}
+                id={id}
+                name={name}
+                index={index}
+                drag={drag}
+                scroll={scroll}
+                onGrab={grab}
+                onDrop={drop}
+                onMove={(by) => {
+                  const next = ids.filter((other) => other !== id);
+                  next.splice(index + by, 0, id);
+                  save(next);
+                }}
               />
-            </Placed>
-          )}
-        />
-      ) : (
-        <Pending
-          query={missing}
-          what={t('aisles_not_loaded')}
-          skeleton={<SkeletonRows count={12} start="tile" height="list" />}
-        />
-      )}
-    </Animated.ScrollView>
+            ))}
+          </View>
+        </Animated.ScrollView>
+      </GestureDetector>
+      <PageHeader title={t('aisle_order')} scrolled={offset} left={<BackButton />} />
+    </View>
   );
 }
-
-const styles = StyleSheet.create({ space: { height: 20 } });

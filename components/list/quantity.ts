@@ -1,11 +1,9 @@
-import type { useAmounts } from '@/components/products/amounts';
-import type { ListItemDTO, ListUnit, Quantity } from '@/data/list';
+import { enough, useAmountWords } from '@/components/products/amounts';
+import { SPICES } from '@/constants/aisles';
+import type { ListUnit, Quantity } from '@/data/list';
 import type { ProductOption } from '@/data/products';
-
-type Format = ReturnType<typeof useAmounts>['format'];
-
-// Without it a number could end up on a different line than its unit.
-export const together = (text: string) => text.replaceAll(' ', '\u00a0');
+import { PACK, tidy } from '@/lib/amount';
+import { type Listed, rowAmount } from '@/lib/row-amount';
 
 const SHOP_UNITS: ListUnit[] = ['g', 'kg', 'ml', 'l'];
 /** What is taken from the shelf one by one. Spoons and cloves say nothing about how much to buy. */
@@ -29,36 +27,18 @@ export const PACK_SIZES: Record<ProductOption['unit'], number[]> = {
   'szt.': [6, 10],
 };
 
-/** The size of one pack in the row, when it is known. */
-export function packOf({ pack_size, unit, product }: ListItemDTO) {
-  if (pack_size) return { size: pack_size, unit };
-  return product.pack_size ? { size: product.pack_size, unit: product.unit } : null;
-}
-
-/** What has to be taken from the shelf: a number of things or an amount with its unit. */
-function toTake(row: ListItemDTO, format: Format): number | string {
-  const { amount, unit } = row;
-  if (amount !== null) return unit === 'szt.' ? amount : format(amount, unit);
-  const packs = row.packs ?? 1;
-  const pack = packOf(row);
-  if (!pack) return packs;
-  if (pack.unit === 'szt.') return packs * pack.size;
-  const size = format(pack.size, pack.unit);
-  return packs > 1 ? `${packs} × ${size}` : size;
-}
-
-/** The value of a row: "2 × 500 g", "10 szt.", "ok. 240 g", "1 pęczek". Nothing for a single thing. */
-export function rowQuantity(row: ListItemDTO, amounts: Pick<ReturnType<typeof useAmounts>, 'format' | 'estimate'>, pieces: string) {
-  const taken = toTake(row, amounts.format);
-  if (typeof taken === 'string') return together(taken);
-  if (taken !== 1) return together(`${taken} ${pieces}`);
-  const needed = Math.ceil(row.needed_amount ?? 0);
-  const isMoreNeeded = needed > (row.unit === 'szt.' ? 1 : 0) || Object.keys(row.loose).length > 0;
-  // One was chosen, so it is said only where the meals need another number.
-  if (row.amount !== null || row.packs !== null) return isMoreNeeded ? together(`1 ${pieces}`) : '';
+/** On the pill of a row: "2 × 500 g", "10 szt.", "240 g", "1 pęczek". A name alone is one to take from the shelf. Of spices, also those counted in pieces, that is a package. */
+export function rowQuantity(row: Listed, { write }: Pick<ReturnType<typeof useAmountWords>, 'write'>) {
+  const amount = rowAmount(row);
+  if (amount) return write(amount);
   // Nobody knows its pack, but the meals say how much of it they need.
-  if (needed > 1 && row.unit === 'szt.') return together(`${needed} ${pieces}`);
-  if (needed && row.unit !== 'szt.') return together(amounts.estimate(needed, { unit: row.unit, pack_size: null }));
-  const inWords = (measure: string, count: number) => (measure !== 'szt.' ? amounts.format(count, measure) : count === 1 ? '' : `${count} ${pieces}`);
-  return Object.entries(row.loose).map(([measure, count]) => together(inWords(measure, count))).filter(Boolean).join(', ');
+  const needed = enough(row.needed_amount ?? 0);
+  if (needed > 0) return write(tidy({ count: needed, unit: row.unit }));
+  const loose = Object.entries(row.loose).map(([unit, count]) => write({ count, unit })).join(', ');
+  return loose || write({ count: 1, unit: row.product.unit === 'szt.' && row.product.aisle !== SPICES ? 'szt.' : PACK });
+}
+
+export function useRowQuantity() {
+  const { write } = useAmountWords();
+  return (row: Listed) => rowQuantity(row, { write });
 }

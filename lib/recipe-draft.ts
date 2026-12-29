@@ -1,32 +1,43 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useEffect, useState } from 'react';
-import { isDeepEqual, pick, pickBy } from 'remeda';
-import { useFamily, useMe } from '@/data/account';
-import { keys } from '@/data/keys';
-import type { ProductDTO } from '@/data/products';
+import { isDeepEqual, pickBy } from 'remeda';
 import type { ImportedIngredientDTO, ImportedRecipeDTO, RecipeInput } from '@/data/recipes';
-import { queryClient } from '@/query-client';
+import { toParagraphs } from '@/lib/recipe-notes';
+import { textLines } from '@/lib/recipe-text';
 import { isHtmlEmpty } from '@/utils/is-html-empty';
 
-/** `text` and `uncertain` are there only after an import. */
+/** `text`, `uncertain` and `alternatives` are there only after an import. */
 export type DraftIngredient = Omit<ImportedIngredientDTO, 'text' | 'uncertain'> &
   Partial<Pick<ImportedIngredientDTO, 'text' | 'uncertain'>>;
 
-/** A recipe that is being written. */
+/** A recipe that is being written. It is only on the screen: closed without saving, it is gone. */
 export type RecipeDraft = Omit<RecipeInput, 'ingredients'> & {
   ingredients: DraftIngredient[];
+  /** An ingredient that is still being written. */
+  adding?: string;
   /** A new picture for `useSetRecipePhoto`, once the recipe is saved. */
   photo?: string | null;
-  /** The saved recipe that the changes were made to. Only when one is edited. */
-  base?: RecipeDraft;
-  /** Of a new recipe, since the first try to save it. `sent` is what may already be saved, because no answer came or the server crashed. */
-  request?: { id: string; sent?: RecipeInput; hasCrashed?: boolean };
+  /** Addresses of the pictures in the text, for `useSetRecipePictures`. The first one has the key "1" there. */
+  pictures?: string[];
 };
 
-export const draftFromImport = ({ name, photo_url, problem, ...recipe }: ImportedRecipeDTO): RecipeDraft => ({
+/** Of a picture in the text that is not saved yet. */
+export const newPicture = ({ pictures }: Pick<RecipeDraft, 'pictures'>, key: string): string | undefined => pictures?.[Number(key) - 1];
+/** Those that are in the text now. */
+export const newPictures = (draft: Pick<RecipeDraft, 'pictures' | 'notes'>) =>
+  textLines(draft.notes ?? null).flatMap(({ kind, text: key }) => {
+    const uri = kind === 'picture' && newPicture(draft, key);
+    return uri ? [{ key, uri }] : [];
+  });
+
+/** `page` is where it was found: its address and the addresses of its pictures. What the recipe does not say stays as in an empty form. */
+export const draftFromImport = (
+  { name, meal_types, effort, is_partial, problem, ...recipe }: ImportedRecipeDTO,
+  page?: { url: string; photo: string | null; pictures: string[] }
+): RecipeDraft => ({
   ...recipe,
   name: name ?? '',
-  photo: photo_url,
+  ...(meal_types.length > 0 && { meal_types }),
+  ...(effort && { effort }),
+  ...(page && { source_url: page.url, photo: page.photo, pictures: page.pictures }),
 });
 
 /**
@@ -36,20 +47,19 @@ export const draftFromImport = ({ name, photo_url, problem, ...recipe }: Importe
 export function draftByHand(source: { url: string } | { text: string } | null, name = ''): RecipeDraft {
   if (!source) return { name, ingredients: [] };
   if ('url' in source) return { name, ingredients: [], source_url: source.url };
-  const escaped = source.text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
-  const lines = escaped.split('\n').filter((line) => line.trim());
-  return { name, ingredients: [], notes: lines.map((line) => `<p>${line.trim()}</p>`).join('') };
+  return { name, ingredients: [], notes: toParagraphs(source.text) };
 }
 
 /** For `useCreateRecipe` and `useUpdateRecipe`. */
-export const recipeInput = ({ photo, base, request, ingredients, ...recipe }: RecipeDraft): RecipeInput => ({
+export const recipeInput = ({ adding, photo, pictures, ingredients, ...recipe }: RecipeDraft): RecipeInput => ({
   ...recipe,
   name: recipe.name.trim(),
   ...(recipe.notes !== undefined && { notes: isHtmlEmpty(recipe.notes ?? '') ? null : recipe.notes }),
   ...(recipe.reminder_text !== undefined && { reminder_text: recipe.reminder_text?.trim() || null }),
-  ingredients: ingredients.map(({ product_id, name, label, quantity, unit }) => ({
+  ingredients: ingredients.map(({ product_id, name, label, part, quantity, unit }) => ({
     ...(product_id === null ? { name } : { product_id }),
     label,
+    ...(part && { part }),
     quantity,
     unit,
   })),
@@ -59,60 +69,7 @@ export const recipeInput = ({ photo, base, request, ingredients, ...recipe }: Re
 export const changedFields = (before: RecipeInput, after: RecipeInput): Partial<RecipeInput> =>
   pickBy(after, (value, field) => !isDeepEqual<unknown>(value ?? null, before[field] ?? null));
 
-/** The changes from a draft made to the recipe as it is now, which may be newer than the one they were made to. */
-export function draftOnTopOf<T extends RecipeDraft>(current: T, draft: T): T {
-  const changed = changedFields(recipeInput(draft.base ?? current), recipeInput(draft));
-  return {
-    ...current,
-    ...pick(draft as RecipeDraft, Object.keys(changed) as (keyof RecipeInput)[]),
-    ...(draft.photo !== undefined && { photo: draft.photo }),
-  };
-}
-
-/** A draft may have waited since before a change of the language or of a product's name. */
-function withCurrentNames(draft: RecipeDraft): RecipeDraft {
-  const names = new Map(queryClient.getQueryData<ProductDTO[]>(keys.products)?.map(({ id, name }) => [id, name]));
-  return {
-    ...draft,
-    ingredients: draft.ingredients.map((one) => ({ ...one, name: names.get(one.product_id ?? 0) ?? one.name })),
-  };
-}
-
-// Saves go one after another, so an older one never wins.
-let writing: Promise<unknown> = Promise.resolve();
-const write = (task: () => Promise<unknown>) => {
-  writing = writing.then(task).catch(console.error);
-  return writing;
-};
-
-/**
- * Keeps an unsaved recipe on the phone, for one person in one household. `recipeId` is the edited recipe; without it,
- * the draft is of a new one. `saved` is undefined while it is being read and null when there is none.
- */
-export function useRecipeDraft(recipeId?: number) {
-  const me = useMe().data?.id;
-  const household = useFamily().data?.id;
-  const key = `fenne-v2-recipe-draft-${me}-${household}-${recipeId ?? 'new'}`;
-  const [saved, setSaved] = useState<RecipeDraft | null>();
-
-  useEffect(() => {
-    if (!me || !household) return;
-    let isCurrent = true;
-    void writing
-      .then(() => AsyncStorage.getItem(key))
-      .then((draft) => (draft ? withCurrentNames(JSON.parse(draft)) : null))
-      .catch(() => null)
-      .then((draft) => isCurrent && setSaved(draft));
-    return () => {
-      isCurrent = false;
-    };
-  }, [me, household, key]);
-
-  return {
-    saved,
-    /** Call it after every change. Ends when it is on the phone. `saved` stays what it was when the screen was opened. */
-    save: (draft: RecipeDraft) => write(() => AsyncStorage.setItem(key, JSON.stringify(draft))),
-    /** Call it when the recipe is saved, or when the person does not want the draft. */
-    discard: () => write(() => AsyncStorage.removeItem(key)),
-  };
-}
+let imported: RecipeDraft | undefined;
+/** From the import to the form that opens in its place. */
+export const passImported = (draft: RecipeDraft) => void (imported = draft);
+export const lastImported = () => imported;

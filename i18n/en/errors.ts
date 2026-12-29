@@ -15,6 +15,7 @@ export default {
   too_many_requests: 'Too many attempts. Try again later.',
   invalid_credentials: 'The e-mail or password is wrong.',
   last_person: 'You are the only person here, so you cannot leave this household.',
+  not_host: 'Only the person who manages the household can remove others.',
   other_household: 'This change was for a household you are no longer in.',
   waiting_changes: 'Your last changes are still being sent. Try again in a moment.',
 

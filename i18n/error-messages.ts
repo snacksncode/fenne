@@ -16,7 +16,7 @@ function describe(field: string, code: string, t: AnyT) {
 export const offlineMessage = (t: AnyT) => say(t, 'errors:offline');
 
 /** One sentence about anything that went wrong. */
-export function errorMessage(error: Error, t: AnyT) {
+export function errorMessage(error: unknown, t: AnyT) {
   if (!(error instanceof ApiError)) return offlineMessage(t);
   const [message] = Object.values(errorMessages(error, t));
   return error.status >= 500 || !message ? say(t, 'errors:server') : message;
