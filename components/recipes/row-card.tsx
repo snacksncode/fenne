@@ -65,7 +65,9 @@ export function RowCard({ item, time, query, pick }: RecipeCardProps) {
           <Text variant="cardDish">{recipe ? <FoundName query={query}>{tied(name)}</FoundName> : name}</Text>
           {!!foundBy && <Text variant="subheadline" numberOfLines={1} color="onSurfaceMuted"><FoundName query={query}>{foundBy}</FoundName></Text>}
         </View>
-        {isSaving ? <ActivityIndicator color={c.onSurface} style={s.sign} /> : !recipe && <Plus size={24} color={c.accentIcon} strokeWidth={2.4} style={s.sign} />}
+        <View pointerEvents="none" style={s.sign}>
+          {isSaving ? <ActivityIndicator color={c.onSurface} /> : !recipe && <Plus size={24} color={c.accentIcon} strokeWidth={2.4} />}
+        </View>
         <View pointerEvents="none" style={[StyleSheet.absoluteFill, s.edge, { borderColor: outline }]} />
       </View>
     </Whole>
@@ -80,6 +82,6 @@ const s = StyleSheet.create({
   signs: { position: 'absolute', ...SIGNS },
   shade: { position: 'absolute', top: 0, left: 0, bottom: 0, right: AT_WORDS - PATTERN_SHADE },
   words: { position: 'absolute', left: 18, right: AT_WORDS, top: 0, bottom: 0, justifyContent: 'center', gap: 4 },
-  sign: { position: 'absolute', right: 18, top: 0, bottom: 0, margin: 'auto' },
+  sign: { position: 'absolute', right: 18, top: 0, bottom: 0, justifyContent: 'center' },
   edge: { borderWidth: 1, borderRadius: CARD_RADIUS, borderCurve: 'continuous' },
 });
